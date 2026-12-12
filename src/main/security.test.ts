@@ -16,16 +16,17 @@ describe('main process security validators', () => {
   })
 
   it('strictly validates GitHub release URLs against hostname spoofing', () => {
+    expect(isAllowedGitHubReleaseUrl('https://github.com/LukaG712/OrtheseDesign/releases/tag/v0.1.3')).toBe(true)
     expect(isAllowedGitHubReleaseUrl('https://github.com/LukaG712/Frontwork/releases/tag/v0.1.3')).toBe(true)
-    expect(isAllowedGitHubReleaseUrl('https://github.com.evil.com/LukaG712/Frontwork/releases')).toBe(false)
-    expect(isAllowedGitHubReleaseUrl('http://github.com/LukaG712/Frontwork/releases')).toBe(false)
+    expect(isAllowedGitHubReleaseUrl('https://github.com.evil.com/LukaG712/OrtheseDesign/releases')).toBe(false)
+    expect(isAllowedGitHubReleaseUrl('http://github.com/LukaG712/OrtheseDesign/releases')).toBe(false)
     expect(isAllowedGitHubReleaseUrl('https://github.com/other/repo/releases')).toBe(false)
   })
 
   it('strictly validates Kit Registry pack URLs', () => {
-    expect(isAllowedKitPackUrl('https://raw.githubusercontent.com/LukaG712/Frontwork/main/kits/frontwork-studio.frontwork-kit.json')).toBe(true)
+    expect(isAllowedKitPackUrl('https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/frontwork-studio.frontwork-kit.json')).toBe(true)
     expect(isAllowedKitPackUrl('https://raw.githubusercontent.com.evil.com/LukaG712/kit.json')).toBe(false)
-    expect(isAllowedKitPackUrl('https://raw.githubusercontent.com/LukaG712/Frontwork/main/script.sh')).toBe(false)
+    expect(isAllowedKitPackUrl('https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/script.sh')).toBe(false)
   })
 
   it('blocks shell metacharacters in development commands', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { AiRequestConfig } from '../../../shared/aiTypes'
 import type { SelectedLiveElement, VisualPatchRequest } from '../../../shared/liveEditing'
-import { getFrontworkVitePluginSnippet } from '../../../shared/viteSourcePlugin'
+import { getOrtheseDesignVitePluginSnippet } from '../../../shared/viteSourcePlugin'
 
 type LiveElementInspectorProps = {
   element: SelectedLiveElement
@@ -81,7 +81,7 @@ export function LiveElementInspector({
 
   async function copyPluginSnippet() {
     try {
-      await navigator.clipboard.writeText(getFrontworkVitePluginSnippet())
+      await navigator.clipboard.writeText(getOrtheseDesignVitePluginSnippet())
       setCopiedPlugin(true)
       window.setTimeout(() => setCopiedPlugin(false), 1800)
     } catch {
@@ -94,7 +94,7 @@ export function LiveElementInspector({
     if (!element.source || !aiInstruction.trim() || !aiConfig) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setAiError('AI code edits require the Frontwork desktop app.')
+      setAiError('AI code edits require the Orthese Design desktop app.')
       return
     }
     setAiBusy(true)

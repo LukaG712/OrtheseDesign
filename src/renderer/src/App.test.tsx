@@ -20,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Frontwork workspace', () => {
+describe('Orthese Design workspace', () => {
   it('creates, renames, opens, and deletes a saved project', async () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)

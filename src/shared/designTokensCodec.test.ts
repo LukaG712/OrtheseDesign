@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { exportW3cDesignTokens, parseW3cDesignTokens } from './designTokensCodec'
 
 describe('W3C Design Tokens codec', () => {
-  it('round-trips Frontwork color, spacing, and radius tokens through DTCG JSON', () => {
+  it('round-trips Orthese Design color, spacing, and radius tokens through DTCG JSON', () => {
     const json = exportW3cDesignTokens(
       [{ id: 'c1', name: 'Brand Violet', value: '#6f5be8' }],
       [{ id: 's1', name: 'Space MD', value: 16 }],

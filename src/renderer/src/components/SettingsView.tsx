@@ -31,9 +31,9 @@ type SettingsViewProps = {
 
 const MCP_CONFIG_SNIPPET = JSON.stringify({
   mcpServers: {
-    frontwork: {
+    'orthese-design': {
       command: 'node',
-      args: ['<path-to-frontwork>/out/main/mcp.js']
+      args: ['<path-to-orthese-design>/out/main/mcp.js']
     }
   }
 }, null, 2)
@@ -221,7 +221,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   async function handleRefreshSkills() {
     const skillsBridge = window.frontwork?.skills
     if (!skillsBridge) {
-      setSkillsStatus('Skill scanning runs in the Frontwork desktop app.')
+      setSkillsStatus('Skill scanning runs in the Orthese Design desktop app.')
       return
     }
     const res = await skillsBridge.list()
@@ -243,7 +243,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   async function handleSaveCustomSkill() {
     const skillsBridge = window.frontwork?.skills
     if (!skillsBridge) {
-      setSkillsStatus('Saving custom SKILL.md files requires the Frontwork desktop app.')
+      setSkillsStatus('Saving custom SKILL.md files requires the Orthese Design desktop app.')
       return
     }
     const res = await skillsBridge.save({
@@ -318,10 +318,10 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     const url = URL.createObjectURL(blob)
     const link = window.document.createElement('a')
     link.href = url
-    link.download = 'frontwork-settings.json'
+    link.download = 'orthese-design-settings.json'
     link.click()
     URL.revokeObjectURL(url)
-    setDataMessage('Exported frontwork-settings.json (API keys are excluded for security).')
+    setDataMessage('Exported orthese-design-settings.json (API keys are excluded for security).')
   }
 
   async function handleImportSettings(event: ChangeEvent<HTMLInputElement>) {
@@ -340,7 +340,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   }
 
   function handleResetDefaults() {
-    if (!window.confirm('Reset all Frontwork settings to their default values? (Your saved projects and OS-keychain API keys will not be deleted.)')) return
+    if (!window.confirm('Reset all Orthese Design settings to their default values? (Your saved projects and OS-keychain API keys will not be deleted.)')) return
     onChange({ ...defaultSettings })
     setDataMessage('Settings reset to defaults.')
   }
@@ -374,7 +374,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
           hasUpdate: false,
           latestVersion: result.latestVersion,
           releaseUrl: result.releaseUrl,
-          message: `You're up to date on Frontwork v${result.currentVersion}.`
+          message: `You're up to date on Orthese Design v${result.currentVersion}.`
         })
       }
     } catch {
@@ -522,7 +522,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Software Updates</h2>
-                  <p>Check GitHub Releases for newer Frontwork desktop installers.</p>
+                  <p>Check GitHub Releases for newer Orthese Design desktop installers.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <div className="settings-key-row">
@@ -568,7 +568,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Security &amp; Sandbox</h2>
-                  <p>Active desktop isolation and local-first privacy protections enforced by Frontwork.</p>
+                  <p>Active desktop isolation and local-first privacy protections enforced by Orthese Design.</p>
                 </div>
                 <div className="security-badge-grid" role="list" aria-label="Active security protections">
                   <span className="security-pill" role="listitem">✓ Context Isolation &amp; Sandbox</span>
@@ -659,7 +659,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Autosave</h2>
-                  <p>How quickly Frontwork writes canvas edits to local atomic storage after you stop editing.</p>
+                  <p>How quickly Orthese Design writes canvas edits to local atomic storage after you stop editing.</p>
                 </div>
                 <label className="settings-field">
                   <span>Autosave debounce</span>
@@ -745,7 +745,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                     </div>
                     {provider === 'junie' && (
                       <span className="settings-inline-note">
-                        Junie Lite uses your JetBrains Account sign-in (leave API key blank &amp; model as <code>auto</code>). Install via <code>npm install -g @jetbrains/junie-cli</code> or <code>curl -fsSL https://junie.jetbrains.com/install.sh | bash</code>, then run <code>junie</code> once to sign in. Frontwork MCP also works in <code>~/.junie/mcp/mcp.json</code>.
+                        Junie Lite uses your JetBrains Account sign-in (leave API key blank &amp; model as <code>auto</code>). Install via <code>npm install -g @jetbrains/junie-cli</code> or <code>curl -fsSL https://junie.jetbrains.com/install.sh | bash</code>, then run <code>junie</code> once to sign in. Orthese Design MCP also works in <code>~/.junie/mcp/mcp.json</code>.
                       </span>
                     )}
                     {keyMessage && <span className="settings-inline-note" role="status">{keyMessage}</span>}
@@ -794,7 +794,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                 <div>
                   <h2>Agent Skills (SKILL.md)</h2>
                   <p>
-                    Active skills are automatically injected into AI canvas generation, critique, themes, live code edits, and Junie CLI (<code>--skill-location</code>). Discovers skills in Frontwork, <code>~/.junie/skills</code>, and your project&apos;s <code>skills/</code>, <code>.junie/skills/</code>, or <code>.claude/skills/</code> folders.
+                    Active skills are automatically injected into AI canvas generation, critique, themes, live code edits, and Junie CLI (<code>--skill-location</code>). Discovers skills in Orthese Design, <code>~/.junie/skills</code>, and your project&apos;s <code>skills/</code>, <code>.junie/skills/</code>, or <code>.claude/skills/</code> folders.
                   </p>
                 </div>
                 <div style={{ display: 'grid', gap: 12 }}>
@@ -976,7 +976,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>MCP Server (t3code &amp; coding agents)</h2>
-                  <p>Connect Frontwork directly to t3code or any MCP client to read projects, insert UI Kit components, export React + Tailwind code, and preview JSX diffs locally.</p>
+                  <p>Connect Orthese Design directly to t3code or any MCP client to read projects, insert UI Kit components, export React + Tailwind code, and preview JSX diffs locally.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <pre className="mcp-config-block"><code>{MCP_CONFIG_SNIPPET}</code></pre>

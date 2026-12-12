@@ -20,12 +20,12 @@ export type CuratedUpstreamSkill = {
 
 export const CURATED_UPSTREAM_SKILLS: CuratedUpstreamSkill[] = [
   {
-    id: 'frontwork',
-    name: 'Frontwork Studio',
+    id: 'orthese-design',
+    name: 'Orthese Design',
     author: 'LukaG712',
-    description: 'Drive Frontwork via MCP, author .frontwork-kit.json packs, and export React 19 + Tailwind + Meta Astryx.',
-    installCommand: 'npx -y skills add LukaG712/Frontwork',
-    repoUrl: 'https://github.com/LukaG712/Frontwork'
+    description: 'Drive Orthese Design via MCP, author compatible .frontwork-kit.json packs, and export React 19 + Tailwind + Meta Astryx.',
+    installCommand: 'npx -y skills add LukaG712/OrtheseDesign',
+    repoUrl: 'https://github.com/LukaG712/OrtheseDesign'
   },
   {
     id: 'boardui',
@@ -112,7 +112,7 @@ export function parseSkillMarkdown(
 
 export function buildSkillMarkdown(name: string, description: string, body: string): string {
   const cleanName = name.trim() || 'custom-skill'
-  const cleanDesc = description.trim() || 'Custom Frontwork agent skill.'
+  const cleanDesc = description.trim() || 'Custom Orthese Design agent skill.'
   const cleanBody = body.trim()
   return `---\nname: ${cleanName}\ndescription: ${cleanDesc}\n---\n\n${cleanBody}\n`
 }

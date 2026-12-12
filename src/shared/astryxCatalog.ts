@@ -414,8 +414,8 @@ export const ASTRYX_PAGE_TEMPLATES: AstryxPageTemplate[] = [
     elements: [
       { type: 'text', name: 'Settings Title', x: 40, y: 36, width: 300, height: 38, text: 'Workspace Settings', color: '#18181b', background: 'transparent', fontSize: 24, fontWeight: '700', astryxComponent: 'Text' },
       { type: 'button', name: 'Profile Avatar', x: 620, y: 34, width: 48, height: 48, text: 'LG', color: '#ffffff', background: '#6f5be8', borderRadius: 999, astryxComponent: 'Avatar' },
-      { type: 'button', name: 'Email Input', x: 40, y: 104, width: 340, height: 44, text: 'team@frontwork.dev', color: '#71717a', background: '#ffffff', borderRadius: 8, astryxComponent: 'TextInput' },
-      { type: 'button', name: 'Workspace Input', x: 40, y: 168, width: 340, height: 44, text: 'Frontwork Studio', color: '#71717a', background: '#ffffff', borderRadius: 8, astryxComponent: 'TextInput' },
+      { type: 'button', name: 'Email Input', x: 40, y: 104, width: 340, height: 44, text: 'team@orthese.design', color: '#71717a', background: '#ffffff', borderRadius: 8, astryxComponent: 'TextInput' },
+      { type: 'button', name: 'Workspace Input', x: 40, y: 168, width: 340, height: 44, text: 'Orthese Design Studio', color: '#71717a', background: '#ffffff', borderRadius: 8, astryxComponent: 'TextInput' },
       { type: 'button', name: 'Auto-Save Switch', x: 40, y: 236, width: 240, height: 36, text: 'Enable local autosave', color: '#18181b', background: 'transparent', astryxComponent: 'Switch' },
       { type: 'button', name: 'Security Banner', x: 40, y: 298, width: 632, height: 56, text: 'API keys stay encrypted in your OS keychain', color: '#1e3a8a', background: '#eff6ff', borderRadius: 10, astryxComponent: 'Banner' },
       { type: 'button', name: 'Save Changes', x: 40, y: 384, width: 148, height: 38, text: 'Save changes', color: '#ffffff', background: '#18181b', borderRadius: 8, astryxComponent: 'Button', astryxVariant: 'primary' },
@@ -451,8 +451,8 @@ export const ASTRYX_PAGE_TEMPLATES: AstryxPageTemplate[] = [
     background: '#f4f4f5',
     elements: [
       { type: 'rectangle', name: 'Auth Card', x: 60, y: 40, width: 400, height: 396, text: '', color: '#18181b', background: '#ffffff', borderRadius: 14, astryxComponent: 'Card' },
-      { type: 'button', name: 'Brand Avatar', x: 236, y: 68, width: 48, height: 48, text: 'FW', color: '#ffffff', background: '#6f5be8', borderRadius: 999, astryxComponent: 'Avatar' },
-      { type: 'text', name: 'Sign In Heading', x: 140, y: 132, width: 240, height: 36, text: 'Sign in to Frontwork', color: '#18181b', background: 'transparent', fontSize: 22, fontWeight: '700', astryxComponent: 'Text' },
+      { type: 'button', name: 'Brand Avatar', x: 236, y: 68, width: 48, height: 48, text: 'OD', color: '#ffffff', background: '#6f5be8', borderRadius: 999, astryxComponent: 'Avatar' },
+      { type: 'text', name: 'Sign In Heading', x: 140, y: 132, width: 240, height: 36, text: 'Sign in to Orthese Design', color: '#18181b', background: 'transparent', fontSize: 22, fontWeight: '700', astryxComponent: 'Text' },
       { type: 'button', name: 'Email Field', x: 100, y: 188, width: 320, height: 44, text: 'you@company.com', color: '#71717a', background: '#ffffff', borderRadius: 8, astryxComponent: 'TextInput' },
       { type: 'button', name: 'Password Field', x: 100, y: 248, width: 320, height: 44, text: '••••••••••••', color: '#71717a', background: '#ffffff', borderRadius: 8, astryxComponent: 'TextInput' },
       { type: 'button', name: 'Sign In Button', x: 100, y: 316, width: 320, height: 40, text: 'Continue with Email', color: '#ffffff', background: '#18181b', borderRadius: 8, astryxComponent: 'Button', astryxVariant: 'primary' },

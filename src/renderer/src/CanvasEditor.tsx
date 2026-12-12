@@ -1038,7 +1038,7 @@ function CanvasEditor({
     event.preventDefault()
     const url = getLocalWebsitePreviewUrl(websitePreviewInput)
     if (!url) {
-      setWebsitePreviewError('Use an HTTP(S) address on localhost, 127.0.0.1, or ::1 that is different from Frontwork.')
+      setWebsitePreviewError('Use an HTTP(S) address on localhost, 127.0.0.1, or ::1 that is different from Orthese Design.')
       return
     }
     setWebsitePreviewUrl(url)
@@ -1279,7 +1279,7 @@ function CanvasEditor({
   async function handleGenerateCanvas(prompt: string, options: AiPromptOptions = { mode: 'new-frame', useAstryx: true }) {
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setAiPromptError('AI canvas generation requires the Frontwork desktop app.')
+      setAiPromptError('AI canvas generation requires the Orthese Design desktop app.')
       return
     }
     setAiGenerating(true)
@@ -1399,7 +1399,7 @@ function CanvasEditor({
     if (!targetFrame) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setCritiqueError('AI critique requires the Frontwork desktop app.')
+      setCritiqueError('AI critique requires the Orthese Design desktop app.')
       return
     }
     setCritiqueBusy(true)

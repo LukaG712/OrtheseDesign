@@ -22,7 +22,7 @@ import {
   type EcosystemLibraryEntry
 } from '../../shared/ecosystemLibraries'
 import { ensureDisplayFontsLoaded } from '../../shared/fontCatalog'
-import { buildKitPackFromLibrary, normalizeKitPack, type FrontworkKitPack, type KitRegistryEntry } from '../../shared/kitPack'
+import { buildKitPackFromLibrary, normalizeKitPack, type OrtheseDesignKitPack, type KitRegistryEntry } from '../../shared/kitPack'
 import { normalizeCanvasDocument, type AstryxThemeId, type CanvasDocument } from '../../shared/schema'
 import { resolveStudioComponent } from '../../shared/studioCatalog'
 import { BUILTIN_UI_LIBRARY, LIBRARY_CATEGORIES } from '../../shared/uiLibraryCatalog'
@@ -116,7 +116,7 @@ type LibrariesViewProps = {
   onCreateToken: (name: string, value: string) => void
   onUpdateToken?: (id: string, value: string) => void
   onImportW3cTokens?: (tokens: ImportedTokenSet) => void
-  onInstallKitPack?: (pack: FrontworkKitPack) => void
+  onInstallKitPack?: (pack: OrtheseDesignKitPack) => void
   onApplyAiTheme?: (theme: AiThemeResult) => void
   onSelectAstryxTheme?: (themeId: AstryxThemeId) => void
   onImportAstryxThemeTokens?: (themeId: AstryxThemeId) => void
@@ -168,7 +168,7 @@ export function LibrariesView({
   const [registryMessage, setRegistryMessage] = useState('')
   const [installingKitId, setInstallingKitId] = useState<string | null>(null)
   const [previewingKitId, setPreviewingKitId] = useState<string | null>(null)
-  const [previewPack, setPreviewPack] = useState<FrontworkKitPack | null>(null)
+  const [previewPack, setPreviewPack] = useState<OrtheseDesignKitPack | null>(null)
   const [installedKitIds, setInstalledKitIds] = useState<Set<string>>(() => {
     try {
       const saved = window.localStorage.getItem('frontwork.installedKits.v1')
@@ -268,7 +268,7 @@ export function LibrariesView({
     if (!prompt || !aiConfig) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setThemeError('AI theme generation requires the Frontwork desktop app.')
+      setThemeError('AI theme generation requires the Orthese Design desktop app.')
       return
     }
     setThemeBusy(true)
@@ -318,7 +318,7 @@ export function LibrariesView({
   }
 
   function handleExportMyKit() {
-    const pack = buildKitPackFromLibrary('My Frontwork Kit', components, tokens)
+    const pack = buildKitPackFromLibrary('My Orthese Design Kit', components, tokens)
     const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = window.document.createElement('a')
@@ -332,7 +332,7 @@ export function LibrariesView({
   async function handleLoadKitRegistry() {
     const kitsBridge = window.frontwork?.kits
     if (!kitsBridge) {
-      setRegistryMessage('Live GitHub Kit Registry is available in the Frontwork desktop app (or import a .frontwork-kit.json file locally).')
+      setRegistryMessage('Live GitHub Kit Registry is available in the Orthese Design desktop app (or import a .frontwork-kit.json file locally).')
       return
     }
     setRegistryLoading(true)
@@ -488,7 +488,7 @@ export function LibrariesView({
           { id: 'registry', label: 'Kit Registry', count: registryKits.length || undefined },
           { id: 'saved', label: 'My Library', count: components.length },
           { id: 'astryx', label: 'Meta Astryx' },
-          { id: 'uikit', label: 'Frontwork UI Kit' },
+          { id: 'uikit', label: 'Orthese Design UI Kit' },
           { id: 'tokens', label: 'Tokens & AI', count: tokens.length }
         ].map((tab) => (
           <button
@@ -783,7 +783,7 @@ export function LibrariesView({
         <div className="workspace-section-heading">
           <div>
             <h2 id="astryx-heading">Astryx Design System (Meta · MIT)</h2>
-            <p>Switch between all 7 official Astryx themes live across Frontwork, import their tokens, or insert @astryxdesign/core components that export cleanly to React 19.</p>
+            <p>Switch between all 7 official Astryx themes live across Orthese Design, import their tokens, or insert @astryxdesign/core components that export cleanly to React 19.</p>
           </div>
           <Badge label="@astryxdesign/core" variant="neutral" />
         </div>
@@ -1010,7 +1010,7 @@ export function LibrariesView({
 
       {showUiKit && (
       <section className="workspace-section" aria-labelledby="uikit-heading">
-        <div className="workspace-section-heading"><div><h2 id="uikit-heading">Frontwork UI Kit</h2><p>Ready-to-use buttons, inputs, cards, navigation, feedback, and typography primitives.</p></div></div>
+        <div className="workspace-section-heading"><div><h2 id="uikit-heading">Orthese Design UI Kit</h2><p>Ready-to-use buttons, inputs, cards, navigation, feedback, and typography primitives.</p></div></div>
         <div className="category-pill-bar" role="toolbar" aria-label="UI kit categories">
           {['All', ...LIBRARY_CATEGORIES].map((category) => (
             <button

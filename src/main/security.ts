@@ -31,7 +31,8 @@ export function isAllowedGitHubReleaseUrl(value: unknown): value is string {
       parsed.hostname === 'github.com' &&
       !parsed.username &&
       !parsed.password &&
-      parsed.pathname.startsWith('/LukaG712/Frontwork/')
+      (parsed.pathname.startsWith('/LukaG712/OrtheseDesign/') ||
+        parsed.pathname.startsWith('/LukaG712/Frontwork/'))
     )
   } catch {
     return false

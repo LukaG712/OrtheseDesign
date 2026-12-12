@@ -3,7 +3,7 @@ import { Badge } from '@astryxdesign/core/Badge'
 import { Theme } from '@astryxdesign/core/theme'
 import { AI_PROVIDER_PRESETS, type AiProviderId, type AiRequestConfig, type AiThemeResult } from '../../shared/aiTypes'
 import { ASTRYX_COMPONENT_KIT, ASTRYX_PAGE_TEMPLATES, ASTRYX_THEMES, type AstryxPageTemplate } from '../../shared/astryxCatalog'
-import type { FrontworkKitPack } from '../../shared/kitPack'
+import type { OrtheseDesignKitPack } from '../../shared/kitPack'
 import type { AstryxThemeId, CanvasDocument } from '../../shared/schema'
 import { BUILTIN_UI_LIBRARY } from '../../shared/uiLibraryCatalog'
 import { getAstryxTheme } from './astryxThemes'
@@ -250,7 +250,7 @@ function App() {
     syncLibrariesToDisk(components, nextColors, nextSpacing, nextRadius)
   }
 
-  function installKitPack(pack: FrontworkKitPack) {
+  function installKitPack(pack: OrtheseDesignKitPack) {
     const existingCompNames = new Set(components.map((c) => c.name.toLowerCase()))
     const addedComponents: LibraryComponent[] = pack.components
       .filter((c) => !existingCompNames.has(c.name.toLowerCase()))
@@ -450,7 +450,7 @@ function App() {
           onDoubleClick={() => void window.frontwork?.windowControls?.toggleMaximize()}
         >
           <div className="titlebar-menus">
-            <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Home')}>Frontwork</button>
+            <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Home')}>Orthese Design</button>
             <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Projects')}>Workspace</button>
             <button type="button" className="titlebar-menu-btn" onClick={() => setSidebarCollapsed((c) => !c)}>View</button>
             <button type="button" className="titlebar-menu-btn" onClick={() => setPaletteOpen(true)}>Commands</button>
@@ -683,7 +683,7 @@ function HomeView({
               <h1>Design, preview, and ship<br />interfaces at full speed.</h1>
               <p>Visual canvas, Meta Astryx components, live code inspection, and multi-agent AI cursors — in one obsidian workspace.</p>
             </div>
-            <img src={mascotLeap} alt="Frontwork tiger mascot" className="launchpad-mascot-img" />
+            <img src={mascotLeap} alt="Orthese Design tiger mascot" className="launchpad-mascot-img" />
           </div>
           <StudioComposer
             providerLabel={providerLabel}
@@ -748,7 +748,7 @@ function HomeView({
           </div>
         ) : (
           <div className="empty-recent">
-            <img src={mascotSleep} alt="Sleeping Frontwork tiger mascot" className="empty-mascot-img" />
+            <img src={mascotSleep} alt="Sleeping Orthese Design tiger mascot" className="empty-mascot-img" />
             <div><strong>Your next project starts here</strong><p>Create a project or canvas to wake up your workspace.</p></div>
             <button className="text-button" onClick={() => onNavigate('Projects')}>Create a project <span aria-hidden="true">→</span></button>
           </div>

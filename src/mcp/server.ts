@@ -2,11 +2,12 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { FrontworkMcpServer, type JsonRpcRequest } from './frontworkMcp'
+import { OrtheseDesignMcpServer, type JsonRpcRequest } from './ortheseDesignMcp'
 
 function resolveDefaultStorageDir(): string {
-  if (process.env.FRONTWORK_STORAGE_DIR) {
-    return process.env.FRONTWORK_STORAGE_DIR
+  const configuredStorageDir = process.env.ORTHESE_DESIGN_STORAGE_DIR ?? process.env.FRONTWORK_STORAGE_DIR
+  if (configuredStorageDir) {
+    return configuredStorageDir
   }
   if (process.platform === 'win32') {
     const appData = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming')
@@ -19,7 +20,7 @@ function resolveDefaultStorageDir(): string {
   return join(xdgConfig, 'frontwork', 'storage')
 }
 
-const server = new FrontworkMcpServer(resolveDefaultStorageDir())
+const server = new OrtheseDesignMcpServer(resolveDefaultStorageDir())
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
 
 rl.on('line', (line) => {

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ensureDisplayFontsLoaded } from '../../../shared/fontCatalog'
-import type { FrontworkKitPack } from '../../../shared/kitPack'
+import type { OrtheseDesignKitPack } from '../../../shared/kitPack'
 import { resolveStudioComponent } from '../../../shared/studioCatalog'
 import { isExternalLibraryItem } from '../canvas/ExternalLibraryRenderer'
 import { StudioElementRenderer } from '../canvas/StudioElementRenderer'
 
 type KitPreviewModalProps = {
-  pack: FrontworkKitPack
+  pack: OrtheseDesignKitPack
   installed: boolean
   onInstall: () => void
   onClose: () => void

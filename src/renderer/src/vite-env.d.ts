@@ -5,7 +5,7 @@ import type { DevelopmentProject, DevelopmentServerStatus } from '../../shared/d
 import type { ApplyResult, ChangeSetSummary, DevServerLogEntry, VisualPatchRequest } from '../../shared/liveEditing'
 import type { CanvasDocument, LibraryData, RecoverySnapshot, WorkspaceData } from '../../shared/schema'
 
-export type FrontworkAiBridge = {
+export type OrtheseDesignAiBridge = {
   setKey: (provider: AiProviderId, apiKey: string) => Promise<{ ok: boolean; error?: string }>
   getKeyStatus: () => Promise<AiKeyStatus>
   testConnection: (config: AiRequestConfig) => Promise<AiResult<{ message: string }>>
@@ -15,7 +15,7 @@ export type FrontworkAiBridge = {
   proposeCodePatch: (config: AiRequestConfig, context: AiCodePatchContext) => Promise<AiResult<AssistantProposal>>
 }
 
-export type FrontworkStorageBridge = {
+export type OrtheseDesignStorageBridge = {
   hasWorkspace: () => Promise<boolean>
   loadWorkspace: () => Promise<WorkspaceData>
   saveWorkspace: (data: WorkspaceData) => Promise<void>
@@ -30,7 +30,7 @@ export type FrontworkStorageBridge = {
   importImage: (projectId: string) => Promise<{ url: string; filename: string; name: string } | null>
 }
 
-export type FrontworkLiveCodeBridge = {
+export type OrtheseDesignLiveCodeBridge = {
   stagePatch: (request: VisualPatchRequest) => Promise<{ ok: true; summary: ChangeSetSummary } | { ok: false; error: string }>
   getChangeSet: () => Promise<ChangeSetSummary>
   discardChangeSet: () => Promise<ChangeSetSummary>
@@ -40,7 +40,7 @@ export type FrontworkLiveCodeBridge = {
   onExternalChange: (listener: (paths: string[]) => void) => () => void
 }
 
-export type FrontworkWindowControls = {
+export type OrtheseDesignWindowControls = {
   minimize: () => Promise<void>
   toggleMaximize: () => Promise<boolean>
   close: () => Promise<void>
@@ -48,14 +48,14 @@ export type FrontworkWindowControls = {
   onMaximizedChange: (listener: (maximized: boolean) => void) => () => void
 }
 
-export type FrontworkUpdatesBridge = {
+export type OrtheseDesignUpdatesBridge = {
   check: () => Promise<{ ok: boolean; currentVersion: string; latestVersion?: string; hasUpdate?: boolean; releaseUrl?: string; downloadUrl?: string; assetName?: string; error?: string }>
   downloadAndRestart?: (downloadUrl: string, assetName: string) => Promise<{ ok: boolean; error?: string }>
   onProgress?: (listener: (progress: { percent: number; status: string }) => void) => () => void
   openRelease: (url: string) => Promise<boolean>
 }
 
-export type FrontworkKitsBridge = {
+export type OrtheseDesignKitsBridge = {
   fetchRegistry: () => Promise<{ ok: boolean; kits?: unknown[]; error?: string }>
   fetchPack: (url: string) => Promise<{ ok: boolean; pack?: unknown; error?: string }>
   installInProject?: (command: string) => Promise<{ ok: boolean; output?: string; projectName?: string; error?: string }>
@@ -64,7 +64,7 @@ export type FrontworkKitsBridge = {
 
 import type { AgentSkill } from '../../shared/skillsCatalog'
 
-export type FrontworkSkillsBridge = {
+export type OrtheseDesignSkillsBridge = {
   list: () => Promise<{ ok: boolean; skills: AgentSkill[]; error?: string }>
   save: (input: { name: string; description: string; body: string }) => Promise<{ ok: boolean; skill?: AgentSkill; error?: string }>
   delete: (skillId: string) => Promise<{ ok: boolean; error?: string }>
@@ -81,13 +81,13 @@ declare global {
       onDevelopmentServerStatus: (listener: (status: DevelopmentServerStatus) => void) => () => void
       getDevelopmentServerLogs?: () => Promise<DevServerLogEntry[]>
       onDevelopmentServerLogs?: (listener: (entries: DevServerLogEntry[]) => void) => () => void
-      ai?: FrontworkAiBridge
-      windowControls?: FrontworkWindowControls
-      updates?: FrontworkUpdatesBridge
-      kits?: FrontworkKitsBridge
-      skills?: FrontworkSkillsBridge
-      liveCode?: FrontworkLiveCodeBridge
-      storage?: FrontworkStorageBridge
+      ai?: OrtheseDesignAiBridge
+      windowControls?: OrtheseDesignWindowControls
+      updates?: OrtheseDesignUpdatesBridge
+      kits?: OrtheseDesignKitsBridge
+      skills?: OrtheseDesignSkillsBridge
+      liveCode?: OrtheseDesignLiveCodeBridge
+      storage?: OrtheseDesignStorageBridge
     }
   }
 }

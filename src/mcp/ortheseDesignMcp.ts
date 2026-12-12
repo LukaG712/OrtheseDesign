@@ -29,15 +29,15 @@ export type JsonRpcResponse = {
 
 const MCP_PROTOCOL_VERSION = '2024-11-05'
 
-export const FRONTWORK_MCP_TOOLS = [
+export const ORTHESE_DESIGN_MCP_TOOLS = [
   {
     name: 'list_projects',
-    description: 'List all local Frontwork design projects with their IDs, names, and last-updated timestamps.',
+    description: 'List all local Orthese Design projects with their IDs, names, and last-updated timestamps.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false }
   },
   {
     name: 'get_project_canvas',
-    description: 'Read a Frontwork project canvas document including all pages, frames, layout settings, and elements.',
+    description: 'Read an Orthese Design project canvas document including all pages, frames, layout settings, and elements.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -48,7 +48,7 @@ export const FRONTWORK_MCP_TOOLS = [
   },
   {
     name: 'list_libraries',
-    description: 'List all saved and built-in Frontwork UI library components (with categories) and color/spacing/radius design tokens.',
+    description: 'List all saved and built-in Orthese Design UI library components (with categories) and color/spacing/radius design tokens.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -58,7 +58,7 @@ export const FRONTWORK_MCP_TOOLS = [
   },
   {
     name: 'add_canvas_element',
-    description: 'Add a UI library component (by componentId) or custom element onto a Frontwork project canvas and save atomically.',
+    description: 'Add a UI library component (by componentId) or custom element onto an Orthese Design project canvas and save atomically.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -80,7 +80,7 @@ export const FRONTWORK_MCP_TOOLS = [
   },
   {
     name: 'export_frame_code',
-    description: 'Export a Frontwork frame to React + Tailwind (.tsx), Next.js (.tsx), HTML + CSS, CSS @theme tokens, or W3C Design Tokens JSON.',
+    description: 'Export an Orthese Design frame to React + Tailwind (.tsx), Next.js (.tsx), HTML + CSS, CSS @theme tokens, or W3C Design Tokens JSON.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -97,7 +97,7 @@ export const FRONTWORK_MCP_TOOLS = [
   },
   {
     name: 'patch_jsx_element',
-    description: 'Surgically patch Tailwind classes and/or static JSX text at a (filePath, line, column) using Frontwork AST patching. Defaults to preview-only (apply: false).',
+    description: 'Surgically patch Tailwind classes and/or static JSX text at a (filePath, line, column) using Orthese Design AST patching. Defaults to preview-only (apply: false).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -120,7 +120,7 @@ function textResult(data: unknown, isError = false) {
   }
 }
 
-export class FrontworkMcpServer {
+export class OrtheseDesignMcpServer {
   private readonly storage: FileStorageService
 
   constructor(storageDir: string) {
@@ -148,7 +148,7 @@ export class FrontworkMcpServer {
                 resources: {}
               },
               serverInfo: {
-                name: 'frontwork-mcp',
+                name: 'orthese-design-mcp',
                 version: '0.4.0'
               }
             }
@@ -158,7 +158,7 @@ export class FrontworkMcpServer {
           return { jsonrpc: '2.0', id, result: {} }
 
         case 'tools/list':
-          return { jsonrpc: '2.0', id, result: { tools: FRONTWORK_MCP_TOOLS } }
+          return { jsonrpc: '2.0', id, result: { tools: ORTHESE_DESIGN_MCP_TOOLS } }
 
         case 'resources/list':
           return {
@@ -168,12 +168,12 @@ export class FrontworkMcpServer {
               resources: [
                 {
                   uri: 'frontwork://workspace',
-                  name: 'Frontwork Workspace Projects',
+                  name: 'Orthese Design Workspace Projects',
                   mimeType: 'application/json'
                 },
                 {
                   uri: 'frontwork://libraries',
-                  name: 'Frontwork UI Libraries & Design Tokens',
+                  name: 'Orthese Design UI Libraries & Design Tokens',
                   mimeType: 'application/json'
                 }
               ]
@@ -356,7 +356,7 @@ export class FrontworkMcpServer {
 
         const unifiedDiff = createTwoFilesPatch(filePath, filePath, original, patched.code, 'before', 'after')
         if (apply) {
-          const tmp = `${filePath}.${Date.now()}.frontwork.tmp`
+          const tmp = `${filePath}.${Date.now()}.orthese-design.tmp`
           await writeFile(tmp, patched.code, 'utf8')
           await rename(tmp, filePath)
         }

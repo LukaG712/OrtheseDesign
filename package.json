@@ -1,5 +1,5 @@
 {
-  "name": "frontwork",
+  "name": "orthese-design",
   "version": "0.1.9",
   "description": "Local-first desktop design workspace for visual prototyping, UI libraries, and live React + Vite + Tailwind code editing.",
   "author": "LukaG712 <LukaG712@users.noreply.github.com>",
@@ -7,7 +7,7 @@
   "type": "module",
   "main": "out/main/index.js",
   "bin": {
-    "frontwork-mcp": "out/main/mcp.js"
+    "orthese-design-mcp": "out/main/mcp.js"
   },
   "scripts": {
     "dev": "electron-vite dev",

@@ -1,4 +1,4 @@
-name: Frontwork Release
+name: Orthese Design Release
 
 on:
   push:
@@ -65,7 +65,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: frontwork-${{ matrix.os }}
+          name: orthese-design-${{ matrix.os }}
           path: |
             dist/*.exe
             dist/*.AppImage

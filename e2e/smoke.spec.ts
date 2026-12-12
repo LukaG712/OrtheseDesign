@@ -15,7 +15,7 @@ async function runSmokeTest() {
     await window.waitForLoadState('domcontentloaded')
 
     const title = await window.title()
-    if (!title.includes('Frontwork')) {
+    if (!title.includes('Orthese Design')) {
       throw new Error(`Unexpected window title: ${title}`)
     }
 
@@ -25,13 +25,13 @@ async function runSmokeTest() {
     await window.getByTitle('Add text').click()
     await window.getByRole('button', { name: 'Text 1, select and drag' }).waitFor({ state: 'visible' })
 
-    console.log('Frontwork Electron E2E smoke test passed.')
+    console.log('Orthese Design Electron E2E smoke test passed.')
   } finally {
     await app.close()
   }
 }
 
 runSmokeTest().catch((error) => {
-  console.error('Frontwork Electron E2E smoke test failed:', error)
+  console.error('Orthese Design Electron E2E smoke test failed:', error)
   process.exit(1)
 })

@@ -211,8 +211,8 @@ async function callProvider(
       authorization: `Bearer ${apiKey}`
     }
     if (config.provider === 'openrouter') {
-      headers['HTTP-Referer'] = 'https://github.com/LukaG712/Frontwork'
-      headers['X-Title'] = 'Frontwork'
+      headers['HTTP-Referer'] = 'https://github.com/LukaG712/OrtheseDesign'
+      headers['X-Title'] = 'Orthese Design'
     }
 
     const response = await fetchImpl(`${baseUrl}/chat/completions`, {
@@ -289,7 +289,7 @@ export async function generateCanvasWithAi(
     ? `\nYou are REFINING an existing frame. Preserve its overall intent and return the complete updated list of elements for this frame (improving layout, copy, spacing, or adding requested elements).`
     : ''
 
-  const systemPrompt = `You are a senior UI/UX designer inside Frontwork.
+  const systemPrompt = `You are a senior UI/UX designer inside Orthese Design.
 Return ONLY valid JSON matching this schema:
 {
   "frameName": "Short Frame Title",
@@ -384,7 +384,7 @@ export async function critiqueFrameWithAi(
   snapshot: AiFrameSnapshot,
   fetchImpl: FetchLike = fetch
 ): Promise<AiResult<AiCritiqueResult>> {
-  const systemPrompt = `You are a principal product design & accessibility critic inside Frontwork, auditing against Web Interface Guidelines:
+  const systemPrompt = `You are a principal product design & accessibility critic inside Orthese Design, auditing against Web Interface Guidelines:
 - Contrast & legibility: body text >= 4.5:1 contrast, headings/buttons >= 3:1; avoid low-contrast muted text on dark surfaces.
 - Interactive targets: primary buttons and inputs should be at least 36-44px tall with generous horizontal padding and clear action verbs.
 - Visual hierarchy & spacing: enforce an 8px spacing rhythm, clear typographic scale contrast between display/heading/body, and avoid cramped overlapping layers.

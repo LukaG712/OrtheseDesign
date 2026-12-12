@@ -30,6 +30,27 @@ describe('kitPack', () => {
     expect(() => normalizeKitPack({ name: 'Empty', components: [], tokens: [] })).toThrow(/at least one/)
   })
 
+  it('updates legacy Frontwork Studio display labels while preserving kit identifiers', () => {
+    const pack = normalizeKitPack({
+      format: 'frontwork-kit-v1',
+      id: 'frontwork-studio',
+      name: 'Frontwork Studio Kit',
+      description: "Frontwork's official kit.",
+      author: 'Frontwork',
+      category: 'Frontwork Studio',
+      components: [{ name: 'Card', type: 'rectangle', category: 'Frontwork Studio · Base' }],
+      tokens: []
+    })
+
+    expect(pack.id).toBe('frontwork-studio')
+    expect(pack.format).toBe('frontwork-kit-v1')
+    expect(pack.name).toBe('Orthese Design Studio Kit')
+    expect(pack.description).toBe("Orthese Design's official kit.")
+    expect(pack.author).toBe('Orthese Design')
+    expect(pack.category).toBe('Orthese Design Studio')
+    expect(pack.components[0].category).toBe('Orthese Design Studio · Base')
+  })
+
   it('round-trips a local library into a portable kit pack', () => {
     const exported = buildKitPackFromLibrary(
       'My Custom Kit',

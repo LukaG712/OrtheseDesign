@@ -1,10 +1,10 @@
 import type { AstryxPageTemplate } from './astryxCatalog'
 import type { ColorToken, LibraryComponent } from './schema'
 
-export type FrontworkKitComponent = Omit<LibraryComponent, 'id'>
-export type FrontworkKitToken = Omit<ColorToken, 'id'>
+export type OrtheseDesignKitComponent = Omit<LibraryComponent, 'id'>
+export type OrtheseDesignKitToken = Omit<ColorToken, 'id'>
 
-export type FrontworkKitPack = {
+export type OrtheseDesignKitPack = {
   format: 'frontwork-kit-v1'
   id: string
   name: string
@@ -13,8 +13,8 @@ export type FrontworkKitPack = {
   version: string
   category: string
   accent?: string
-  components: FrontworkKitComponent[]
-  tokens: FrontworkKitToken[]
+  components: OrtheseDesignKitComponent[]
+  tokens: OrtheseDesignKitToken[]
   pageTemplates?: AstryxPageTemplate[]
 }
 
@@ -41,12 +41,19 @@ function asNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
 
-export function normalizeKitPack(raw: unknown): FrontworkKitPack {
+function normalizeLegacyCategory(value: string): string {
+  return value.startsWith('Frontwork Studio')
+    ? `Orthese Design Studio${value.slice('Frontwork Studio'.length)}`
+    : value
+}
+
+export function normalizeKitPack(raw: unknown): OrtheseDesignKitPack {
   if (!raw || typeof raw !== 'object') {
     throw new Error('Invalid UI kit pack: expected a JSON object.')
   }
   const obj = raw as Record<string, unknown>
-  const name = asString(obj.name).trim()
+  const rawName = asString(obj.name).trim()
+  const name = rawName === 'Frontwork Studio Kit' ? 'Orthese Design Studio Kit' : rawName
   if (!name) {
     throw new Error('Invalid UI kit pack: missing "name" field.')
   }
@@ -56,8 +63,8 @@ export function normalizeKitPack(raw: unknown): FrontworkKitPack {
     throw new Error('Invalid UI kit pack: pack must include at least one component or color token.')
   }
 
-  const category = asString(obj.category, name).trim() || name
-  const components: FrontworkKitComponent[] = rawComponents
+  const category = normalizeLegacyCategory(asString(obj.category, name).trim() || name)
+  const components: OrtheseDesignKitComponent[] = rawComponents
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
     .map((item) => {
       const rawType = asString(item.type, 'rectangle')
@@ -74,7 +81,7 @@ export function normalizeKitPack(raw: unknown): FrontworkKitPack {
         fontWeight: ((['400', '500', '600', '700'].includes(String(item.fontWeight)) ? String(item.fontWeight) : '500') as LibraryComponent['fontWeight']),
         fontFamily: typeof item.fontFamily === 'string' && item.fontFamily.trim() ? item.fontFamily.trim() : undefined,
         borderRadius: asNumber(item.borderRadius, 10),
-        category: asString(item.category, category),
+        category: normalizeLegacyCategory(asString(item.category, category)),
         imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl : undefined,
         imageFit: item.imageFit === 'contain' || item.imageFit === 'cover' ? item.imageFit : undefined,
         astryxComponent: typeof item.astryxComponent === 'string' ? item.astryxComponent as LibraryComponent['astryxComponent'] : undefined,
@@ -87,7 +94,7 @@ export function normalizeKitPack(raw: unknown): FrontworkKitPack {
       }
     })
 
-  const tokens: FrontworkKitToken[] = rawTokens
+  const tokens: OrtheseDesignKitToken[] = rawTokens
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
     .map((item) => ({
       name: asString(item.name, 'Color').trim() || 'Color',
@@ -100,8 +107,8 @@ export function normalizeKitPack(raw: unknown): FrontworkKitPack {
     format: 'frontwork-kit-v1',
     id,
     name,
-    description: asString(obj.description, `Imported UI library pack (${components.length} components).`),
-    author: typeof obj.author === 'string' ? obj.author : undefined,
+    description: asString(obj.description, `Imported UI library pack (${components.length} components).`).replace("Frontwork's", "Orthese Design's"),
+    author: obj.author === 'Frontwork' ? 'Orthese Design' : typeof obj.author === 'string' ? obj.author : undefined,
     version: asString(obj.version, '1.0.0'),
     category,
     accent: typeof obj.accent === 'string' ? obj.accent : '#3b82f6',
@@ -114,13 +121,13 @@ export function buildKitPackFromLibrary(
   name: string,
   components: LibraryComponent[],
   tokens: ColorToken[],
-  description = 'Exported from Frontwork local library.'
-): FrontworkKitPack {
+  description = 'Exported from Orthese Design local library.'
+): OrtheseDesignKitPack {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-kit'
   return {
     format: 'frontwork-kit-v1',
     id: slug,
-    name: name.trim() || 'My Frontwork Kit',
+    name: name.trim() || 'My Orthese Design Kit',
     description,
     version: '1.0.0',
     category: name.trim() || 'Custom',

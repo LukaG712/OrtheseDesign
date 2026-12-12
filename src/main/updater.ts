@@ -41,7 +41,7 @@ async function probeRemoteFile(
   try {
     const head = await fetchImpl(url, {
       method: 'HEAD',
-      headers: { 'User-Agent': 'Frontwork-Desktop' },
+      headers: { 'User-Agent': 'Orthese-Design-Desktop' },
       redirect: 'follow',
       signal: AbortSignal.timeout(Math.min(15_000, timeoutMs))
     })
@@ -136,7 +136,7 @@ export async function downloadInstallerFast(
         ranges.map(async ({ start, end }) => {
           const res = await fetchImpl(probe.finalUrl, {
             headers: {
-              'User-Agent': 'Frontwork-Desktop',
+              'User-Agent': 'Orthese-Design-Desktop',
               Range: `bytes=${start}-${end}`
             },
             signal: AbortSignal.timeout(timeoutMs)
@@ -169,7 +169,7 @@ export async function downloadInstallerFast(
 
     // Single-stream direct-to-disk fallback (still zero RAM buffering)
     const res = await fetchImpl(probe.finalUrl, {
-      headers: { 'User-Agent': 'Frontwork-Desktop' },
+      headers: { 'User-Agent': 'Orthese-Design-Desktop' },
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs)
     })

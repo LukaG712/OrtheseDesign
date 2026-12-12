@@ -56,7 +56,7 @@ function toPascalCase(name: string): string {
     .filter(Boolean)
     .map((word) => word[0].toUpperCase() + word.slice(1))
     .join('')
-  if (!cleaned) return 'FrontworkFrame'
+  if (!cleaned) return 'OrtheseDesignFrame'
   return /^[0-9]/.test(cleaned) ? `Frame${cleaned}` : cleaned
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AiCritiqueResult, AiCritiqueSuggestion } from '../../../shared/aiTypes'
-import { ensureDisplayFontsLoaded, FRONTWORK_DISPLAY_FONTS } from '../../../shared/fontCatalog'
+import { ensureDisplayFontsLoaded, ORTHESE_DESIGN_DISPLAY_FONTS } from '../../../shared/fontCatalog'
 import {
   defaultTypographyTokens,
   FRAME_PRESETS,
@@ -355,7 +355,7 @@ export function InspectorPanel({
                       }}
                     >
                       <option value="">System UI (Default)</option>
-                      {FRONTWORK_DISPLAY_FONTS.map((font) => (
+                      {ORTHESE_DESIGN_DISPLAY_FONTS.map((font) => (
                         <option key={font.id} value={font.family}>{font.name} — {font.style}</option>
                       ))}
                     </select>

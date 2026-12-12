@@ -10,7 +10,7 @@ import {
 } from '../../../shared/exportReactTailwind'
 import type { AstryxThemeId, CanvasDocument, CanvasElement, CanvasFrame, ColorToken, ScaleToken } from '../../../shared/schema'
 
-type ExportTab = 'react-tailwind' | 'astryx-react' | 'nextjs' | 'html-css' | 'svg-png' | 'tokens-css' | 'w3c-tokens' | 'frontwork-json'
+type ExportTab = 'react-tailwind' | 'astryx-react' | 'nextjs' | 'html-css' | 'svg-png' | 'tokens-css' | 'w3c-tokens' | 'orthese-design-json'
 
 type ExportModalProps = {
   document: CanvasDocument
@@ -133,7 +133,7 @@ export function ExportModal({
         <header className="export-modal-header">
           <div>
             <h2>Export “{frame.name}”</h2>
-            <p>Generate React + Tailwind, Astryx React, Next.js, HTML/CSS, SVG/PNG image, W3C tokens, or Frontwork JSON.</p>
+            <p>Generate React + Tailwind, Astryx React, Next.js, HTML/CSS, SVG/PNG image, W3C tokens, or Orthese Design JSON (`.frontwork.json`).</p>
           </div>
           <button className="layer-mini-button" aria-label="Close export dialog" onClick={onClose}>×</button>
         </header>
@@ -146,7 +146,7 @@ export function ExportModal({
           <button role="tab" aria-selected={tab === 'svg-png'} onClick={() => setTab('svg-png')}>SVG / PNG</button>
           <button role="tab" aria-selected={tab === 'tokens-css'} onClick={() => setTab('tokens-css')}>CSS Tokens</button>
           <button role="tab" aria-selected={tab === 'w3c-tokens'} onClick={() => setTab('w3c-tokens')}>W3C Tokens</button>
-          <button role="tab" aria-selected={tab === 'frontwork-json'} onClick={() => setTab('frontwork-json')}>Frontwork JSON</button>
+          <button role="tab" aria-selected={tab === 'orthese-design-json'} onClick={() => setTab('orthese-design-json')}>Orthese Design JSON</button>
         </div>
 
         <pre className="export-code-preview"><code>{code}</code></pre>

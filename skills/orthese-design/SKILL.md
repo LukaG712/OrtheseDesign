@@ -1,20 +1,20 @@
 ---
-name: frontwork
-description: Drive Frontwork's local-first visual design studio via MCP, author portable .frontwork-kit.json UI libraries, and export React 19 + Tailwind + Meta Astryx code.
+name: orthese-design
+description: Drive Orthese Design's local-first visual design studio via MCP, author portable .frontwork-kit.json UI libraries, and export React 19 + Tailwind + Meta Astryx code.
 ---
 
-# Frontwork Agent Skill
+# Orthese Design Agent Skill
 
-Use this skill when working with **Frontwork** (`LukaG712/Frontwork`), a local-first desktop visual design studio and live React + Tailwind + Meta Astryx editor.
+Use this skill when working with **Orthese Design** (`LukaG712/OrtheseDesign`), a local-first desktop visual design studio and live React + Tailwind + Meta Astryx editor.
 
 ## 1. Connecting via MCP
-Frontwork ships a stdio MCP server at `out/main/mcp.js` (`npm run mcp`):
+Orthese Design ships a stdio MCP server at `out/main/mcp.js` (`npm run mcp`):
 ```json
 {
   "mcpServers": {
-    "frontwork": {
+    "orthese-design": {
       "command": "node",
-      "args": ["<path-to-frontwork>/out/main/mcp.js"]
+      "args": ["<path-to-orthese-design>/out/main/mcp.js"]
     }
   }
 }
@@ -31,7 +31,7 @@ New UI libraries live in `kits/*.frontwork-kit.json` and are indexed in `kits/re
   "id": "my-custom-kit",
   "name": "My Custom Kit",
   "description": "Concise description of the kit.",
-  "author": "Frontwork",
+  "author": "Orthese Design",
   "version": "1.0.0",
   "category": "SaaS",
   "accent": "#3b82f6",

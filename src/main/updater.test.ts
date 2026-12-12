@@ -23,7 +23,7 @@ describe('downloadInstallerFast', () => {
   it('downloads in parallel HTTP Range chunks and writes exact bytes to disk', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'fw-updater-'))
     tempDirs.push(dir)
-    const target = join(dir, 'Frontwork-0.1.8-x64-setup.exe')
+    const target = join(dir, 'Orthese Design-0.1.8-x64-setup.exe')
 
     // 16 KB synthetic binary payload with unique byte pattern
     const payload = new Uint8Array(16 * 1024)
@@ -55,7 +55,7 @@ describe('downloadInstallerFast', () => {
       })
     }
 
-    const result = await downloadInstallerFast('https://github.com/LukaG712/Frontwork/releases/download/v0.1.8/setup.exe', target, undefined, {
+    const result = await downloadInstallerFast('https://github.com/LukaG712/OrtheseDesign/releases/download/v0.1.8/setup.exe', target, undefined, {
       concurrency: 4,
       minRangeBytes: 4096,
       fetchImpl: mockFetch
@@ -89,7 +89,7 @@ describe('downloadInstallerFast', () => {
       return new Response(makeStream(payload), { status: 200 })
     }
 
-    const result = await downloadInstallerFast('https://github.com/LukaG712/Frontwork/releases/download/v0.1.8/setup.exe', target, undefined, {
+    const result = await downloadInstallerFast('https://github.com/LukaG712/OrtheseDesign/releases/download/v0.1.8/setup.exe', target, undefined, {
       fetchImpl: mockFetch
     })
 
@@ -114,7 +114,7 @@ describe('downloadInstallerFast', () => {
       })
     }
 
-    const result = await downloadInstallerFast('https://github.com/LukaG712/Frontwork/releases/download/v0.1.8/setup.exe', target, undefined, {
+    const result = await downloadInstallerFast('https://github.com/LukaG712/OrtheseDesign/releases/download/v0.1.8/setup.exe', target, undefined, {
       fetchImpl: mockFetch
     })
 

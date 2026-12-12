@@ -1,4 +1,4 @@
-name: Frontwork CI (Multi-OS)
+name: Orthese Design CI (Multi-OS)
 
 on:
   push:

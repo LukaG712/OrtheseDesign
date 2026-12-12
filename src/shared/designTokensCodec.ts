@@ -32,7 +32,7 @@ function normalizeHex(raw: unknown): string | null {
 }
 
 /**
- * Exports Frontwork tokens in W3C Design Tokens Community Group (DTCG) `.tokens.json` format.
+ * Exports Orthese Design tokens in W3C Design Tokens Community Group (DTCG) `.tokens.json` format.
  */
 export function exportW3cDesignTokens(
   colorTokens: ColorToken[],
@@ -64,7 +64,7 @@ export function exportW3cDesignTokens(
 }
 
 /**
- * Parses a W3C DTCG `.tokens.json` file (including nested groups) into Frontwork tokens.
+ * Parses a W3C DTCG `.tokens.json` file (including nested groups) into Orthese Design tokens.
  */
 export function parseW3cDesignTokens(jsonText: string): { ok: true; tokens: ImportedTokenSet } | { ok: false; error: string } {
   let parsed: unknown

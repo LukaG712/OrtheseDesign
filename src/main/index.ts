@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { chmod, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -38,6 +38,10 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url))
+const legacyUserDataDirectory = join(app.getPath('appData'), 'frontwork')
+mkdirSync(legacyUserDataDirectory, { recursive: true })
+app.setName('Orthese Design')
+app.setPath('userData', legacyUserDataDirectory)
 const MAX_DEV_LOGS = 500
 let storageService: FileStorageService | null = null
 let secretStore: SecretStore | null = null
@@ -355,7 +359,7 @@ ipcMain.handle('skills:save', async (_event, input: { name?: unknown; descriptio
 
 ipcMain.handle('skills:delete', async (_event, skillId: unknown) => {
   if (typeof skillId !== 'string' || !skillId.startsWith('custom:')) {
-    return { ok: false, error: 'Only custom skills created in Frontwork can be deleted here.' }
+    return { ok: false, error: 'Only custom skills created in Orthese Design can be deleted here.' }
   }
   const slug = skillId.slice('custom:'.length)
   if (!isSafeProjectId(slug)) {
@@ -454,12 +458,12 @@ ipcMain.handle('updates:check', async () => {
   try {
     const headers: Record<string, string> = {
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'Frontwork-Desktop'
+      'User-Agent': 'Orthese-Design-Desktop'
     }
     if (cachedReleaseEtag && cachedReleasePayload) {
       headers['If-None-Match'] = cachedReleaseEtag
     }
-    const res = await fetch('https://api.github.com/repos/LukaG712/Frontwork/releases/latest', {
+    const res = await fetch('https://api.github.com/repos/LukaG712/OrtheseDesign/releases/latest', {
       headers,
       signal: AbortSignal.timeout(REMOTE_FETCH_TIMEOUT_MS)
     })
@@ -478,7 +482,7 @@ ipcMain.handle('updates:check', async () => {
     const latestVersion = (data.tag_name ?? currentVersion).replace(/^v/i, '')
     const releaseUrl = isAllowedGitHubReleaseUrl(data.html_url)
       ? data.html_url
-      : 'https://github.com/LukaG712/Frontwork/releases'
+      : 'https://github.com/LukaG712/OrtheseDesign/releases'
     const matchedAsset = Array.isArray(data.assets) ? pickPlatformReleaseAsset(data.assets) : null
     cachedReleaseEtag = res.headers.get('etag')
     cachedReleasePayload = {
@@ -507,7 +511,7 @@ ipcMain.handle('updates:download-and-restart', async (_event, downloadUrl: strin
 
   try {
     broadcast('updates:progress', { percent: 0, status: `Preparing fast download for ${safeName}…` })
-    const updateDir = join(app.getPath('temp'), 'frontwork-updates')
+    const updateDir = join(app.getPath('temp'), 'orthese-design-updates')
     const targetPath = join(updateDir, safeName)
 
     const result = await downloadInstallerFast(downloadUrl, targetPath, ({ percent, bytesPerSec }) => {
@@ -521,8 +525,8 @@ ipcMain.handle('updates:download-and-restart', async (_event, downloadUrl: strin
     broadcast('updates:progress', {
       percent: 100,
       status: result.cached
-        ? 'Using cached installer — restarting Frontwork…'
-        : 'Restarting Frontwork to apply update…'
+        ? 'Using cached installer — restarting Orthese Design…'
+        : 'Restarting Orthese Design to apply update…'
     })
 
     if (process.platform === 'win32') {
@@ -551,7 +555,7 @@ ipcMain.handle('updates:open-release', async (_event, url: string) => {
   return false
 })
 
-const KIT_REGISTRY_URL = 'https://raw.githubusercontent.com/LukaG712/Frontwork/main/kits/registry.json'
+const KIT_REGISTRY_URL = 'https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/registry.json'
 const BUNDLED_KITS_DIR = join(currentDirectory, '../../kits')
 
 const ALLOWED_ECOSYSTEM_ORIGINS = new Set<string>(
@@ -572,7 +576,7 @@ ipcMain.handle('kits:fetch-registry', async () => {
 
   try {
     const res = await fetch(KIT_REGISTRY_URL, {
-      headers: { Accept: 'application/json', 'User-Agent': 'Frontwork-Desktop' },
+      headers: { Accept: 'application/json', 'User-Agent': 'Orthese-Design-Desktop' },
       signal: AbortSignal.timeout(REMOTE_FETCH_TIMEOUT_MS)
     })
     if (res.ok) {
@@ -609,7 +613,7 @@ ipcMain.handle('kits:fetch-pack', async (_event, url: string) => {
   }
   try {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'Frontwork-Desktop' },
+      headers: { Accept: 'application/json', 'User-Agent': 'Orthese-Design-Desktop' },
       signal: AbortSignal.timeout(REMOTE_FETCH_TIMEOUT_MS)
     })
     if (!res.ok) return { ok: false, error: `Kit download returned HTTP ${res.status}` }
@@ -688,7 +692,7 @@ function createWindow() {
     height: 960,
     minWidth: 980,
     minHeight: 680,
-    title: 'Frontwork',
+    title: 'Orthese Design',
     icon: existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#09090b',
     frame: isMac,
@@ -707,7 +711,7 @@ function createWindow() {
     window.setMenuBarVisibility(false)
   }
 
-  // Block popups and unauthorized top-level navigations away from Frontwork's own origin.
+  // Block popups and unauthorized top-level navigations away from Orthese Design's own origin.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event, targetUrl) => {
     const devOrigin = process.env.ELECTRON_RENDERER_URL ? new URL(process.env.ELECTRON_RENDERER_URL).origin : null
@@ -730,10 +734,10 @@ function createWindow() {
   })
 
   window.webContents.on('preload-error', (_event, preloadPath, error) => {
-    console.error(`[Frontwork] Preload error (${preloadPath}):`, error)
+    console.error(`[Orthese Design] Preload error (${preloadPath}):`, error)
   })
   window.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
-    console.error(`[Frontwork] Failed to load ${validatedURL}: ${errorCode} ${errorDescription}`)
+    console.error(`[Orthese Design] Failed to load ${validatedURL}: ${errorCode} ${errorDescription}`)
   })
 
   // Strictly confine embedded <webview> previews to loopback origins and our minimal previewPreload.

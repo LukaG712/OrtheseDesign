@@ -47,19 +47,19 @@ describe('SettingsView', () => {
       currentVersion: '0.1.1',
       latestVersion: '0.1.2',
       hasUpdate: true,
-      releaseUrl: 'https://github.com/LukaG712/Frontwork/releases/tag/v0.1.2'
+      releaseUrl: 'https://github.com/LukaG712/OrtheseDesign/releases/tag/v0.1.2'
     })
-    const prevFrontwork = window.frontwork
-    window.frontwork = { ...(prevFrontwork ?? ({} as Window['frontwork'])), updates: { check, openRelease } }
+    const previousBridge = window.frontwork
+    window.frontwork = { ...(previousBridge ?? ({} as Window['frontwork'])), updates: { check, openRelease } }
 
     try {
       render(<SettingsView settings={defaultSettings} onChange={vi.fn()} />)
       await user.click(screen.getByRole('button', { name: 'Check for updates' }))
       expect(await screen.findByText(/Update available: v0\.1\.2/)).toBeTruthy()
       await user.click(screen.getByRole('button', { name: /Download v0\.1\.2/ }))
-      expect(openRelease).toHaveBeenCalledWith('https://github.com/LukaG712/Frontwork/releases/tag/v0.1.2')
+      expect(openRelease).toHaveBeenCalledWith('https://github.com/LukaG712/OrtheseDesign/releases/tag/v0.1.2')
     } finally {
-      window.frontwork = prevFrontwork
+      window.frontwork = previousBridge
     }
   })
 })

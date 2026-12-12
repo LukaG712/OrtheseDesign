@@ -3,8 +3,8 @@
  * with `data-fw-oid="relativePath:line:column"` for deterministic source mapping
  * in React 19 + Vite projects.
  */
-export function getFrontworkVitePluginSnippet(): string {
-  return `// Optional: add to vite.config.ts plugins[] for exact React 19 source mapping in Frontwork
+export function getOrtheseDesignVitePluginSnippet(): string {
+  return `// Optional: add to vite.config.ts plugins[] for exact React 19 source mapping in Orthese Design
 import path from 'node:path'
 
 export function frontworkSourceTagPlugin() {

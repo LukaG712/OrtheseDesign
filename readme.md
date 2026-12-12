@@ -1,22 +1,22 @@
 <div align="center">
-  <img width="128" alt="Frontwork Crimson Tiger Mascot" src="build/icon.png" />
-  <h1 align="center">Frontwork</h1>
+  <img width="128" alt="Orthese Design Crimson Tiger Mascot" src="build/icon.png" />
+  <h1 align="center">Orthese Design</h1>
   <p align="center">
     <strong>The local-first visual design studio for React, Tailwind &amp; AI agents</strong>
     <br />
     Design on an obsidian infinite canvas, install live UI kits &amp; display fonts without rebuilding, and edit real React + Tailwind codebases visually.
     <br />
     <br />
-    <a href="https://github.com/LukaG712/Frontwork/releases/latest"><strong>→ Download Desktop App</strong></a>
+    <a href="https://github.com/LukaG712/OrtheseDesign/releases/latest"><strong>→ Download Orthese Design</strong></a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://frontwork-page.vercel.app/"><strong>→ Browse Live UI Kits</strong></a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
-    <a href="https://github.com/LukaG712/Frontwork/issues">Report Issue</a>
+    <a href="https://github.com/LukaG712/OrtheseDesign/issues">Report Issue</a>
   </p>
 
   <p align="center">
-    <a href="https://github.com/LukaG712/Frontwork/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/LukaG712/Frontwork?style=flat-square&color=3b82f6" /></a>
-    <a href="https://github.com/LukaG712/Frontwork/actions/workflows/ci.yml"><img alt="CI Status" src="https://img.shields.io/github/actions/workflow/status/LukaG712/Frontwork/ci.yml?style=flat-square&label=CI" /></a>
+    <a href="https://github.com/LukaG712/OrtheseDesign/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/LukaG712/OrtheseDesign?style=flat-square&color=3b82f6" /></a>
+    <a href="https://github.com/LukaG712/OrtheseDesign/actions/workflows/ci.yml"><img alt="CI Status" src="https://img.shields.io/github/actions/workflow/status/LukaG712/OrtheseDesign/ci.yml?style=flat-square&label=CI" /></a>
     <img alt="Platforms" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-18181b?style=flat-square" />
     <a href="https://frontwork-page.vercel.app/"><img alt="Live UI Kits" src="https://img.shields.io/badge/UI%20Kits-121%2B%20Components-db2777?style=flat-square" /></a>
   </p>
@@ -28,35 +28,35 @@
 
 Craft dashboards, landing pages, and interactive prototypes on a matte-obsidian canvas built for speed. Preview your live React + Vite + Tailwind app side by side, inspect & patch real source files with AST diffs, and let your own AI models generate or critique frames with animated multi-agent cursors.
 
-Frontwork is a standalone product with its own codebase, documentation, and design direction. Its place in the [Workbench collection](https://github.com/LukaG712/workbench) is an optional connection for discovery and shared context—not a requirement to build or use the app.
+Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. The existing Electron install ID, `window.frontwork` preload bridge, `.frontwork-*` file formats, custom URI schemes, and stored-data paths retain their identifiers for compatibility. The [Workbench collection](https://github.com/LukaG712/workbench) remains the wider project coordinator; the planned Orthese hub is an optional doorway, not a requirement to build or use Orthese Design. The app remains independently useful.
 
-## Why Frontwork
+## Why Orthese Design
 
 - **Obsidian Pro-Tool Canvas.** Multi-page frames, drag-box marquee selection, layer grouping (`Ctrl+G` / `Ctrl+Shift+G`), inline double-click text editing, smart snap guides, borders, CSS gradients, right-click context menus, and 12 commercial-free display fonts.
-- **Live UI Kit Registry — Zero App Rebuilds.** Browse and visually preview community & official `.frontwork-kit.json` libraries directly inside Frontwork (or on the [Showcase Website](https://frontwork-page.vercel.app/)) and install them in 1 click without downloading a new installer.
-- **Bring Your Own AI Provider.** Connect **OpenRouter**, **OpenAI**, or **Anthropic Claude** using OS-encrypted `safeStorage` keychain storage — no Frontwork account or cloud proxy required.
-- **Real Codebase Live Editing.** Point Frontwork at any local React + Vite + Tailwind repo, run your dev server inside a sandboxed loopback preview, click any live DOM element, and apply clean Babel/Tailwind source diffs with 1-click Undo/Revert.
+- **Live UI Kit Registry — Zero App Rebuilds.** Browse and visually preview community & official `.frontwork-kit.json` libraries in Orthese Design (or on the [Showcase Website](https://frontwork-page.vercel.app/)) and install them in 1 click without downloading a new installer.
+- **Bring Your Own AI Provider.** Connect **OpenRouter**, **OpenAI**, or **Anthropic Claude** using OS-encrypted `safeStorage` keychain storage — no account or cloud proxy required.
+- **Real Codebase Live Editing.** Point Orthese Design at any local React + Vite + Tailwind repo, run your dev server inside a sandboxed loopback preview, click any live DOM element, and apply clean Babel/Tailwind source diffs with 1-click Undo/Revert.
 - **Built-In Meta Astryx Design System.** Switch across all 7 official `@astryxdesign/core` themes (`Neutral`, `Matcha`, `Butter`, `Chocolate`, `Stone`, `Gothic`, `Y2K`) live on the canvas and export clean React 19 code.
 - **Hardened Local-First Security.** Context isolation, strict production CSP, navigation & popup guards, shell-injection blocking, path-traversal validation, OS-keychain secrets, and zero telemetry.
 
-## Product Direction
+## Orthese Design Direction
 
-Frontwork's strategic opportunity is to become a focused, design-first alternative in the AI app-building space, with Lovable as the closest reference point—not a feature-for-feature clone. Build on the visual canvas, AI agents, UI kits, and live React editing to take an idea or canvas into a polished app made of real, editable code in the user's own repository.
+Orthese Design's strategic opportunity is to become a focused, design-first alternative in the AI app-building space, with Lovable as the closest reference point—not a feature-for-feature clone. Build on the visual canvas, AI agents, UI kits, and live React editing to take an idea or canvas into a polished app made of real, editable code in the user's own repository.
 
-Differentiate through design control, local ownership, and a clean handoff to code. Let users bring their preferred backend and deployment instead of recreating an all-in-one cloud platform. This keeps Frontwork focused: Base44 emphasizes an integrated platform, Replit a hosted development environment, and Cursor an AI coding environment, while Frontwork can connect visual product design directly to a local codebase.
+Differentiate through design control, local ownership, and a clean handoff to code. Let users bring their preferred backend and deployment instead of recreating an all-in-one cloud platform. This keeps Orthese Design focused: Base44 emphasizes an integrated platform, Replit a hosted development environment, and Cursor an AI coding environment, while Orthese Design can connect visual product design directly to a local codebase.
 
-See the [Ecosystem Strategy](docs/plans/ecosystem-strategy.md) for how the desktop app, portable kits, showcase, MCP server, agent skill, and future integrations should work together.
+See the [Orthese Design Ecosystem Strategy](docs/plans/ecosystem-strategy.md) for how the app, design materials, MCP server, agent skill, and optional integrations support its designer workflows. See the [Orthese family index](../../orthese/README.md) for how Design relates to the separate Library app concept and the planned family hub.
 
 ## Marketing Approach
 
-Market Frontwork with high-contrast visual hooks, specific user problems, and concise build demonstrations—without relying on gimmicks or implying that generated work is finished software.
+Market Orthese Design with high-contrast visual hooks, specific user problems, and concise build demonstrations—without relying on gimmicks or implying that generated work is finished software.
 
 1. **Lead with a visual, niche use case.** Show a before-and-after or a working interface appearing live. Choose an identifiable audience, such as solo founders or a specific kind of agency, and keep each demo to one workflow: input, transformation, and a testable result.
 2. **Connect speed to an honest outcome.** Show how quickly someone can move from an idea or rough input to a testable prototype. Describe the practical result—such as a prototype ready to review—rather than model names or architecture, and be clear that generated work still needs review and iteration.
 3. **Make short-form demos easy to follow.** Open in the first seconds with the result, a live generation, or a clear contrast with the old workflow. Use brisk cuts, side-by-side comparisons, or voice-to-prompt and live-edit sequences, then finish with one concrete next step: try a template, remix an example, or test a workflow.
 4. **Avoid false magic and inflated claims.** Don't present a thin mockup as a complete product, promise production reliability for unverified output, or use condescending infomercial framing. Keep the energy high while showing what the tool actually does and where human review is still needed.
 
-## What You Can Do With Frontwork
+## What You Can Do With Orthese Design
 
 - [x] **Design on a Pro Visual Canvas**
   - [x] Multi-page frames with Desktop, Tablet, and Mobile presets + Flex Auto-Layout
@@ -64,15 +64,15 @@ Market Frontwork with high-contrast visual hooks, specific user problems, and co
   - [x] Double-click inline text editing, border controls, CSS gradient fills, shadows, and opacity
   - [x] Right-click context menu, searchable Layers panel, Undo/Redo history, and `Ctrl+K` Command Palette
 - [x] **Install Live UI Kits & Commercial-Free Display Fonts**
-  - [x] **Frontwork Studio Kit** (93 obsidian dashboard, agentic & chart components + 16 semantic tokens)
-  - [x] **Frontwork Display Type Pack** (12 commercial-free SIL OFL / Apache 2.0 streetwear, poster, brutalist, pixel & handwritten fonts)
+  - [x] **Orthese Design Studio Kit** (93 obsidian dashboard, agentic & chart components + 16 semantic tokens)
+  - [x] **Orthese Design Display Type Pack** (12 commercial-free SIL OFL / Apache 2.0 streetwear, poster, brutalist, pixel & handwritten fonts)
   - [x] Live interactive **Kit Preview Modal** before installing + offline `.frontwork-kit.json` import/export
   - [x] W3C `.tokens.json` design token import + live color, spacing, and radius tokens
 - [x] **Design With AI Agents & MCP**
   - [x] Interactive **Studio Prompt Composer** on Home + `Ctrl+J` AI Canvas Generator
   - [x] **Web Interface Guidelines** AI Design Critique with 1-click Auto-Polish patches
   - [x] Animated multi-agent cursors during canvas choreography
-  - [x] Built-in stdio **MCP Server** (`npm run mcp`) + official Agent Skill (`npx skills add LukaG712/Frontwork`)
+  - [x] Built-in stdio **MCP Server** (`npm run mcp`) + official Agent Skill (`npx skills add LukaG712/OrtheseDesign`)
 - [x] **Export & Ship**
   - [x] Export to **React + Tailwind**, **React 19 + Meta Astryx**, **HTML/CSS**, **SVG**, and **2x PNG**
   - [x] Portable `.frontwork.json` project export, import, and duplication
@@ -80,25 +80,25 @@ Market Frontwork with high-contrast visual hooks, specific user problems, and co
 
 ## Getting Started
 
-### Download the Desktop App (Recommended)
+### Download Orthese Design
 
-Grab the latest installer from **[GitHub Releases](https://github.com/LukaG712/Frontwork/releases/latest)**:
+Grab the latest installer from **[GitHub Releases](https://github.com/LukaG712/OrtheseDesign/releases/latest)**:
 
-- **Windows (`x64`)** — `Frontwork-*-x64-setup.exe` (NSIS installer with background silent auto-updates)
-- **macOS (`arm64` · `x64`)** — `Frontwork-*-arm64.dmg` / `Frontwork-*-x64.dmg`
-- **Linux (`x64`)** — `Frontwork-*-x64.AppImage` & `.deb`
+- **Windows (`x64`)** — `Orthese Design-*-x64-setup.exe` (NSIS installer with background silent auto-updates)
+- **macOS (`arm64` · `x64`)** — `Orthese Design-*-arm64.dmg` / `Orthese Design-*-x64.dmg`
+- **Linux (`x64`)** — `Orthese Design-*-x64.AppImage` & `.deb`
 
-### Add the Frontwork Agent Skill
+### Add the Orthese Design Agent Skill
 
 ```bash
-npx skills add LukaG712/Frontwork
+npx skills add LukaG712/OrtheseDesign
 ```
 
 ### Build From Source
 
 ```bash
-git clone --recurse-submodules https://github.com/LukaG712/Frontwork.git
-cd Frontwork
+git clone --recurse-submodules https://github.com/LukaG712/OrtheseDesign.git
+cd OrtheseDesign
 npm ci
 npm run dev
 ```
@@ -111,12 +111,12 @@ npm run typecheck && npm test && npm run build
 
 ## Live UI Kit Registry
 
-Every kit below can be previewed on **[frontwork-page.vercel.app](https://frontwork-page.vercel.app/)** or installed in 1 click inside **Frontwork → Libraries → Kit Registry**:
+Every kit below can be previewed on **[frontwork-page.vercel.app](https://frontwork-page.vercel.app/)** or installed in 1 click inside **Orthese Design → Libraries → Kit Registry**:
 
 | Kit | Category | Contents |
 |---|---|---|
-| **Frontwork Studio Kit** | Dashboard & Agentic | 93 components (Foundations, 50 Base, 19 Agentic Blocks, 19 Charts) · 16 tokens |
-| **Frontwork Display Type Pack** | Display Typography | 12 commercial-free SIL OFL / Apache 2.0 display fonts · 6 poster tokens |
+| **Orthese Design Studio Kit** | Dashboard & Agentic | 93 components (Foundations, 50 Base, 19 Agentic Blocks, 19 Charts) · 16 tokens |
+| **Orthese Design Display Type Pack** | Display Typography | 12 commercial-free SIL OFL / Apache 2.0 display fonts · 6 poster tokens |
 | **Obsidian SaaS Pro** | SaaS | 6 high-contrast dark SaaS primitives · 5 tokens |
 | **Glass & Commerce** | E-Commerce | 5 storefront & checkout components · 4 tokens |
 | **Minimal Editorial** | Editorial | 5 warm paper-and-ink publishing components · 4 tokens |
@@ -138,5 +138,5 @@ Every kit below can be previewed on **[frontwork-page.vercel.app](https://frontw
 - `src/renderer/` — Obsidian Studio UI, Canvas Editor, Libraries & Kit Registry, Settings, Live Inspector
 - `src/mcp/` — Stdio Model Context Protocol server (`out/main/mcp.js`)
 - `kits/` — Live GitHub UI Kit Registry (`registry.json`) and `.frontwork-kit.json` packs
-- `skills/frontwork/` — Official `SKILL.md` for coding agents
+- `skills/orthese-design/` — Official `SKILL.md` for coding agents
 - `website/` — Git submodule pointing to [`LukaG712/Frontwork-page`](https://github.com/LukaG712/Frontwork-page)

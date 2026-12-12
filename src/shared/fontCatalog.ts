@@ -1,4 +1,4 @@
-export type FrontworkFontEntry = {
+export type OrtheseDesignFontEntry = {
   id: string
   name: string
   family: string
@@ -9,7 +9,7 @@ export type FrontworkFontEntry = {
   sample: string
 }
 
-export const FRONTWORK_DISPLAY_FONTS: FrontworkFontEntry[] = [
+export const ORTHESE_DESIGN_DISPLAY_FONTS: OrtheseDesignFontEntry[] = [
   { id: 'opencode', name: 'OpenCode', family: '"OpenCode", monospace', style: 'Modular Wordmark Display', license: 'MIT', bundled: true, sample: 'opencode' },
   { id: 'syne', name: 'Syne', family: '"Syne", sans-serif', style: 'Avant-Garde Wide Display', license: 'SIL OFL 1.1', googleSpec: 'Syne:wght@700;800', sample: 'NEW ERA STUDIO' },
   { id: 'unbounded', name: 'Unbounded', family: '"Unbounded", sans-serif', style: 'Neo-Brutalist Wide Display', license: 'SIL OFL 1.1', googleSpec: 'Unbounded:wght@600;800', sample: 'HEAVY IMPACT' },
@@ -22,7 +22,7 @@ export const FRONTWORK_DISPLAY_FONTS: FrontworkFontEntry[] = [
   { id: 'bungee', name: 'Bungee', family: '"Bungee", sans-serif', style: 'Streetwear Block Display', license: 'SIL OFL 1.1', googleSpec: 'Bungee', sample: 'DROP EDITION' },
   { id: 'permanent-marker', name: 'Permanent Marker', family: '"Permanent Marker", cursive', style: 'Raw Street Handwritten', license: 'Apache 2.0', googleSpec: 'Permanent+Marker', sample: 'Handwritten Tag!' },
   { id: 'rock-salt', name: 'Rock Salt', family: '"Rock Salt", cursive', style: 'Rough Brush Handwritten', license: 'Apache 2.0', googleSpec: 'Rock+Salt', sample: 'ROUGH SKETCH' },
-  { id: 'space-grotesk', name: 'Space Grotesk', family: '"Space Grotesk", sans-serif', style: 'Modern Studio Geometric', license: 'SIL OFL 1.1', googleSpec: 'Space+Grotesk:wght@500;700', sample: 'Frontwork Studio' },
+  { id: 'space-grotesk', name: 'Space Grotesk', family: '"Space Grotesk", sans-serif', style: 'Modern Studio Geometric', license: 'SIL OFL 1.1', googleSpec: 'Space+Grotesk:wght@500;700', sample: 'Orthese Design' },
   { id: 'rubik-glitch', name: 'Rubik Glitch', family: '"Rubik Glitch", system-ui', style: 'Distressed Glitch Display', license: 'SIL OFL 1.1', googleSpec: 'Rubik+Glitch', sample: 'SIGNAL NOISE' },
   { id: 'rubik-dirt', name: 'Rubik Dirt', family: '"Rubik Dirt", system-ui', style: 'Gritty Textured Poster', license: 'SIL OFL 1.1', googleSpec: 'Rubik+Dirt', sample: 'RAW CONCRETE' },
   { id: 'rubik-mono-one', name: 'Rubik Mono One', family: '"Rubik Mono One", monospace', style: 'Heavy Brutalist Block', license: 'SIL OFL 1.1', googleSpec: 'Rubik+Mono+One', sample: 'BRUTAL BLOCK' },
@@ -38,7 +38,7 @@ export const FRONTWORK_DISPLAY_FONTS: FrontworkFontEntry[] = [
 const FONT_LINK_ID = 'frontwork-display-fonts-css'
 
 export function buildGoogleFontsUrl(): string {
-  const families = FRONTWORK_DISPLAY_FONTS.filter((f) => Boolean(f.googleSpec))
+  const families = ORTHESE_DESIGN_DISPLAY_FONTS.filter((f) => Boolean(f.googleSpec))
     .map((f) => `family=${f.googleSpec}`)
     .join('&')
   return `https://fonts.googleapis.com/css2?${families}&display=swap`

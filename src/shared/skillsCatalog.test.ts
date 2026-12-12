@@ -27,15 +27,15 @@ describe('skillsCatalog (Agent Skills SKILL.md)', () => {
   it('builds a bounded active skills system-prompt addendum', () => {
     const block = buildActiveSkillsPromptBlock([
       {
-        id: 'builtin:frontwork',
-        name: 'Frontwork',
+        id: 'builtin:orthese-design',
+        name: 'Orthese Design',
         description: 'Studio skill',
         body: 'Prefer Astryx and BoardUI components.',
         source: 'builtin'
       }
     ])
     expect(block).toContain('Active Agent Skills')
-    expect(block).toContain('### Skill: Frontwork')
+    expect(block).toContain('### Skill: Orthese Design')
     expect(block).toContain('Prefer Astryx and BoardUI components.')
     expect(buildActiveSkillsPromptBlock([])).toBe('')
   })

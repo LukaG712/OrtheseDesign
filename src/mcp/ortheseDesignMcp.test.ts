@@ -3,24 +3,24 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { FrontworkMcpServer } from './frontworkMcp'
+import { OrtheseDesignMcpServer } from './ortheseDesignMcp'
 
 let tempDir = ''
-let mcp: FrontworkMcpServer
+let mcp: OrtheseDesignMcpServer
 
 beforeEach(async () => {
-  tempDir = await mkdtemp(join(tmpdir(), 'frontwork-mcp-test-'))
-  mcp = new FrontworkMcpServer(tempDir)
+  tempDir = await mkdtemp(join(tmpdir(), 'orthese-design-mcp-test-'))
+  mcp = new OrtheseDesignMcpServer(tempDir)
 })
 
 afterEach(async () => {
   if (tempDir) await rm(tempDir, { recursive: true, force: true })
 })
 
-describe('FrontworkMcpServer', () => {
+describe('OrtheseDesignMcpServer', () => {
   it('handles initialize, tools/list, and list_libraries with built-in UI Kit', async () => {
     const init = await mcp.handleRequest({ jsonrpc: '2.0', id: 1, method: 'initialize' })
-    expect(init?.result).toMatchObject({ serverInfo: { name: 'frontwork-mcp' } })
+    expect(init?.result).toMatchObject({ serverInfo: { name: 'orthese-design-mcp' } })
 
     const tools = await mcp.handleRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
     const toolNames = ((tools?.result as { tools: { name: string }[] }).tools).map((t) => t.name)

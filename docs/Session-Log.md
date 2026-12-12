@@ -2,6 +2,24 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
+## 2026-12-12 — Rebrand Frontwork as Orthese Design
+
+### Changes
+
+- Rebranded local product documentation, package metadata, MCP identity, UI copy, installer names, and app-specific planning as Orthese Design; the MCP implementation and bundled skill now use Orthese Design filenames and names.
+- Updated release and kit-registry references to `LukaG712/OrtheseDesign`, while keeping the legacy GitHub release URL accepted as a safe redirect.
+- Preserved compatibility-sensitive identifiers for existing installs and projects: the Electron app ID and `window.frontwork` bridge, `.frontwork-*` file formats, custom URI scheme, storage paths, kit IDs, and copied Vite source marker.
+
+### Verification
+
+- `npm run typecheck` passed; `npm test` passed all 83 tests across 23 files; `npm run build` passed.
+- `git diff --check` passed. Tests emitted non-fatal jsdom canvas, chart-size, and focusability warnings; the build emitted removable dependency-comment warnings from Zod.
+
+### Handoff
+
+- Confirmed `LukaG712/OrtheseDesign` is the canonical upstream repository and aligned its local remote and Workbench submodule metadata. The separate Frontwork Showcase site remains at its existing address.
+- Changes are uncommitted; review and commit the app repository and Workbench submodule/path updates independently.
+
 ## 2026-12-09 — Document Frontwork marketing approach
 
 ### Changes

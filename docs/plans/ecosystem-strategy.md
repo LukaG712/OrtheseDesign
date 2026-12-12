@@ -1,86 +1,140 @@
-# Frontwork Ecosystem Strategy
+# Orthese Design Ecosystem Strategy
 
-## Direction
+## Product first
 
-Grow Frontwork into a local-first design-to-code workbench with a small, interoperable ecosystem around it. The ecosystem should help people discover, preview, reuse, create, and share interface building blocks, then carry that work into their own projects and tools. Keep Frontwork focused on visual design and code handoff rather than becoming an all-in-one hosted app platform or a general-purpose plugin runtime.
+Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. Its central job is to help someone move from an idea to a polished, testable interface and into real, editable code—while keeping visual decisions in the user's hands and the project under their control. Legacy installation, bridge, and project-format identifiers remain where needed for compatibility; the product folder, repository, package, and active app identity use Orthese Design.
 
-## Ecosystem map
+That product journey, not a kit catalog or list of integrations, defines the product ecosystem. It is the models, agents, projects, materials, formats, and tools that make building with Orthese Design more capable without distracting from the studio itself.
 
-| Part | Role | Boundary |
+## Relationship to Orthese and Workbench
+
+Orthese Design is one independently useful product in the Orthese family. The planned Orthese hub helps people discover and enter family apps but does not provide or own Design's features, data, providers, integrations, or implementation. Orthese Library is a separate exploratory app concept; its possible resource-catalog and marketplace workflows do not make the Design app's existing kit features shared infrastructure or require their removal. Workbench remains the broader project coordinator, and the Orthese Encyclopedia is unrelated to this software family.
+
+## The product loop
+
+1. Start with an app idea and describe the experience to build.
+2. Use AI and the visual canvas to create, inspect, and refine the interface.
+3. Preview the result, then work with a real local React project when the design is ready to become an app.
+4. Review and apply code changes deliberately, keeping the implementation editable and reversible.
+5. Continue in the user's own repository and workflow, with Orthese Design available for further visual iteration.
+
+The loop should feel like one product, not a handoff between a prompt toy, a design tool, and a code generator. Orthese Design's distinction is the combination of AI-assisted creation, visual control, and a path to usable code—not AI generation alone.
+
+## Initial audience and current readiness
+
+The initial audience hypothesis is designers who already use AI. The founder's early observations point to possible friction from tool costs, having to combine apps with different strengths and weaknesses, and AI-first workflows that do not leave manual design work first-class. Figma, Framer, Paper, and Onlook are examples of tools raised for discovery, not proof that designers as a whole share the same problems. Validate the audience, tool mix, and workflow through conversations and observed work.
+
+The founder's current assessment is that Orthese Design still falls materially short of the polish and overall feel needed to credibly ask designers to switch from established tools or pay. Treat this as an honest assessment of the current product, not validated user research. Improving the core experience is a priority ahead of conversion, paid launches, or expanding breadth for its own sake. Discovery, usability observation, and non-binding pricing research can continue in parallel; interest alone is not evidence that the product is ready to switch to or pay for.
+
+## Product inspiration
+
+These products are references to study for craft, workflow, and ecosystem design—not endorsements, feature commitments, or a checklist to copy. Orthese Design should take useful lessons while building the best-feeling design experience for its own audience.
+
+| Reference | What Orthese Design can learn | Keep distinct |
 |---|---|---|
-| Frontwork desktop app | Design and inspect interfaces, work with local React projects, and install or author kits. | Remains useful without an account or a hosted service. |
-| Portable artifacts | `.frontwork.json`, `.frontwork-kit.json`, and design-token exports carry projects, reusable UI, and tokens between workflows. | Keep formats documented, versioned, and independent of a single provider. |
-| Kit registry and showcase | Help people discover kits, see what they contain, and access them from the app or web. | Clearly show the source, license, compatibility, and version; keep the registry and showcase from drifting apart. |
-| MCP and agent skill | Let compatible agents inspect and work with Frontwork through documented capabilities and workflows. | Keep the integration tool-agnostic; make state-changing actions explicit and preview file changes before applying them. |
-| Libraries and external tools | Connect upstream UI libraries, agents, and optional developer tools to the user's existing workflow. | Integrate selectively when there is a clear in-app workflow; do not imply that every listed library is maintained by Frontwork. |
-| Contributors and upstream projects | Provide reusable kits and components while preserving the original projects' ownership and terms. | Record provenance and follow licenses and attribution requirements; prefer using upstream projects over copying them. |
+| [Paper](https://paper.design) | A web-native canvas that connects design, agents, and code, aiming to keep the visual work and implementation in one editable loop. | Learn from the continuity; choose Orthese Design's own workflow and technical approach. |
+| [Dessn](https://www.dessn.com) | Designing with a real product's components and design system in context, with pages and flows visible to a team and its agents. | Keep user-owned projects and Orthese Design's local-first path central; do not assume every user wants a hosted, team-connected workflow. |
+| [Framer](https://www.framer.com) | High visual polish and an editable canvas that carries a website toward a finished, published experience. | Study the quality and feel of the creation experience; Orthese Design does not need to own hosting, CMS, or publishing. |
+| [Mobbin](https://mobbin.com) | Making real app and site screens, flows, and interactions easy to search and study as design references. | Learn from research and discovery UX; do not treat catalog size or copying patterns as the goal. |
+| [PostHog](https://posthog.com) | A coherent product suite connecting analytics, replay, experiments, flags, feedback, and developer workflows. | Learn from how product feedback can inform iteration; this does not commit Orthese Design to building an analytics platform. |
+| [Vercel's ecosystem](https://vercel.com)—including [Next.js](https://nextjs.org), [v0](https://v0.dev), the [AI SDK](https://ai-sdk.dev), [templates](https://vercel.com/templates), and its [marketplace](https://vercel.com/marketplace) | How distinct tools, open-source projects, AI building blocks, integrations, learning resources, and deployment services can form a recognizable developer ecosystem with clear paths between them. | Learn from the cohesion and quality of the whole ecosystem; Orthese Design should stay independently useful, local-project-first, and deployment-agnostic rather than recreate Vercel's platform. |
 
-## Intended user journey
+## What belongs in the ecosystem
 
-1. Discover a library or kit in Frontwork or the showcase.
-2. Review its preview, source, license, version, and project compatibility before installing or importing it.
-3. Adapt the design on the canvas or in the user's local codebase, with Frontwork's changes reviewable and reversible.
-4. Use MCP or the agent skill to connect compatible tools to the same workflow without making one agent or model mandatory.
-5. Export or share portable project, kit, or token artifacts so the work remains usable outside Frontwork.
+| Part | How it strengthens the product loop | Boundary |
+|---|---|---|
+| Orthese Design studio | The place to create and shape an app visually, preview it, and connect design decisions to code. | Product quality and the end-to-end app-building experience come first. |
+| AI models and agents | Help users create, revise, or critique an interface using the providers and clients that suit them. | Keep providers replaceable and AI optional; users should understand and approve meaningful changes. |
+| User projects | Turn designs into working interfaces in real local React projects, or improve projects users already have. | The user's files and repository remain the source of truth; Orthese Design does not need to own their backend or deployment. |
+| Design libraries, kits, fonts, tokens, assets, and community materials | Give designers useful starting points and help them reach a stronger result faster. | Treat upstream libraries and community work as independently owned; prioritize quality, compatibility, provenance, and clear reuse terms over catalog size. |
+| MCP and agent skills | Let compatible agents contribute to a specific step in an Orthese Design workflow. | Keep connections optional and understandable; make access and state-changing actions clear and reviewable. |
+| Creative services | Bring user-selected image or video outputs into a design or project when that improves the workflow. | Keep services such as ComfyUI or Higgsfield optional; generated media is user-controlled material, not a commitment to operate a generation platform. |
+| Other external tools | Help with a concrete design-to-code task that Orthese Design can support. | Add a connection only for a clear workflow and a supportable security boundary. |
+| Project and sharing formats | Let users move projects and reusable materials into or out of Orthese Design. | Keep supported formats portable and documented so work does not depend on one service. |
 
 ## Principles
 
-- **Local ownership:** Projects and credentials stay under the user's control. Do not make an account, hosted workspace, telemetry, or Frontwork-operated AI proxy a prerequisite for core use.
-- **Interoperability before lock-in:** Prefer documented file formats, standard token exports, and open integration protocols over proprietary cloud-only paths.
-- **Transparent reuse:** Display ownership, source links, license, compatibility, and relevant dependencies before a user adopts third-party content.
-- **Explicit and constrained integrations:** Make installs and code changes visible and user-initiated. Do not run arbitrary kit or plugin code just because it appears in a registry.
-- **Quality over catalog size:** Add integrations when they improve a real design-to-code workflow; avoid treating the number of listed libraries as a success measure.
-- **Safe credentials:** Keep provider keys out of project files, kits, registry metadata, and logs; use the existing OS-protected secret handling for provider integrations.
+- **The app-building loop is the measure:** Ecosystem work should improve how users create, refine, test, or continue an app—not exist to make the ecosystem look larger.
+- **Visual direction stays with the user:** AI can accelerate making and revising interfaces, but the user should be able to inspect, adjust, and approve the result.
+- **The user's project stays theirs:** Keep core work local-first, avoid making an account or Orthese Design-hosted service a prerequisite, and keep credentials out of project and kit files.
+- **Integrate for a reason:** Support a model, agent, library, or service when it removes a meaningful obstacle in the product loop; do not pursue breadth for its own sake.
+- **Reuse transparently:** Make source, license, compatibility, and relevant dependencies clear when users bring in third-party materials.
+- **Keep actions reviewable:** Make imports, generated changes, and writes to local projects visible and user-directed; do not execute arbitrary code just because it came from an ecosystem source.
 
-## Staged priorities
+## Strategic priorities
 
-### 1. Stabilize the ecosystem contracts
+### 1. Make the core app-building experience coherent
 
-- Document the supported kit, project, and token formats, including compatibility expectations and versioning.
-- Validate registry entries and kit packs before publication, including required metadata, asset references, and license/provenance information.
-- Define the registry as the canonical source for kit metadata and make the showcase consume or derive from that source rather than maintaining a conflicting catalog.
+- Connect prompting, canvas editing, AI assistance, preview, and code handoff into a comprehensible workflow.
+- Focus on the quality of the interface users can create and how naturally they can keep refining it.
 
-**Ready when:** contributors can determine whether a kit is valid and compatible before publishing it, and catalog metadata has one documented source of truth.
+**Ready when:** a user can get from an idea to a testable interface and understand how to continue working on it as an app.
 
-### 2. Make contribution and discovery dependable
+### 2. Make the result useful in a real project
 
-- Provide a kit-authoring guide, starter example, and submission checklist.
-- Add automated checks for schema validity, metadata completeness, broken links, and licensing attribution.
-- Keep previews and installation instructions consistent between the desktop app and showcase.
+- Keep the connection between the visual work and local React code clear, predictable, and reversible.
+- Support inspecting and adapting existing projects as well as creating new work, without obscuring what Orthese Design changes.
 
-**Ready when:** a contributor can prepare a kit using the documented path and users can assess its contents and terms before adoption.
+**Ready when:** users can run and continue the resulting interface in their own project without losing control of its source.
 
-### 3. Grow the agent and tool bridge
+### 3. Use AI and agents to strengthen the loop
 
-- Treat MCP as the agent-neutral capability surface and keep its tools and safety expectations documented.
-- Keep the Frontwork skill focused on setup and effective workflows, with compatibility guidance for supported agent clients.
-- Evaluate external MCP agents and optional tools, including CLIProxyAPI, against concrete user workflows before committing to deeper integrations.
+- Improve the quality and controllability of generation, critique, and visual iteration.
+- Maintain provider choice and useful agent connections, including MCP and the Orthese Design skill, where they directly help users work with the app.
+- Treat services such as CLIProxyAPI as workflow-specific options to evaluate, not as ecosystem goals in themselves.
+- Keep a long-term ambition to develop an Orthese Design-owned model purpose-built for designer workflows. The belief that general-purpose models leave a meaningful gap for many designers is a hypothesis to test with target users, not a proven market-wide fact.
+- Before committing to build or train a model, identify specific repeated design tasks where current options fall short; compare custom-model approaches with improving prompts, context, tools, or evaluations; and establish data rights/consent, privacy, evaluation, and sustainable development and serving-cost requirements.
 
-**Ready when:** a supported client can connect using documented setup, users understand what each tool can read or change, and changes remain reviewable.
+**Ready when:** AI measurably helps users create or refine an app, with actions and requirements clear to the user. A decision to develop an Orthese Design model additionally requires evidence that it can deliver a distinctive improvement on selected designer workflows and can be built, evaluated, and operated responsibly at sustainable cost.
 
-### 4. Add selective project integrations
+### 4. Add materials and services that improve outcomes
 
-- Prioritize libraries and framework adapters that fit the existing canvas, kit, live-project, or export workflows.
-- For each integration, document supported versions, install behavior, ownership, and what Frontwork does not support.
-- Prefer kits, standard exports, and explicit CLI or MCP connections over a broad third-party plugin execution system.
+- Curate useful kits, libraries, fonts, tokens, and assets that users can preview and apply to their work.
+- Consider external image or video tools when users can bring the resulting assets into an Orthese Design project through a clear, user-controlled workflow.
+- Invest in catalog and contribution infrastructure in proportion to actual use.
 
-**Ready when:** each new integration has a clear user benefit, a maintainable support boundary, and a working path from discovery to use in a project.
+**Ready when:** a material or service helps users make a better app or get there faster, and its compatibility, terms, and support boundaries are clear.
 
-## Deliberately deferred
+### 5. Preserve continuity and portability
 
-Do not make a hosted marketplace, user accounts, paid ecosystem features, cloud collaboration, remote code execution, or an unrestricted plugin runtime part of the near-term strategy. Revisit these only if user needs justify the operational, security, and privacy costs; they are not prerequisites for growing the local-first kit and integration ecosystem.
+- Keep project and reusable-material formats documented and make import, export, and handoff reliable.
+- Ensure users can continue with their own code, tools, providers, and deployment choices.
 
-## Measures of progress
+**Ready when:** work created or refined in Orthese Design remains understandable and useful outside the app.
 
-- Users can understand a kit's source, license, compatibility, and contents before installing it.
-- Contributors can validate and share a kit through a documented, repeatable process.
-- The desktop app and showcase present consistent catalog information.
-- MCP and agent integrations remain optional, documented, and reviewable when they change user work.
-- New integrations improve a demonstrated workflow instead of increasing the catalog count alone.
+## Not the near-term goal
 
-## Decisions to validate before implementation
+- Making the kit registry or showcase the primary reason to use Orthese Design.
+- Maximizing the number of integrations, supported agents, or catalog entries.
+- Building a general-purpose plugin runtime or an unrestricted third-party code execution system.
+- Replacing the user's development environment, backend, hosting, or deployment with an Orthese Design-owned platform.
+- Integrating every model, media generator, library, or developer service regardless of its effect on the app-building workflow.
 
-- Whether the static GitHub-backed registry remains sufficient or user demand warrants a hosted catalog.
-- Which external agents and optional developer tools merit maintained compatibility support.
-- Which framework adapters have enough demand to justify ongoing testing and support.
-- What submission and review process is appropriate if community contributions grow.
+These are boundaries for focus, not claims that users will never need adjacent capabilities. Revisit them only when clear user evidence justifies the additional product, security, and maintenance costs.
+
+## How to assess a proposal
+
+Before adding an ecosystem capability, answer:
+
+1. Which step in the app-building loop does it improve?
+2. What can an Orthese Design user do better or more easily because it exists?
+3. Can the user understand, control, and review what it does with their project or data?
+4. What compatibility, security, and ongoing support will Orthese Design take responsibility for?
+
+If the benefit is mainly a larger catalog or a broader integration checklist, it is not a priority. Prefer a small, dependable workflow that strengthens Orthese Design's central promise.
+
+## Signals of progress
+
+- Users can move from an idea to a visually refined, testable interface through a cohesive Orthese Design workflow.
+- Visual iteration leads to real, editable code that users can inspect and continue developing.
+- Users can choose their AI providers and tools without making any one provider or service mandatory.
+- Reusable materials and integrations make the app-building experience better, rather than becoming ends in themselves.
+- Users retain control of their projects, credentials, and next steps after leaving Orthese Design.
+
+## Questions to validate
+
+- Which users and app-building workflows should Orthese Design serve first?
+- Where do users most need help: starting from an idea, refining a visual design, or bringing an existing project into the workflow?
+- Which AI, agent, or external-tool integrations measurably improve those workflows?
+- Which recurring designer tasks do current AI tools fail to support well, and would a product-owned model outperform available alternatives enough to justify its data, evaluation, development, and operating costs?
+- What kinds of reusable materials make a meaningful difference to the quality or speed of app creation?
