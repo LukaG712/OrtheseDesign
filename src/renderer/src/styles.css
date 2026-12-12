@@ -3581,3 +3581,126 @@ button:focus-visible { outline: 3px solid #a69af5; outline-offset: 3px; }
   background: #141418;
   color: #e4e4e7;
 }
+
+.home-content .studio-launchpad {
+  min-height: 0;
+  padding: 34px 38px;
+}
+
+.home-content .launchpad-hero-row {
+  align-items: center;
+  gap: 30px;
+}
+
+.home-content .launchpad-mascot-img {
+  width: 168px;
+}
+
+.home-content .launchpad-hero-row h1 {
+  margin-top: 16px;
+}
+
+.home-content .launchpad-hero-row p {
+  max-width: 480px;
+}
+
+.home-content .start-card-primary {
+  border-color: #d7d0ff;
+  background: linear-gradient(145deg, #ffffff 0%, #f7f5ff 100%);
+  box-shadow: 0 8px 24px rgba(81, 64, 170, 0.08);
+}
+
+.home-content .start-card-primary .start-icon {
+  background: #eae6ff;
+  color: #604be0;
+}
+
+.home-content .start-card-primary:hover {
+  border-color: #b9adff;
+  box-shadow: 0 12px 28px rgba(81, 64, 170, 0.14);
+}
+
+.optional-ai-section {
+  margin-top: 40px;
+  padding: 22px 24px 24px;
+  border: 1px solid #e8e7ed;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #ffffff 0%, #f8f8fb 100%);
+}
+
+.optional-ai-section .section-heading {
+  margin-bottom: 16px;
+}
+
+.optional-ai-section .section-heading h2 {
+  margin-top: 5px;
+}
+
+.optional-ai-description {
+  margin: 5px 0 0;
+  color: #777680;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.optional-ai-section .studio-composer {
+  margin-top: 0;
+  background: #ffffff;
+}
+
+:root[data-theme='dark'] .home-content .start-card-primary {
+  border-color: rgba(124, 156, 255, 0.34);
+  background: linear-gradient(145deg, #171821 0%, #13141b 100%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+
+:root[data-theme='dark'] .home-content .start-card-primary .start-icon {
+  background: rgba(96, 123, 231, 0.18);
+  color: #aab9ff;
+}
+
+:root[data-theme='dark'] .home-content .start-card-primary:hover {
+  border-color: rgba(124, 156, 255, 0.55);
+  background: linear-gradient(145deg, #1a1c27 0%, #151720 100%);
+}
+
+:root[data-theme='dark'] .optional-ai-section {
+  border-color: rgba(255, 255, 255, 0.09);
+  background: linear-gradient(145deg, #121216 0%, #101014 100%);
+}
+
+:root[data-theme='dark'] .optional-ai-description {
+  color: #a1a1aa;
+}
+
+:root[data-theme='dark'] .optional-ai-section .studio-composer {
+  background: #15151a;
+}
+
+@media (max-width: 1100px) {
+  .home-content .start-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .home-content .studio-launchpad {
+    padding: 28px 26px;
+  }
+
+  .home-content .launchpad-hero-row {
+    gap: 14px;
+  }
+
+  .home-content .launchpad-mascot-img {
+    width: 116px;
+  }
+
+  .home-content .start-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .optional-ai-section {
+    padding: 18px;
+  }
+}

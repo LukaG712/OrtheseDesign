@@ -21,6 +21,19 @@ afterEach(() => {
 })
 
 describe('Orthese Design workspace', () => {
+  it('offers a manual canvas before optional AI assistance', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const manualEntry = screen.getByRole('button', { name: /Start with a blank canvas/ })
+    const aiAssistance = screen.getByRole('region', { name: 'Optional AI assistance' })
+    expect(manualEntry.compareDocumentPosition(aiAssistance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Describe a screen or component for AI agents to build' })).toBeTruthy()
+
+    await user.click(manualEntry)
+    expect(screen.getByLabelText('Design name')).toBeTruthy()
+  })
+
   it('creates, renames, opens, and deletes a saved project', async () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
