@@ -34,6 +34,42 @@ describe('Orthese Design workspace', () => {
     expect(screen.getByLabelText('Design name')).toBeTruthy()
   })
 
+  it('imports a Research handoff as an editable project', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    const handoff = {
+      format: 'orthese-handoff',
+      version: 1,
+      kind: 'research-capture',
+      exportedAt: '2026-01-01T10:10:00.000Z',
+      data: {
+        url: 'https://example.com/design',
+        title: 'Example design page',
+        description: 'A page worth studying.',
+        capturedAt: '2026-01-01T10:00:00.000Z',
+        savedAt: '2026-01-01T10:05:00.000Z',
+        collection: 'Landing pages',
+        sections: [{ id: 'hero', heading: 'Hero', text: 'A clear headline and call to action.' }],
+        notes: 'Study the spacing.',
+        tags: ['layout', 'typography'],
+        snapshotDataUrl: 'data:image/png;base64,AA=='
+      }
+    }
+    const file = new File([JSON.stringify(handoff)], 'example.orthese-handoff.json', { type: 'application/json' })
+    await user.upload(screen.getByLabelText('Import project or research handoff'), file)
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')?.textContent ?? '').toBe('')
+      expect((screen.getByLabelText('Design name') as HTMLInputElement).value).toBe('Research — Example design page')
+    })
+    expect(screen.getByAltText('Page snapshot — Example design page')).toBeTruthy()
+    expect(JSON.parse(window.localStorage.getItem('frontwork.projects.v1') ?? '[]')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'Research — Example design page' })])
+    )
+  })
+
   it('creates, renames, opens, and deletes a saved project', async () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)

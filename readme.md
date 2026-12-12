@@ -28,7 +28,7 @@
 
 Craft dashboards, landing pages, and interactive prototypes on a matte-obsidian canvas built for speed. Preview your live React + Vite + Tailwind app side by side, inspect & patch real source files with AST diffs, and let your own AI models generate or critique frames with animated multi-agent cursors.
 
-Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. The existing Electron install ID, `window.frontwork` preload bridge, `.frontwork-*` file formats, custom URI schemes, and stored-data paths retain their identifiers for compatibility. The [Workbench collection](https://github.com/LukaG712/workbench) remains the wider project coordinator; the planned Orthese hub is an optional doorway, not a requirement to build or use Orthese Design. The app remains independently useful.
+Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. The existing Electron install ID, `window.frontwork` preload bridge, `.frontwork-*` file formats, custom URI schemes, and stored-data paths retain their identifiers for compatibility. Design can also import the user's selected Orthese Research capture from a portable `.orthese-handoff.json` file; it does not connect to Research or share its storage. The [Workbench collection](https://github.com/LukaG712/workbench) remains the wider project coordinator; the Orthese hub is an optional doorway, not a requirement to build or use Orthese Design. The app remains independently useful.
 
 ## Why Orthese Design
 
@@ -45,7 +45,7 @@ Orthese Design's strategic opportunity is to become a focused, design-first alte
 
 Differentiate through design control, local ownership, and a clean handoff to code. Let users bring their preferred backend and deployment instead of recreating an all-in-one cloud platform. This keeps Orthese Design focused: Base44 emphasizes an integrated platform, Replit a hosted development environment, and Cursor an AI coding environment, while Orthese Design can connect visual product design directly to a local codebase.
 
-See the [Orthese Design Ecosystem Strategy](docs/plans/ecosystem-strategy.md) for how the app, design materials, MCP server, agent skill, and optional integrations support its designer workflows. See the [Orthese family index](../../orthese/README.md) for how Design relates to the separate Library app concept and the planned family hub.
+See the [Orthese Design Ecosystem Strategy](docs/plans/ecosystem-strategy.md) for how the app, design materials, MCP server, agent skill, and optional integrations support its designer workflows. See the [Orthese family index](../../orthese/README.md) for how Design relates to the independent Research and Library apps and the family hub.
 
 ## Marketing Approach
 
@@ -75,7 +75,7 @@ Market Orthese Design with high-contrast visual hooks, specific user problems, a
   - [x] Built-in stdio **MCP Server** (`npm run mcp`) + official Agent Skill (`npx skills add LukaG712/OrtheseDesign`)
 - [x] **Export & Ship**
   - [x] Export to **React + Tailwind**, **React 19 + Meta Astryx**, **HTML/CSS**, **SVG**, and **2x PNG**
-  - [x] Portable `.frontwork.json` project export, import, and duplication
+  - [x] Portable `.frontwork.json` project export, import, and duplication; import versioned Research captures via `.orthese-handoff.json`
   - [x] **1-Click Background Update & Restart** in Settings
 
 ## Getting Started
