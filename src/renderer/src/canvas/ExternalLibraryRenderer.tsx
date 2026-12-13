@@ -150,10 +150,10 @@ function CmdkDemo({ placeholder }: { placeholder: string }) {
   )
 }
 
-function SonnerDemo({ label }: { label: string }) {
+function SonnerDemo({ label, interactive }: { label: string; interactive: boolean }) {
   return (
     <div className="relative flex w-full items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-xs dark:border-white/10 dark:bg-zinc-900">
-      <Toaster position="bottom-right" />
+      {interactive && <Toaster position="bottom-right" />}
       <div className="flex flex-col">
         <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Sonner Toast</span>
         <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Spring-stacked notifications</span>
@@ -678,7 +678,7 @@ export function ExternalLibraryRenderer({
   } else if (lib === 'number-flow') {
     node = <NumberFlowDemo label={firstLine(item.text, 'Active Subscribers')} currency={comp === 'currency-ticker'} />
   } else if (lib === 'sonner') {
-    node = <SonnerDemo label={firstLine(item.text, 'Changes deployed to production')} />
+    node = <SonnerDemo label={firstLine(item.text, 'Changes deployed to production')} interactive={interactive} />
   } else if (lib === 'vaul') {
     node = <VaulDemo label={firstLine(item.text, 'Open Drawer')} />
   }

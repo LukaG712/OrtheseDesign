@@ -52,6 +52,49 @@ type ProjectsViewProps = {
   onDelete: (project: Project) => void
 }
 
+function ProjectRenameInput({
+  project,
+  onRename
+}: {
+  project: Project
+  onRename: (id: string, name: string) => void
+}) {
+  const [draft, setDraft] = useState(project.name)
+
+  useEffect(() => {
+    setDraft(project.name)
+  }, [project.name])
+
+  function commit() {
+    const nextName = draft.trim() || project.name
+    setDraft(nextName)
+    if (nextName !== project.name) onRename(project.id, nextName)
+  }
+
+  return (
+    <label className="project-name-label">
+      <span className="sr-only">Rename {project.name}</span>
+      <input
+        aria-label={`Rename ${project.name}`}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            commit()
+            event.currentTarget.blur()
+          } else if (event.key === 'Escape') {
+            event.preventDefault()
+            setDraft(project.name)
+            event.currentTarget.blur()
+          }
+        }}
+      />
+    </label>
+  )
+}
+
 export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate, onImportProjectJson, onDelete }: ProjectsViewProps) {
   const [query, setQuery] = useState('')
   const [importError, setImportError] = useState('')
@@ -104,7 +147,7 @@ export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate
             <article className="project-card" key={project.id}>
               <button className="project-preview" onClick={() => onOpen(project)} aria-label={`Preview project ${project.name}`}><span className="project-preview-frame"><i /><i /><i /></span><span className="project-preview-open">Open project ↗</span></button>
               <div className="project-card-details">
-                <label className="project-name-label"><span className="sr-only">Rename {project.name}</span><input aria-label={`Rename ${project.name}`} value={project.name} onChange={(event) => onRename(project.id, event.target.value)} /></label>
+                <ProjectRenameInput project={project} onRename={onRename} />
                 <div className="project-card-actions">
                   <span>Updated {new Date(project.updatedAt).toLocaleDateString()}</span>
                   <button aria-label={`Open ${project.name}`} onClick={() => onOpen(project)}>Open</button>
@@ -225,15 +268,21 @@ export function LibrariesView({
   const savedCategories = useMemo(() => {
     const cats = new Set<string>()
     for (const c of components) {
-      if (c.category) cats.add(c.category)
+      cats.add(c.category || 'Custom')
     }
     return ['All', ...Array.from(cats)]
   }, [components])
 
+  useEffect(() => {
+    if (!savedCategories.includes(savedCategory)) {
+      setSavedCategory('All')
+    }
+  }, [savedCategories, savedCategory])
+
   const filteredSavedComponents = useMemo(() => {
     const q = savedQuery.trim().toLowerCase()
     return components.filter((c) => {
-      if (savedCategory !== 'All' && (c.category ?? 'Custom') !== savedCategory) return false
+      if (savedCategory !== 'All' && (c.category || 'Custom') !== savedCategory) return false
       if (q && !`${c.name} ${c.type} ${c.category ?? ''} ${c.text}`.toLowerCase().includes(q)) return false
       return true
     })
@@ -311,15 +360,22 @@ export function LibrariesView({
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || !onImportW3cTokens) return
-    const text = await file.text()
-    const parsed = parseW3cDesignTokens(text)
-    if (!parsed.ok) {
-      setImportStatus(parsed.error)
-      return
+    try {
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('This tokens file is too large (maximum 5 MiB).')
+      }
+      const text = await readFileAsText(file)
+      const parsed = parseW3cDesignTokens(text)
+      if (!parsed.ok) {
+        setImportStatus(parsed.error)
+        return
+      }
+      onImportW3cTokens(parsed.tokens)
+      const count = parsed.tokens.colorTokens.length + parsed.tokens.spacingTokens.length + parsed.tokens.radiusTokens.length
+      setImportStatus(`Imported ${count} token${count === 1 ? '' : 's'} from ${file.name}.`)
+    } catch (error) {
+      setImportStatus(error instanceof Error ? error.message : 'Could not import W3C tokens file.')
     }
-    onImportW3cTokens(parsed.tokens)
-    const count = parsed.tokens.colorTokens.length + parsed.tokens.spacingTokens.length + parsed.tokens.radiusTokens.length
-    setImportStatus(`Imported ${count} token${count === 1 ? '' : 's'} from ${file.name}.`)
   }
 
   async function handleKitFileImport(event: ChangeEvent<HTMLInputElement>) {
@@ -327,7 +383,10 @@ export function LibrariesView({
     event.target.value = ''
     if (!file || !onInstallKitPack) return
     try {
-      const text = await file.text()
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('This UI kit file is too large (maximum 5 MiB).')
+      }
+      const text = await readFileAsText(file)
       const pack = normalizeKitPack(JSON.parse(text))
       onInstallKitPack(pack)
       markKitInstalled(pack.id)
@@ -860,7 +919,7 @@ export function LibrariesView({
         {onInsertTemplate && (
           <div style={{ marginTop: 22 }}>
             <h3 style={{ margin: '0 0 4px', fontSize: 14 }}>Astryx Page Templates</h3>
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>Drop a complete multi-component screen onto the canvas with live Astryx components and animated agents.</p>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Drop a complete multi-component screen onto the canvas with live Astryx components and animated agents.</p>
             <div className="astryx-template-grid">
               {ASTRYX_PAGE_TEMPLATES.map((template) => (
                 <article className="astryx-template-card" key={template.id}>

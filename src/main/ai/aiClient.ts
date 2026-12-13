@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { isAbsolute, win32 } from 'node:path'
 import {
   AI_PROVIDER_PRESETS,
   type AiCanvasPlan,
@@ -11,6 +12,7 @@ import {
   type AiThemeResult
 } from '../../shared/aiTypes'
 import { parseAssistantProposal, type AssistantProposal } from '../../shared/assistantProposals'
+import { isSafeAiBaseUrl, readJsonWithSizeLimit } from '../security'
 
 export type FetchLike = typeof fetch
 
@@ -23,15 +25,25 @@ export type JunieCliRunner = (
 
 let customJunieRunner: JunieCliRunner | null = null
 
+const MAX_JUNIE_OUTPUT_BYTES = 2 * 1024 * 1024 // 2 MB
+const MAX_AI_RESPONSE_BYTES = 4 * 1024 * 1024 // 4 MB
+const ALLOWED_JUNIE_BASENAMES = new Set(['junie', 'junie.exe', 'junie.cmd'])
+
 export function setJunieCliRunnerForTests(runner: JunieCliRunner | null): void {
   customJunieRunner = runner
 }
 
 export function isSafeJunieBinary(binary: string): boolean {
+  if (typeof binary !== 'string') return false
   const trimmed = binary.trim()
   if (!trimmed || trimmed.length > 260) return false
   if (/[;&|`$<>\r\n\0]/.test(trimmed)) return false
-  return true
+  const lower = trimmed.toLowerCase()
+  if (ALLOWED_JUNIE_BASENAMES.has(lower)) return true
+  if (isAbsolute(trimmed) || /^[a-zA-Z]:[\\/]/.test(trimmed)) {
+    return ALLOWED_JUNIE_BASENAMES.has(win32.basename(trimmed).toLowerCase())
+  }
+  return false
 }
 
 export function buildJunieCliArgs(
@@ -68,26 +80,72 @@ function runJunieProcess(
   timeoutMs: number
 ): Promise<{ stdout: string; stderr: string; exitCode: number | null }> {
   return new Promise((resolvePromise, rejectPromise) => {
-    const child = spawn(binary, args, {
-      env,
-      shell: false,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
+    const cleanEnv = { ...env }
+    delete cleanEnv.ELECTRON_RUN_AS_NODE
+    delete cleanEnv.ELECTRON_RENDERER_URL
+
+    const isWindowsCmd =
+      process.platform === 'win32' &&
+      (binary.toLowerCase().endsWith('.cmd') || binary.toLowerCase() === 'junie')
+
+    const child = isWindowsCmd
+      ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', binary, ...args], {
+          env: cleanEnv,
+          shell: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe']
+        })
+      : spawn(binary, args, {
+          env: cleanEnv,
+          shell: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe']
+        })
+
     let stdout = ''
     let stderr = ''
+    let stdoutBytes = 0
+    let stderrBytes = 0
+    let settled = false
+
     const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
       child.kill()
       rejectPromise(new Error('Junie CLI timed out after 90 seconds.'))
     }, timeoutMs)
 
     child.stdout?.on('data', (chunk: Buffer | string) => {
-      stdout += chunk.toString()
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
+      stdoutBytes += buf.byteLength
+      if (stdoutBytes > MAX_JUNIE_OUTPUT_BYTES) {
+        if (!settled) {
+          settled = true
+          clearTimeout(timer)
+          child.kill()
+          rejectPromise(new Error('Junie CLI output exceeded 2 MB safety limit.'))
+        }
+        return
+      }
+      stdout += buf.toString('utf8')
     })
     child.stderr?.on('data', (chunk: Buffer | string) => {
-      stderr += chunk.toString()
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk
+      stderrBytes += buf.byteLength
+      if (stderrBytes > MAX_JUNIE_OUTPUT_BYTES) {
+        if (!settled) {
+          settled = true
+          clearTimeout(timer)
+          child.kill()
+          rejectPromise(new Error('Junie CLI error output exceeded 2 MB safety limit.'))
+        }
+        return
+      }
+      stderr += buf.toString('utf8')
     })
     child.once('error', (err: NodeJS.ErrnoException) => {
+      if (settled) return
+      settled = true
       clearTimeout(timer)
       if (err.code === 'ENOENT') {
         rejectPromise(
@@ -100,6 +158,8 @@ function runJunieProcess(
       rejectPromise(err)
     })
     child.once('close', (exitCode) => {
+      if (settled) return
+      settled = true
       clearTimeout(timer)
       resolvePromise({ stdout, stderr, exitCode })
     })
@@ -114,7 +174,7 @@ async function callJunieCli(
 ): Promise<string> {
   const binary = (config.baseUrl?.trim() || AI_PROVIDER_PRESETS.junie.defaultBaseUrl).trim()
   if (!isSafeJunieBinary(binary)) {
-    throw new Error('Invalid Junie CLI binary path. Remove shell operators or control characters.')
+    throw new Error('Invalid Junie CLI binary path. Must be "junie" or a direct path to the junie executable.')
   }
   const args = buildJunieCliArgs(config, systemPrompt, userPrompt)
   const env: NodeJS.ProcessEnv = { ...process.env }
@@ -136,19 +196,52 @@ async function callJunieCli(
   return output
 }
 
+function findBalancedJsonObject(text: string): unknown | undefined {
+  for (let start = text.indexOf('{'); start !== -1; start = text.indexOf('{', start + 1)) {
+    let depth = 0
+    let inString = false
+    let escaped = false
+    for (let i = start; i < text.length; i++) {
+      const ch = text[i]
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+        continue
+      }
+      if (ch === '"') {
+        inString = true
+      } else if (ch === '{') {
+        depth += 1
+      } else if (ch === '}') {
+        depth -= 1
+        if (depth === 0) {
+          try {
+            return JSON.parse(text.slice(start, i + 1)) as unknown
+          } catch {
+            break
+          }
+        }
+      }
+    }
+  }
+  return undefined
+}
+
 /**
  * Extracts a JSON object from an LLM text response (handling optional ```json fences).
  */
 export function extractJsonObject(rawText: string): unknown {
   const trimmed = rawText.trim()
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
-  const candidate = fenced ? fenced[1].trim() : trimmed
-  const firstBrace = candidate.indexOf('{')
-  const lastBrace = candidate.lastIndexOf('}')
-  if (firstBrace === -1 || lastBrace === -1 || lastBrace < firstBrace) {
-    throw new Error('Model response did not contain a JSON object.')
+  const fenceRegex = /```(?:json)?\s*([\s\S]*?)```/gi
+  let match: RegExpExecArray | null
+  while ((match = fenceRegex.exec(trimmed)) !== null) {
+    const parsedFence = findBalancedJsonObject(match[1])
+    if (parsedFence !== undefined) return parsedFence
   }
-  return JSON.parse(candidate.slice(firstBrace, lastBrace + 1)) as unknown
+  const parsedBalanced = findBalancedJsonObject(trimmed)
+  if (parsedBalanced !== undefined) return parsedBalanced
+  throw new Error('Model response did not contain a valid JSON object.')
 }
 
 async function callProvider(
@@ -168,6 +261,9 @@ async function callProvider(
 
   const preset = AI_PROVIDER_PRESETS[config.provider]
   const baseUrl = (config.baseUrl?.trim() || preset.defaultBaseUrl).replace(/\/+$/, '')
+  if (!isSafeAiBaseUrl(baseUrl)) {
+    throw new Error('AI Base URL must use HTTPS (or HTTP only for localhost).')
+  }
   const model = config.model.trim() || preset.defaultModel
 
   if (!apiKey.trim()) {
@@ -189,7 +285,7 @@ async function callProvider(
         },
         body: JSON.stringify({
           model,
-          max_tokens: 2048,
+          max_tokens: 4096,
           system: effectiveSystemPrompt,
           messages: [{ role: 'user', content: userPrompt }]
         })
@@ -199,7 +295,7 @@ async function callProvider(
         const body = await response.text().catch(() => '')
         throw new Error(`Anthropic API error (${response.status}): ${body.slice(0, 200)}`)
       }
-      const json = await response.json() as { content?: { type?: string; text?: string }[] }
+      const json = await readJsonWithSizeLimit(response, MAX_AI_RESPONSE_BYTES) as { content?: { type?: string; text?: string }[] }
       const text = json.content?.find((block) => block.type === 'text')?.text
       if (!text) throw new Error('Empty response from Anthropic.')
       return text
@@ -233,7 +329,7 @@ async function callProvider(
       const body = await response.text().catch(() => '')
       throw new Error(`${preset.label} API error (${response.status}): ${body.slice(0, 200)}`)
     }
-    const json = await response.json() as { choices?: { message?: { content?: string } }[] }
+    const json = await readJsonWithSizeLimit(response, MAX_AI_RESPONSE_BYTES) as { choices?: { message?: { content?: string } }[] }
     const text = json.choices?.[0]?.message?.content
     if (!text) throw new Error(`Empty response from ${preset.label}.`)
     return text
@@ -250,6 +346,60 @@ function clampNum(value: unknown, fallback: number, min: number, max: number): n
   return typeof value === 'number' && Number.isFinite(value)
     ? Math.round(Math.min(max, Math.max(min, value)))
     : fallback
+}
+
+function sanitizeColorOrTransparent(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  if (trimmed === 'transparent') return 'transparent'
+  if (/^#[\da-f]{6}$/i.test(trimmed)) return trimmed
+  return undefined
+}
+
+const VALID_CRITIQUE_WEIGHTS = new Set(['400', '500', '600', '700', '800', '900'])
+const VALID_CRITIQUE_ALIGNS = new Set(['left', 'center', 'right'])
+const VALID_CRITIQUE_SHADOWS = new Set(['none', 'sm', 'md', 'lg'])
+const VALID_ASTRYX_VARIANTS = new Set(['primary', 'secondary', 'neutral'])
+
+export function sanitizeCritiquePatch(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const input = raw as Record<string, unknown>
+  const out: Record<string, unknown> = {}
+
+  if (typeof input.x === 'number' && Number.isFinite(input.x)) out.x = Math.round(Math.min(5000, Math.max(0, input.x)))
+  if (typeof input.y === 'number' && Number.isFinite(input.y)) out.y = Math.round(Math.min(5000, Math.max(0, input.y)))
+  if (typeof input.width === 'number' && Number.isFinite(input.width)) out.width = Math.round(Math.min(3000, Math.max(20, input.width)))
+  if (typeof input.height === 'number' && Number.isFinite(input.height)) out.height = Math.round(Math.min(3000, Math.max(20, input.height)))
+  if (typeof input.fontSize === 'number' && Number.isFinite(input.fontSize)) out.fontSize = Math.round(Math.min(120, Math.max(8, input.fontSize)))
+  if (typeof input.borderRadius === 'number' && Number.isFinite(input.borderRadius)) out.borderRadius = Math.round(Math.min(9999, Math.max(0, input.borderRadius)))
+  if (typeof input.borderWidth === 'number' && Number.isFinite(input.borderWidth)) out.borderWidth = Math.round(Math.min(20, Math.max(0, input.borderWidth)))
+  if (typeof input.opacity === 'number' && Number.isFinite(input.opacity)) out.opacity = Math.min(1, Math.max(0, input.opacity))
+
+  if (typeof input.text === 'string') out.text = input.text.slice(0, 1000)
+
+  const color = sanitizeColorOrTransparent(input.color)
+  if (color) out.color = color
+
+  const background = sanitizeColorOrTransparent(input.background)
+  if (background) out.background = background
+
+  const borderColor = sanitizeColorOrTransparent(input.borderColor)
+  if (borderColor && borderColor !== 'transparent') out.borderColor = borderColor
+
+  if (typeof input.fontWeight === 'string' && VALID_CRITIQUE_WEIGHTS.has(input.fontWeight)) out.fontWeight = input.fontWeight
+  if (typeof input.textAlign === 'string' && VALID_CRITIQUE_ALIGNS.has(input.textAlign)) out.textAlign = input.textAlign
+  if (typeof input.shadow === 'string' && VALID_CRITIQUE_SHADOWS.has(input.shadow)) out.shadow = input.shadow
+  if (typeof input.astryxVariant === 'string' && VALID_ASTRYX_VARIANTS.has(input.astryxVariant)) out.astryxVariant = input.astryxVariant
+
+  if (
+    typeof input.gradient === 'string' &&
+    /^(?:linear|radial)-gradient\([^;{}<>]+\)$/i.test(input.gradient.trim()) &&
+    input.gradient.length <= 300
+  ) {
+    out.gradient = input.gradient.trim()
+  }
+
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 export async function testAiConnection(
@@ -272,7 +422,7 @@ export async function testAiConnection(
   }
 }
 
-const VALID_ASTRYX_COMPONENTS = new Set(['Button', 'Badge', 'Banner', 'Card', 'TextInput', 'Switch', 'Avatar', 'Text'])
+const VALID_ASTRYX_COMPONENTS = new Set(['Button', 'Badge', 'Banner', 'Card', 'TextInput', 'Switch', 'Avatar', 'Text', 'ButtonGroup', 'AlertDialog', 'Tabs', 'Breadcrumbs', 'TopNav'])
 
 export async function generateCanvasWithAi(
   config: AiRequestConfig,
@@ -330,8 +480,8 @@ Place rectangles (cards/panels) BEFORE the text and buttons on top of them so z-
       .slice(0, 20)
       .map((item, idx) => {
         const type = item.type === 'text' || item.type === 'button' || item.type === 'rectangle' ? item.type : 'rectangle'
-        const weight = item.fontWeight === '400' || item.fontWeight === '500' || item.fontWeight === '600' || item.fontWeight === '700'
-          ? item.fontWeight
+        const weight = typeof item.fontWeight === 'string' && VALID_CRITIQUE_WEIGHTS.has(item.fontWeight)
+          ? item.fontWeight as AiGeneratedElement['fontWeight']
           : (type === 'button' ? '600' : '400')
         const astryxComponent = typeof item.astryxComponent === 'string' && VALID_ASTRYX_COMPONENTS.has(item.astryxComponent)
           ? item.astryxComponent
@@ -411,12 +561,15 @@ Return ONLY valid JSON:
     const suggestions = rawSuggestions
       .filter((s): s is Record<string, unknown> => Boolean(s) && typeof s === 'object')
       .slice(0, 6)
-      .map((s) => ({
-        title: typeof s.title === 'string' ? s.title : 'Visual polish',
-        detail: typeof s.detail === 'string' ? s.detail : '',
-        targetElementId: typeof s.targetElementId === 'string' && validIds.has(s.targetElementId) ? s.targetElementId : undefined,
-        patch: s.patch && typeof s.patch === 'object' ? (s.patch as Record<string, unknown>) : undefined
-      }))
+      .map((s) => {
+        const sanitizedPatch = sanitizeCritiquePatch(s.patch)
+        return {
+          title: typeof s.title === 'string' ? s.title : 'Visual polish',
+          detail: typeof s.detail === 'string' ? s.detail : '',
+          targetElementId: typeof s.targetElementId === 'string' && validIds.has(s.targetElementId) ? s.targetElementId : undefined,
+          patch: sanitizedPatch
+        }
+      })
 
     return {
       ok: true,

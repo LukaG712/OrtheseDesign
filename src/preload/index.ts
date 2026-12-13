@@ -95,5 +95,6 @@ contextBridge.exposeInMainWorld('frontwork', {
     save: (input: { name: string; description: string; body: string }): Promise<{ ok: boolean; skill?: unknown; error?: string }> =>
       ipcRenderer.invoke('skills:save', input),
     delete: (skillId: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('skills:delete', skillId)
-  }
+  },
+  openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke('shell:open-external', url)
 })

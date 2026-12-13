@@ -7,8 +7,11 @@ files:
   - out/**/*
   - kits/**/*
   - skills/**/*
+  - build/icon.png
   - package.json
 asar: true
+asarUnpack:
+  - skills/**/*
 compression: normal
 win:
   target:

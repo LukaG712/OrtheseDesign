@@ -25,7 +25,9 @@ export function normalizeDevelopmentCommand(value: unknown): string | undefined 
 }
 
 export function findLoopbackServerUrl(output: string): string | undefined {
-  const plainText = output.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
-  const match = plainText.match(/https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/[^\s]*)?/i)
-  return match?.[0].replace(/[),.;]+$/, '')
+  const plainText = output
+    .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, '')
+    .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
+  const match = plainText.match(/https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?=$|[/?#\s),;'"]|\.(?=\s|$))(?:[/?#][^\s]*)?/i)
+  return match?.[0].replace(/[),.;'"]+$/, '')
 }

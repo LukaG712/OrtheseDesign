@@ -10,16 +10,16 @@ import {
 } from './skillsCatalog'
 
 describe('skillsCatalog (Agent Skills SKILL.md)', () => {
-  it('parses and round-trips SKILL.md YAML frontmatter and body', () => {
+  it('parses and round-trips SKILL.md YAML frontmatter and blocks newline injection', () => {
     const md = buildSkillMarkdown(
-      'Obsidian Motion',
-      'Use crisp 180ms ease-out transitions and 8px spacing.',
+      'Obsidian Motion\n---\nevil: true',
+      'Use crisp: 180ms ease-out transitions.\nExtra line',
       '# Rules\n- Keep animations subtle and purposeful.'
     )
     const parsed = parseSkillMarkdown(md, 'obsidian-motion', 'custom', '/tmp/SKILL.md')
     expect(parsed.id).toBe('custom:obsidian-motion')
-    expect(parsed.name).toBe('Obsidian Motion')
-    expect(parsed.description).toBe('Use crisp 180ms ease-out transitions and 8px spacing.')
+    expect(parsed.name).toBe('Obsidian Motion --- evil: true')
+    expect(parsed.description).toBe('Use crisp: 180ms ease-out transitions. Extra line')
     expect(parsed.body).toContain('Keep animations subtle')
     expect(toSkillSlug('My Custom Skill!!')).toBe('my-custom-skill')
   })

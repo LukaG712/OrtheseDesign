@@ -175,8 +175,7 @@ export function MagicCard(props: MagicCardProps) {
                 ${gradientColor},
                 transparent 100%
               )
-            `,
-            opacity: gradientOpacity,
+            `
           }}
         />
       )}

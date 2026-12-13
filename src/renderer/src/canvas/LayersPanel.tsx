@@ -110,9 +110,10 @@ export function LayersPanel({
                 <span aria-hidden="true">▱</span>
                 <span>{frame.name}</span>
               </button>
-              {frameElements.map((element, index) => {
+              {frameElements.map((element) => {
                 const isVisible = element.visible !== false
                 const isLocked = element.locked === true
+                const fullIndex = allFrameElements.indexOf(element)
                 return (
                   <div
                     className={`canvas-layer-item${selection?.type === 'element' && selection.id === element.id ? ' selected' : ''}${!isVisible ? ' is-hidden-layer' : ''}`}
@@ -133,7 +134,7 @@ export function LayersPanel({
                         className="layer-mini-button"
                         aria-label={`Move ${element.name} backward`}
                         title="Move backward"
-                        disabled={index === 0}
+                        disabled={fullIndex <= 0}
                         onClick={() => onMoveElementOrder(element.id, 'down')}
                       >
                         ↓
@@ -142,7 +143,7 @@ export function LayersPanel({
                         className="layer-mini-button"
                         aria-label={`Move ${element.name} forward`}
                         title="Move forward"
-                        disabled={index === frameElements.length - 1}
+                        disabled={fullIndex === -1 || fullIndex >= allFrameElements.length - 1}
                         onClick={() => onMoveElementOrder(element.id, 'up')}
                       >
                         ↑

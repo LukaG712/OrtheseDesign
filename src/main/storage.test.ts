@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -19,12 +19,15 @@ afterEach(async () => {
 })
 
 describe('FileStorageService', () => {
-  it('validates project ids and asset filenames against path traversal', () => {
+  it('validates project ids and asset filenames against path traversal and dot entries', () => {
     expect(isValidProjectId('project-123_abc')).toBe(true)
     expect(isValidProjectId('../escape')).toBe(false)
     expect(isValidProjectId('a/b')).toBe(false)
+    expect(isValidProjectId('project.name')).toBe(false)
 
     expect(isValidAssetFilename('hero-banner.png')).toBe(true)
+    expect(isValidAssetFilename('.')).toBe(false)
+    expect(isValidAssetFilename('..')).toBe(false)
     expect(isValidAssetFilename('../secret.txt')).toBe(false)
     expect(isValidAssetFilename('dir/file.png')).toBe(false)
   })
@@ -69,6 +72,29 @@ describe('FileStorageService', () => {
     expect(loadedDoc.pages[0].elements[0]).toMatchObject({ text: 'Welcome', opacity: 0.9 })
   })
 
+  it('serializes concurrent atomic writes without leaving temp files behind', async () => {
+    await Promise.all(
+      Array.from({ length: 8 }, (_, idx) =>
+        storage.saveDocument('project-concurrent', createDefaultDocument(`Version ${idx}`))
+      )
+    )
+    const loaded = await storage.loadDocument('project-concurrent')
+    expect(loaded.title).toBe('Version 7')
+    const files = await readdir(join(tempRoot, 'projects', 'project-concurrent'))
+    expect(files).toEqual(['document.json'])
+  })
+
+  it('backs up corrupt JSON files instead of silently erasing them and detects existing workspace file even if corrupt', async () => {
+    await writeFile(join(tempRoot, 'workspace.json'), '{not-valid-json', 'utf8')
+    expect(await storage.hasWorkspaceFile()).toBe(true)
+    const ws = await storage.loadWorkspace()
+    expect(ws.projects).toEqual([])
+    const rootFiles = await readdir(tempRoot)
+    const backup = rootFiles.find((f) => f.startsWith('workspace.json.corrupt-'))
+    expect(backup).toBeTruthy()
+    expect(await readFile(join(tempRoot, backup!), 'utf8')).toBe('{not-valid-json')
+  })
+
   it('stores, reads, and clears crash recovery snapshots', async () => {
     const doc = createDefaultDocument('Unsaved Work')
     await storage.saveRecoverySnapshot('project-2', doc)
@@ -81,19 +107,23 @@ describe('FileStorageService', () => {
     expect(await storage.loadRecoverySnapshot('project-2')).toBeNull()
   })
 
-  it('imports image assets safely and resolves only scoped asset paths', async () => {
+  it('imports image assets safely and resolves project IDs case-insensitively inside assets root', async () => {
     const sampleImage = join(tempRoot, 'sample logo.png')
     await writeFile(sampleImage, Buffer.from([137, 80, 78, 71]))
 
-    const imported = await storage.importImageAsset('project-3', sampleImage)
-    expect(imported.url).toMatch(/^frontwork-asset:\/\/project-3\/sample-logo-\d+\.png$/)
+    const imported = await storage.importImageAsset('Project-3_Mixed', sampleImage)
+    expect(imported.url).toMatch(/^frontwork-asset:\/\/Project-3_Mixed\/sample-logo-\d+\.png$/)
 
-    const resolved = storage.resolveAssetPath('project-3', imported.filename)
-    expect(resolved).not.toBeNull()
-    expect(resolved?.endsWith(imported.filename)).toBe(true)
+    const resolvedExact = storage.resolveAssetPath('Project-3_Mixed', imported.filename)
+    expect(resolvedExact).not.toBeNull()
+    expect(resolvedExact?.endsWith(imported.filename)).toBe(true)
+
+    const resolvedLower = storage.resolveAssetPath('project-3_mixed', imported.filename)
+    expect(resolvedLower).toBe(resolvedExact)
 
     expect(storage.resolveAssetPath('../outside', imported.filename)).toBeNull()
-    expect(storage.resolveAssetPath('project-3', '../document.json')).toBeNull()
+    expect(storage.resolveAssetPath('Project-3_Mixed', '../document.json')).toBeNull()
+    expect(storage.resolveAssetPath('Project-3_Mixed', '.')).toBeNull()
   })
 
   it('deletes project data cleanly', async () => {

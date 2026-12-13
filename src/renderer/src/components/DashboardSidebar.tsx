@@ -156,6 +156,10 @@ function IconChevronDown({ open }: { open: boolean }) {
 }
 
 function openExternal(url: string) {
+  if (window.frontwork?.openExternal) {
+    void window.frontwork.openExternal(url).catch(() => undefined)
+    return
+  }
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 

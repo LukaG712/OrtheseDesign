@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto'
-import { watch, type FSWatcher } from 'node:fs'
-import { readFile, rename, writeFile } from 'node:fs/promises'
-import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { createHash, randomUUID } from 'node:crypto'
+import { existsSync, realpathSync, statSync, watch, type FSWatcher } from 'node:fs'
+import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import type { ApplyResult, ChangeSetSummary, StagedFileDiff, VisualPatchRequest } from '../../shared/liveEditing'
 import { patchJsxElement } from './tailwindPatcher'
@@ -12,16 +12,36 @@ type StagedEntry = {
   originalHash: string
   originalContent: string
   updatedContent: string
+  requests: VisualPatchRequest[]
   summaries: string[]
 }
 
 type AppliedBackup = {
   filePath: string
   previousContent: string
+  appliedHash: string
 }
 
 function sha256(content: string): string {
   return createHash('sha256').update(content, 'utf8').digest('hex')
+}
+
+function normalizeCaseForPlatform(p: string): string {
+  return process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p
+}
+
+function resolveCanonicalPath(targetPath: string): string {
+  const abs = resolve(targetPath)
+  const suffix: string[] = []
+  let probe = abs
+  while (!existsSync(probe)) {
+    const parent = dirname(probe)
+    if (parent === probe) break
+    suffix.unshift(probe.slice(parent.length + (parent.endsWith(sep) ? 0 : 1)))
+    probe = parent
+  }
+  const canonicalBase = existsSync(probe) ? realpathSync(probe) : probe
+  return suffix.length > 0 ? join(canonicalBase, ...suffix) : canonicalBase
 }
 
 export class ChangeSetManager {
@@ -29,12 +49,12 @@ export class ChangeSetManager {
   private staged = new Map<string, StagedEntry>()
   private lastAppliedBackups: AppliedBackup[] = []
   private externalChanges = new Set<string>()
-  private watcher: FSWatcher | null = null
+  private watchers: FSWatcher[] = []
   private suppressWatcherUntil = 0
 
   setProjectRoot(directory: string | null, onExternalChange?: (relativePaths: string[]) => void) {
     this.stopWatching()
-    this.projectRoot = directory ? resolve(directory) : null
+    this.projectRoot = directory ? resolveCanonicalPath(directory) : null
     this.staged.clear()
     this.lastAppliedBackups = []
     this.externalChanges.clear()
@@ -49,29 +69,31 @@ export class ChangeSetManager {
   }
 
   stopWatching() {
-    if (this.watcher) {
-      this.watcher.close()
-      this.watcher = null
+    for (const watcher of this.watchers.splice(0)) {
+      watcher.close()
     }
   }
 
   private startWatching(root: string, onExternalChange: (relativePaths: string[]) => void) {
-    const srcDir = join(root, 'src')
-    const targetDir = srcDir
-    try {
-      this.watcher = watch(targetDir, { recursive: true }, (_eventType, filename) => {
-        if (!filename || Date.now() < this.suppressWatcherUntil) return
-        const normalized = filename.toString().replace(/\\/g, '/')
-        if (normalized.includes('node_modules') || normalized.includes('.git') || normalized.endsWith('.tmp')) return
-        const rel = `src/${normalized}`
-        this.externalChanges.add(rel)
-        onExternalChange(Array.from(this.externalChanges))
-      })
-      this.watcher.on('error', () => {
-        // Ignore watch errors on platforms/directories where recursive watch is unsupported.
-      })
-    } catch {
-      // Directory may not have a src/ folder; external change detection still runs via SHA-256 check on apply.
+    for (const subdir of ['src', 'app', 'pages', 'components']) {
+      const targetDir = join(root, subdir)
+      try {
+        if (!existsSync(targetDir) || !statSync(targetDir).isDirectory()) continue
+        const watcher = watch(targetDir, { recursive: true }, (_eventType, filename) => {
+          if (!filename || Date.now() < this.suppressWatcherUntil) return
+          const normalized = filename.toString().replace(/\\/g, '/')
+          if (normalized.includes('node_modules') || normalized.includes('.git') || normalized.endsWith('.tmp')) return
+          const rel = `${subdir}/${normalized}`
+          this.externalChanges.add(rel)
+          onExternalChange(Array.from(this.externalChanges))
+        })
+        watcher.on('error', () => {
+          // Ignore watch errors on platforms/directories where recursive watch is unsupported.
+        })
+        this.watchers.push(watcher)
+      } catch {
+        // External change detection still runs via SHA-256 check on apply.
+      }
     }
   }
 
@@ -79,9 +101,13 @@ export class ChangeSetManager {
     if (!this.projectRoot) {
       throw new Error('No local project folder is connected.')
     }
-    const candidate = isAbsolute(inputPath) ? resolve(inputPath) : resolve(this.projectRoot, inputPath)
-    const rootWithSep = this.projectRoot.endsWith(sep) ? this.projectRoot : `${this.projectRoot}${sep}`
-    if (candidate !== this.projectRoot && !candidate.startsWith(rootWithSep)) {
+    const canonicalRoot = normalizeCaseForPlatform(this.projectRoot)
+    const rootWithSep = canonicalRoot.endsWith(sep) ? canonicalRoot : `${canonicalRoot}${sep}`
+    const candidate = isAbsolute(inputPath)
+      ? resolveCanonicalPath(inputPath)
+      : resolveCanonicalPath(resolve(this.projectRoot, inputPath))
+    const normalizedCandidate = normalizeCaseForPlatform(candidate)
+    if (!normalizedCandidate.startsWith(rootWithSep)) {
       throw new Error('Refused to access a file outside the selected project folder.')
     }
     return candidate
@@ -96,12 +122,10 @@ export class ChangeSetManager {
     }
 
     const existing = this.staged.get(filePath)
-    let baseContent: string
     let originalContent: string
     let originalHash: string
 
     if (existing) {
-      baseContent = existing.updatedContent
       originalContent = existing.originalContent
       originalHash = existing.originalHash
     } else {
@@ -110,19 +134,29 @@ export class ChangeSetManager {
       } catch (error) {
         return { ok: false, error: `Could not read file: ${error instanceof Error ? error.message : 'read error'}` }
       }
-      baseContent = originalContent
       originalHash = sha256(originalContent)
     }
 
-    const patched = patchJsxElement(baseContent, {
-      line: request.line,
-      column: request.column,
-      classChanges: request.classChanges,
-      textContent: request.textContent
-    })
+    const combinedRequests = existing ? [...existing.requests, request] : [request]
+    // Sort bottom-up so earlier line edits never shift coordinates of lower lines.
+    const orderedRequests = [...combinedRequests].sort(
+      (a, b) => (b.line - a.line) || (b.column - a.column)
+    )
 
-    if (!patched.ok) {
-      return { ok: false, error: patched.error }
+    let workingContent = originalContent
+    const summaries: string[] = []
+    for (const req of orderedRequests) {
+      const patched = patchJsxElement(workingContent, {
+        line: req.line,
+        column: req.column,
+        classChanges: req.classChanges,
+        textContent: req.textContent
+      })
+      if (!patched.ok) {
+        return { ok: false, error: patched.error }
+      }
+      workingContent = patched.code
+      summaries.push(patched.summary)
     }
 
     const relativePath = relative(this.projectRoot!, filePath).replace(/\\/g, '/')
@@ -131,8 +165,9 @@ export class ChangeSetManager {
       relativePath,
       originalHash,
       originalContent,
-      updatedContent: patched.code,
-      summaries: existing ? [...existing.summaries, patched.summary] : [patched.summary]
+      updatedContent: workingContent,
+      requests: combinedRequests,
+      summaries
     })
 
     return { ok: true, summary: this.getSummary() }
@@ -167,6 +202,17 @@ export class ChangeSetManager {
     return this.getSummary()
   }
 
+  private async writeAtomicText(filePath: string, content: string): Promise<void> {
+    const tempPath = `${filePath}.${randomUUID()}.frontwork.tmp`
+    try {
+      await writeFile(tempPath, content, 'utf8')
+      await rename(tempPath, filePath)
+    } catch (error) {
+      await rm(tempPath, { force: true }).catch(() => undefined)
+      throw error
+    }
+  }
+
   async applyAll(): Promise<ApplyResult> {
     if (this.staged.size === 0) {
       return { ok: false, message: 'No pending changes to apply.' }
@@ -199,13 +245,19 @@ export class ChangeSetManager {
 
     try {
       for (const entry of this.staged.values()) {
-        backups.push({ filePath: entry.filePath, previousContent: entry.originalContent })
-        const tempPath = `${entry.filePath}.${Date.now()}.frontwork.tmp`
-        await writeFile(tempPath, entry.updatedContent, 'utf8')
-        await rename(tempPath, entry.filePath)
+        await this.writeAtomicText(entry.filePath, entry.updatedContent)
+        backups.push({
+          filePath: entry.filePath,
+          previousContent: entry.originalContent,
+          appliedHash: sha256(entry.updatedContent)
+        })
         appliedFiles.push(entry.relativePath)
       }
     } catch (error) {
+      // Roll back any partial writes from this batch
+      for (const written of backups) {
+        await this.writeAtomicText(written.filePath, written.previousContent).catch(() => undefined)
+      }
       return {
         ok: false,
         message: `Failed while writing files: ${error instanceof Error ? error.message : 'write error'}`
@@ -227,14 +279,37 @@ export class ChangeSetManager {
       return { ok: false, message: 'Nothing to revert.' }
     }
 
+    // Verify files haven't been modified externally since our last apply
+    const conflictFiles: string[] = []
+    for (const backup of this.lastAppliedBackups) {
+      try {
+        const currentDisk = await readFile(backup.filePath, 'utf8')
+        if (sha256(currentDisk) !== backup.appliedHash) {
+          if (this.projectRoot) {
+            conflictFiles.push(relative(this.projectRoot, backup.filePath).replace(/\\/g, '/'))
+          }
+        }
+      } catch {
+        if (this.projectRoot) {
+          conflictFiles.push(relative(this.projectRoot, backup.filePath).replace(/\\/g, '/'))
+        }
+      }
+    }
+
+    if (conflictFiles.length > 0) {
+      return {
+        ok: false,
+        message: `Refused to revert files modified externally: ${conflictFiles.join(', ')}.`,
+        conflictFiles
+      }
+    }
+
     const revertedFiles: string[] = []
     this.suppressWatcherUntil = Date.now() + 1000
 
     try {
       for (const backup of this.lastAppliedBackups) {
-        const tempPath = `${backup.filePath}.${Date.now()}.frontwork.tmp`
-        await writeFile(tempPath, backup.previousContent, 'utf8')
-        await rename(tempPath, backup.filePath)
+        await this.writeAtomicText(backup.filePath, backup.previousContent)
         if (this.projectRoot) {
           revertedFiles.push(relative(this.projectRoot, backup.filePath).replace(/\\/g, '/'))
         }

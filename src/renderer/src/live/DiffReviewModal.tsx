@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { ChangeSetSummary } from '../../../shared/liveEditing'
 
 type DiffReviewModalProps = {
@@ -19,15 +20,34 @@ export function DiffReviewModal({
   onRevert,
   onClose
 }: DiffReviewModalProps) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !applying) {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [applying, onClose])
+
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Review code changes">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Review code changes"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !applying) onClose()
+      }}
+    >
       <div className="export-modal diff-review-modal">
         <header className="export-modal-header">
           <div>
             <h2>Review proposed code changes</h2>
             <p>Orthese Design never overwrites files silently. Review every diff before applying to your project.</p>
           </div>
-          <button className="layer-mini-button" aria-label="Close diff review" onClick={onClose}>×</button>
+          <button className="layer-mini-button" aria-label="Close diff review" disabled={applying} onClick={onClose}>×</button>
         </header>
 
         <div className="diff-review-body">

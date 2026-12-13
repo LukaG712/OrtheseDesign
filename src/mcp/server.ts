@@ -22,17 +22,15 @@ function resolveDefaultStorageDir(): string {
 
 const server = new OrtheseDesignMcpServer(resolveDefaultStorageDir())
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
+let requestQueue = Promise.resolve()
 
 rl.on('line', (line) => {
   const trimmed = line.trim()
   if (!trimmed) return
-  void (async () => {
+  requestQueue = requestQueue.then(async () => {
+    let parsed: unknown
     try {
-      const request = JSON.parse(trimmed) as JsonRpcRequest
-      const response = await server.handleRequest(request)
-      if (response) {
-        process.stdout.write(`${JSON.stringify(response)}\n`)
-      }
+      parsed = JSON.parse(trimmed)
     } catch (error) {
       const parseError = {
         jsonrpc: '2.0',
@@ -43,6 +41,26 @@ rl.on('line', (line) => {
         }
       }
       process.stdout.write(`${JSON.stringify(parseError)}\n`)
+      return
     }
-  })()
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      const invalidRequest = {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32600,
+          message: 'Invalid Request'
+        }
+      }
+      process.stdout.write(`${JSON.stringify(invalidRequest)}\n`)
+      return
+    }
+
+    const request = parsed as JsonRpcRequest
+    const response = await server.handleRequest(request)
+    if (response) {
+      process.stdout.write(`${JSON.stringify(response)}\n`)
+    }
+  }).catch(() => undefined)
 })

@@ -31,6 +31,15 @@ function normalizeHex(raw: unknown): string | null {
   return null
 }
 
+function assignUniqueKey<T>(target: Record<string, T>, baseKey: string, value: T): void {
+  let key = baseKey
+  let suffix = 2
+  while (Object.prototype.hasOwnProperty.call(target, key)) {
+    key = `${baseKey}-${suffix++}`
+  }
+  target[key] = value
+}
+
 /**
  * Exports Orthese Design tokens in W3C Design Tokens Community Group (DTCG) `.tokens.json` format.
  */
@@ -44,19 +53,19 @@ export function exportW3cDesignTokens(
   if (colorTokens.length > 0) {
     output.color = {}
     for (const token of colorTokens) {
-      output.color[toKebab(token.name)] = { $value: token.value, $type: 'color' }
+      assignUniqueKey(output.color, toKebab(token.name), { $value: token.value, $type: 'color' })
     }
   }
   if (spacingTokens.length > 0) {
     output.spacing = {}
     for (const token of spacingTokens) {
-      output.spacing[toKebab(token.name)] = { $value: `${token.value}px`, $type: 'dimension' }
+      assignUniqueKey(output.spacing, toKebab(token.name), { $value: `${token.value}px`, $type: 'dimension' })
     }
   }
   if (radiusTokens.length > 0) {
     output.radius = {}
     for (const token of radiusTokens) {
-      output.radius[toKebab(token.name)] = { $value: `${token.value}px`, $type: 'dimension' }
+      assignUniqueKey(output.radius, toKebab(token.name), { $value: `${token.value}px`, $type: 'dimension' })
     }
   }
 
@@ -81,6 +90,8 @@ export function parseW3cDesignTokens(jsonText: string): { ok: true; tokens: Impo
   const colorTokens: ColorToken[] = []
   const spacingTokens: ScaleToken[] = []
   const radiusTokens: ScaleToken[] = []
+  const batchId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  let seq = 0
 
   function walk(node: Record<string, unknown>, path: string[], inheritedType?: string) {
     const groupType = typeof node.$type === 'string' ? node.$type : inheritedType
@@ -93,7 +104,7 @@ export function parseW3cDesignTokens(jsonText: string): { ok: true; tokens: Impo
       if (tokenType === 'color' || (!tokenType && normalizeHex(node.$value))) {
         const hex = normalizeHex(node.$value)
         if (hex) {
-          colorTokens.push({ id: `w3c-color-${slug}-${colorTokens.length}`, name: label, value: hex })
+          colorTokens.push({ id: `w3c-color-${slug}-${batchId}-${seq++}`, name: label, value: hex })
         }
         return
       }
@@ -101,11 +112,11 @@ export function parseW3cDesignTokens(jsonText: string): { ok: true; tokens: Impo
       if (tokenType === 'dimension') {
         const px = parsePxDimension(node.$value)
         if (px !== null) {
-          const isRadius = path.some((segment) => segment.toLowerCase().includes('radius'))
-          if (isRadius) {
-            radiusTokens.push({ id: `w3c-radius-${slug}-${radiusTokens.length}`, name: label, value: px })
-          } else {
-            spacingTokens.push({ id: `w3c-spacing-${slug}-${spacingTokens.length}`, name: label, value: px })
+          const lowerPath = path.join(' ').toLowerCase()
+          if (/(?:radius|radii|corner|round)/i.test(lowerPath)) {
+            radiusTokens.push({ id: `w3c-radius-${slug}-${batchId}-${seq++}`, name: label, value: px })
+          } else if (/(?:space|spacing|gap|padding|margin|gutter|inset)/i.test(lowerPath)) {
+            spacingTokens.push({ id: `w3c-spacing-${slug}-${batchId}-${seq++}`, name: label, value: px })
           }
         }
       }

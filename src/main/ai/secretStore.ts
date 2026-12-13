@@ -1,15 +1,23 @@
 import { safeStorage } from 'electron'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AiKeyStatus, AiProviderId } from '../../shared/aiTypes'
 
 type StoredSecrets = Partial<Record<AiProviderId, string>>
 
+const ALLOWED_PROVIDERS = new Set<AiProviderId>(['openrouter', 'openai', 'anthropic', 'junie'])
+
 export class SecretStore {
   private readonly filePath: string
+  private writeQueue: Promise<void> = Promise.resolve()
 
   constructor(storageDir: string) {
     this.filePath = join(storageDir, 'secrets.enc.json')
+  }
+
+  private isAllowedProvider(provider: unknown): provider is AiProviderId {
+    return typeof provider === 'string' && ALLOWED_PROVIDERS.has(provider as AiProviderId)
   }
 
   private async readAll(): Promise<StoredSecrets> {
@@ -24,32 +32,52 @@ export class SecretStore {
 
   private async writeAll(secrets: StoredSecrets): Promise<void> {
     await mkdir(dirname(this.filePath), { recursive: true })
-    const tmp = `${this.filePath}.${Date.now()}.tmp`
-    await writeFile(tmp, JSON.stringify(secrets, null, 2), 'utf8')
-    await rename(tmp, this.filePath)
+    const tmp = `${this.filePath}.${randomUUID()}.tmp`
+    try {
+      await writeFile(tmp, JSON.stringify(secrets, null, 2), { encoding: 'utf8', mode: 0o600 })
+      await rename(tmp, this.filePath)
+    } catch (error) {
+      await rm(tmp, { force: true }).catch(() => undefined)
+      throw error
+    }
   }
 
   async setKey(provider: AiProviderId, apiKey: string): Promise<{ ok: boolean; error?: string }> {
-    const trimmed = apiKey.trim()
-    const current = await this.readAll()
+    if (!this.isAllowedProvider(provider)) {
+      return { ok: false, error: 'Unsupported AI provider.' }
+    }
+    if (typeof apiKey !== 'string') {
+      return { ok: false, error: 'Invalid API key format.' }
+    }
 
-    if (!trimmed) {
-      delete current[provider]
+    let outcome: { ok: boolean; error?: string } = { ok: true }
+    const task = this.writeQueue.then(async () => {
+      const trimmed = apiKey.trim()
+      const current = await this.readAll()
+
+      if (!trimmed) {
+        delete current[provider]
+        await this.writeAll(current)
+        return
+      }
+
+      if (!safeStorage.isEncryptionAvailable()) {
+        outcome = { ok: false, error: 'OS credential encryption (safeStorage) is unavailable on this machine.' }
+        return
+      }
+
+      const encrypted = safeStorage.encryptString(trimmed).toString('base64')
+      current[provider] = encrypted
       await this.writeAll(current)
-      return { ok: true }
-    }
+    })
 
-    if (!safeStorage.isEncryptionAvailable()) {
-      return { ok: false, error: 'OS credential encryption (safeStorage) is unavailable on this machine.' }
-    }
-
-    const encrypted = safeStorage.encryptString(trimmed).toString('base64')
-    current[provider] = encrypted
-    await this.writeAll(current)
-    return { ok: true }
+    this.writeQueue = task.catch(() => undefined)
+    await task
+    return outcome
   }
 
   async getKey(provider: AiProviderId): Promise<string | null> {
+    if (!this.isAllowedProvider(provider)) return null
     const current = await this.readAll()
     const encoded = current[provider]
     if (!encoded) return null
@@ -62,6 +90,14 @@ export class SecretStore {
   }
 
   async getKeyStatus(): Promise<AiKeyStatus> {
+    if (!safeStorage.isEncryptionAvailable()) {
+      return {
+        openai: false,
+        anthropic: false,
+        openrouter: false,
+        junie: false
+      }
+    }
     const current = await this.readAll()
     return {
       openai: Boolean(current.openai),

@@ -63,7 +63,7 @@ export function KitPreviewModal({ pack, installed, onInstall, onClose }: KitPrev
               <h2 style={{ margin: 0, fontSize: 18 }}>{pack.name}</h2>
               <span className="kit-version-badge">v{pack.version}</span>
             </div>
-            <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>{pack.description}</p>
+            <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--text-muted)' }}>{pack.description}</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
