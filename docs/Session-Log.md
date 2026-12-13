@@ -2,6 +2,41 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
+## 2026-12-13 — Clarify source reuse and family documentation
+
+### Changes
+
+- Updated the project README to state that this repository has no project-level `LICENSE` file and that reuse permission must be confirmed with the project owner.
+- Linked the Orthese family index and Workbench software backlog from the product README.
+
+### Verification
+
+- Checked the README's local family-index link and ran `git diff --check` in Design and Workbench.
+- Automated tests were not applicable because this was documentation-only work.
+
+### Handoff
+
+- Keep third-party asset and dependency terms separate from project-level reuse permission; add a project license only after an owner decision.
+
+## 2026-12-13 — Add a local visual-quality audit foundation
+
+### Changes
+
+- Documented visual guardrails for workspace themes, canvas layout, tokens, accessibility, and third-party materials.
+- Expanded the Playwright Electron E2E flow to capture wide and compact screenshots, check layout and browser errors, block remote page requests, isolate app data, and exercise the stdio MCP `list_projects` tool.
+- Declared Playwright as a direct dev dependency and added visual-audit guidance to the Orthese Design agent skill.
+
+### Verification
+
+- Updated `package.json` and `package-lock.json` with `npm install --package-lock-only`; no dependencies or lifecycle scripts were run.
+- `node --check` passed for the audit and main-process files; the URL allowlist cases, package/lock consistency, documentation targets, and `git diff --check` passed.
+- npm reported 12 dependency advisories (11 moderate, 1 high) during lockfile generation; no dependency remediation was attempted.
+- Automated tests and the visual audit were not run because this checkout has no `node_modules`; the previous dependency installation stopped at the licensed icon package's authorized `CENTRAL_LICENSE_KEY` check.
+
+### Handoff
+
+- Run `npm run test:e2e` after dependencies are installed with the authorized key, then inspect both screenshots and validate the designer workflow with real designers. This audit is only a regression baseline, not a completed readiness gate.
+
 ## 2026-12-13 — Keep canvas controls within compact workspaces
 
 ### Changes

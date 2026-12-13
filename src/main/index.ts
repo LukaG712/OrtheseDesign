@@ -1,9 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import { chmod, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { findLoopbackServerUrl, hasDevelopmentScript, normalizeDevelopmentCommand, type DevelopmentServerStatus } from '../shared/developmentServer'
 import type { AiCodePatchContext, AiFrameSnapshot, AiProviderId, AiRequestConfig } from '../shared/aiTypes'
@@ -24,6 +24,7 @@ import { ChangeSetManager } from './codegen/changeSetManager'
 import {
   isAllowedGitHubReleaseUrl,
   isAllowedKitPackUrl,
+  isAllowedVisualAuditUrl,
   isSafeDevCommand,
   isSafeProjectId,
   PRODUCTION_CSP,
@@ -38,7 +39,10 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url))
-const legacyUserDataDirectory = join(app.getPath('appData'), 'frontwork')
+const visualAuditUserDataDirectory = process.env.ORTHESE_DESIGN_VISUAL_AUDIT_USER_DATA_DIR
+const legacyUserDataDirectory = visualAuditUserDataDirectory
+  ? resolve(visualAuditUserDataDirectory)
+  : join(app.getPath('appData'), 'frontwork')
 mkdirSync(legacyUserDataDirectory, { recursive: true })
 app.setName('Orthese Design')
 app.setPath('userData', legacyUserDataDirectory)
@@ -760,6 +764,18 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (process.env.ORTHESE_DESIGN_VISUAL_AUDIT === '1') {
+    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+      const allowed = isAllowedVisualAuditUrl(details.url)
+      if (!allowed) {
+        console.error(`[Orthese Design visual audit] Blocked non-loopback request: ${details.url}`)
+        const reportPath = process.env.ORTHESE_DESIGN_VISUAL_AUDIT_BLOCKED_REQUESTS_PATH
+        if (reportPath) appendFileSync(reportPath, `${details.url}\n`)
+      }
+      callback({ cancel: !allowed })
+    })
+  }
+
   // Deny all unnecessary OS hardware/browser permissions by default.
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
     callback(false)

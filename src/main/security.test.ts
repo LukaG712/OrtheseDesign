@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isAllowedGitHubReleaseUrl,
   isAllowedKitPackUrl,
+  isAllowedVisualAuditUrl,
   isSafeDevCommand,
   isSafeProjectId
 } from './security'
@@ -27,6 +28,18 @@ describe('main process security validators', () => {
     expect(isAllowedKitPackUrl('https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/frontwork-studio.frontwork-kit.json')).toBe(true)
     expect(isAllowedKitPackUrl('https://raw.githubusercontent.com.evil.com/LukaG712/kit.json')).toBe(false)
     expect(isAllowedKitPackUrl('https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/script.sh')).toBe(false)
+  })
+
+  it('limits visual-audit requests to packaged assets and loopback origins', () => {
+    expect(isAllowedVisualAuditUrl('file:///app/index.html')).toBe(true)
+    expect(isAllowedVisualAuditUrl('frontwork-asset://project/image.png')).toBe(true)
+    expect(isAllowedVisualAuditUrl('http://localhost:5173/')).toBe(true)
+    expect(isAllowedVisualAuditUrl('https://127.0.0.1:8443/')).toBe(true)
+    expect(isAllowedVisualAuditUrl('ws://[::1]:5173/')).toBe(true)
+    expect(isAllowedVisualAuditUrl('https://fonts.googleapis.com/css')).toBe(false)
+    expect(isAllowedVisualAuditUrl('http://localhost.example.com/')).toBe(false)
+    expect(isAllowedVisualAuditUrl('http://user:pass@localhost/')).toBe(false)
+    expect(isAllowedVisualAuditUrl('ftp://localhost/file')).toBe(false)
   })
 
   it('blocks shell metacharacters in development commands', () => {

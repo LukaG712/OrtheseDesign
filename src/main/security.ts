@@ -14,6 +14,21 @@ export const PRODUCTION_CSP = [
   "form-action 'self'"
 ].join('; ')
 
+export function isAllowedVisualAuditUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    if (['file:', 'data:', 'blob:', 'frontwork-asset:'].includes(parsed.protocol)) return true
+    return (
+      ['http:', 'https:', 'ws:', 'wss:'].includes(parsed.protocol) &&
+      !parsed.username &&
+      !parsed.password &&
+      ['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname)
+    )
+  } catch {
+    return false
+  }
+}
+
 export function isSafeProjectId(value: unknown): value is string {
   if (typeof value !== 'string') return false
   const trimmed = value.trim()

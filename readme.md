@@ -96,6 +96,8 @@ npx skills add LukaG712/OrtheseDesign
 
 ### Build From Source
 
+Dependency installation includes a licensed icon package that requires an authorized `CENTRAL_LICENSE_KEY`. Obtain the key through the project owner and keep it out of source control; do not bypass the package's license check.
+
 ```bash
 git clone --recurse-submodules https://github.com/LukaG712/OrtheseDesign.git
 cd OrtheseDesign
@@ -107,7 +109,10 @@ Run verification:
 
 ```bash
 npm run typecheck && npm test && npm run build
+npm run test:e2e
 ```
+
+The Electron visual audit captures wide and compact screenshots and checks layout and runtime errors. On headless Linux, run it with `xvfb-run -a npm run test:e2e`; see the [visual quality and audit guide](docs/plans/design-quality-and-visual-audit.md) for its scope and review limits.
 
 ## Live UI Kit Registry
 
@@ -129,7 +134,7 @@ Every kit below can be previewed on **[frontwork-page.vercel.app](https://frontw
 | **Renderer & UI** | [React 19](https://react.dev/) · [TypeScript](https://www.typescriptlang.org/) · [Meta Astryx (`@astryxdesign/core`)](https://astryx.atmeta.com/) |
 | **Showcase Website** | [`@ui-sdk/react`](https://ui-sdk.dev/) · React 19 · Vite ([`LukaG712/Frontwork-page`](https://github.com/LukaG712/Frontwork-page) submodule at `website/`) |
 | **Live Code & AI** | `@babel/parser` · `magic-string` · `tailwind-merge` · `diff` · OpenRouter / OpenAI / Anthropic · stdio MCP |
-| **Testing & CI** | [Vitest](https://vitest.dev/) · Testing Library · GitHub Actions (Windows, Linux & macOS) |
+| **Testing & CI** | [Vitest](https://vitest.dev/) · Testing Library · [Playwright](https://playwright.dev/) Electron audit · GitHub Actions (Windows, Linux & macOS) |
 
 ## Repository Layout
 
@@ -140,3 +145,7 @@ Every kit below can be previewed on **[frontwork-page.vercel.app](https://frontw
 - `kits/` — Live GitHub UI Kit Registry (`registry.json`) and `.frontwork-kit.json` packs
 - `skills/orthese-design/` — Official `SKILL.md` for coding agents
 - `website/` — Git submodule pointing to [`LukaG712/Frontwork-page`](https://github.com/LukaG712/Frontwork-page)
+
+## Project terms and family context
+
+This repository has no project-level `LICENSE` file, so confirm permission with the project owner before reusing or redistributing its code or content; third-party dependencies and assets retain their own terms. The [Orthese family index](../../orthese/README.md) describes the independent apps and their boundaries, while the [Workbench software backlog](https://github.com/LukaG712/workbench/blob/master/docs/plans/todo/software/README.md) tracks cross-project work.

@@ -59,3 +59,7 @@ New UI libraries live in `kits/*.frontwork-kit.json` and are indexed in `kits/re
 - Valid `type`: `"text" | "rectangle" | "button" | "image"`.
 - Valid `fontWeight`: `"400" | "500" | "600" | "700"`.
 - Validate every pack with `npx vitest run src/shared/kitPack.test.ts`.
+
+## 3. Reviewing visual quality
+
+Follow [`docs/plans/design-quality-and-visual-audit.md`](../../docs/plans/design-quality-and-visual-audit.md) for the workspace/canvas guardrails and local Playwright audit. After dependencies are installed through the authorized setup path, run `npm run test:e2e`, inspect both generated viewport screenshots, and use MCP to inspect the relevant canvas or tokens when needed. The MCP check confirms the local stdio tools are available; it does not make a visual judgment or replace designer feedback.

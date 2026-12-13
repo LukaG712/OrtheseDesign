@@ -16,7 +16,7 @@
     "mcp": "node out/main/mcp.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "npm run build && npx --yes tsx e2e/smoke.spec.ts",
+    "test:e2e": "npm run build && tsx e2e/smoke.spec.ts",
     "package:win": "npm run build && electron-builder --win --publish never",
     "package:mac": "npm run build && electron-builder --mac --publish never",
     "package:linux": "npm run build && electron-builder --linux --publish never"
@@ -91,7 +91,9 @@
     "electron-builder": "^26.18.0",
     "electron-vite": "^3.0.0",
     "jsdom": "^25.0.1",
+    "playwright": "^1.66.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "vitest": "^5.1.2"
