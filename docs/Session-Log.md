@@ -2,6 +2,23 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
+## 2026-12-13 — Remove unused licensed icon dependency
+
+### Changes
+
+- Removed `@central-icons-react/round-outlined-radius-2-stroke-2` from the manifest and lockfile; no source imports referenced it.
+- Updated the source-build instructions to remove the obsolete `CENTRAL_LICENSE_KEY` prerequisite.
+
+### Verification
+
+- `npm ci` completed without a license key; `npm run typecheck`, all 88 tests across 24 files, `npm run build`, and `git diff --check` passed.
+- The Electron screenshot audit was not run because this headless host has no `DISPLAY` and no `xvfb-run`.
+- npm reported 12 dependency advisories and four install scripts not covered by the existing `allowScripts` policy; these are separate follow-ups.
+
+### Handoff
+
+- Run `npm run test:e2e` on a display-capable host, then review the screenshots and validate the designer workflow. Dependency installation no longer requires `CENTRAL_LICENSE_KEY`.
+
 ## 2026-12-13 — Clarify source reuse and family documentation
 
 ### Changes

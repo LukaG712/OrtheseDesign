@@ -96,7 +96,7 @@ npx skills add LukaG712/OrtheseDesign
 
 ### Build From Source
 
-Dependency installation includes a licensed icon package that requires an authorized `CENTRAL_LICENSE_KEY`. Obtain the key through the project owner and keep it out of source control; do not bypass the package's license check.
+Install the project's dependencies with `npm ci`; no external icon-package license key is required.
 
 ```bash
 git clone --recurse-submodules https://github.com/LukaG712/OrtheseDesign.git
