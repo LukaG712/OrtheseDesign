@@ -133,20 +133,53 @@ async function runVisualAudit() {
     }
 
     // Navigate to Projects, create a project, add a text layer, and verify autosave indicator
-    await window.getByRole('button', { name: 'Projects' }).click()
-    await window.getByRole('button', { name: 'New project' }).click()
+    await window.getByRole('button', { name: 'Projects', exact: true }).click()
+    await window.getByRole('button', { name: 'New project', exact: true }).click()
     await window.getByTitle('Add text').click()
     await window.getByRole('button', { name: 'Text 1, select and drag' }).waitFor({ state: 'visible' })
     await window.getByRole('button', { name: /Ask AI/ }).click()
 
     async function verifyCanvasViewport(label: string, width: number, height: number) {
       await window.setViewportSize({ width, height })
-      const stageBounds = await window.locator('.canvas-stage-column').boundingBox()
+      await window.waitForTimeout(220)
+      const floatingOverlay = window.locator('.canvas-floating-overlay')
+      const { stageBounds, inspectorBounds } = await floatingOverlay.evaluate(overlay => {
+        const stage = overlay.parentElement
+        const stageRect = stage?.getBoundingClientRect()
+        const inspectorRect = stage?.parentElement?.querySelector('.canvas-inspector-panel')?.getBoundingClientRect()
+        return {
+          stageBounds: stageRect ? { x: stageRect.x, width: stageRect.width } : null,
+          inspectorBounds: inspectorRect ? { x: inspectorRect.x, width: inspectorRect.width } : null
+        }
+      })
+      const sidebar = window.locator('.bui-sidebar')
+      const sidebarBounds = await sidebar.boundingBox()
+      const sidebarStyle = await sidebar.evaluate(element => ({
+        width: getComputedStyle(element).width,
+        flexBasis: getComputedStyle(element).flexBasis,
+        compactMedia: window.matchMedia('(max-width: 850px)').matches
+      }))
       if (!stageBounds) throw new Error(`Canvas stage is not visible at ${label} width.`)
+      if (!inspectorBounds) throw new Error(`Canvas inspector is not visible at ${label} width.`)
+      if (width <= 850 && sidebarBounds && sidebarBounds.width > 240) throw new Error(`Sidebar is too wide at ${label} width (${sidebarBounds.width}px; ${JSON.stringify(sidebarStyle)}).`)
       for (const selector of ['.canvas-floating-dock', '.ai-prompt-bar']) {
-        const controlBounds = await window.locator(selector).boundingBox()
+        const controlBounds = await floatingOverlay.locator(selector).boundingBox()
         if (!controlBounds || controlBounds.x < stageBounds.x || controlBounds.x + controlBounds.width > stageBounds.x + stageBounds.width) {
           throw new Error(`${selector} extends outside the canvas stage at ${label} width.`)
+        }
+        if (controlBounds.x + controlBounds.width > inspectorBounds.x + 1) {
+          throw new Error(`${selector} overlaps the inspector at ${label} width.`)
+        }
+      }
+      const promptBounds = await floatingOverlay.locator('.ai-prompt-bar').boundingBox()
+      const starterChips = floatingOverlay.locator('.ai-starter-chips')
+      if (width <= 850 && await starterChips.isVisible()) throw new Error(`AI starter suggestions should be hidden at ${label} width.`)
+      for (const selector of ['.ai-prompt-header', '.ai-prompt-toggles', '.ai-prompt-form', '.ai-starter-chips']) {
+        const content = floatingOverlay.locator(`.ai-prompt-bar ${selector}`)
+        if (!await content.isVisible()) continue
+        const contentBounds = await content.boundingBox()
+        if (!promptBounds || !contentBounds || contentBounds.x < promptBounds.x - 1 || contentBounds.x + contentBounds.width > promptBounds.x + promptBounds.width + 1) {
+          throw new Error(`${selector} overflows the AI prompt at ${label} width.`)
         }
       }
       const documentWidth = await window.evaluate(() => document.documentElement.scrollWidth)
