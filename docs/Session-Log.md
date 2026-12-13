@@ -2,6 +2,22 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
+## 2026-12-13 — Keep canvas controls within compact workspaces
+
+### Changes
+
+- Made the floating canvas dock wrap within the available stage width and removed the optional AI prompt's fixed minimum width so neither control covers the Layers or Inspector panels on compact windows.
+- Extended the Electron smoke test to check both controls remain inside the canvas stage at a compact viewport.
+
+### Verification
+
+- `git diff --check` passed.
+- The Electron smoke test was not run because `npm ci` stopped at an icon-package install script requiring an authorized `CENTRAL_LICENSE_KEY`.
+
+### Handoff
+
+- Run `npm run test:e2e` once the authorized key is available. This targeted layout correction does not complete the broader product-quality baseline or substitute for designer validation.
+
 ## 2026-12-12 — Rebrand Frontwork as Orthese Design
 
 ### Changes

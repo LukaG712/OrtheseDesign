@@ -746,6 +746,7 @@ button:focus-visible { outline: 3px solid #a69af5; outline-offset: 3px; }
   position: absolute;
   left: 50%;
   bottom: 18px;
+  width: min(680px, calc(100% - 24px));
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -759,7 +760,10 @@ button:focus-visible { outline: 3px solid #a69af5; outline-offset: 3px; }
 }
 .canvas-floating-dock {
   display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   padding: 6px 8px;
   border: 1px solid rgba(111, 91, 232, 0.16);
@@ -821,8 +825,8 @@ button:focus-visible { outline: 3px solid #a69af5; outline-offset: 3px; }
 
 /* Floating AI Prompt Bar */
 .ai-prompt-bar {
-  width: min(560px, calc(100vw - 560px));
-  min-width: 340px;
+  width: min(560px, 100%);
+  min-width: 0;
   padding: 12px 14px;
   border: 1px solid rgba(111, 91, 232, 0.28);
   border-radius: 14px;

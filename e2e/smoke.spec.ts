@@ -25,6 +25,19 @@ async function runSmokeTest() {
     await window.getByTitle('Add text').click()
     await window.getByRole('button', { name: 'Text 1, select and drag' }).waitFor({ state: 'visible' })
 
+    await window.setViewportSize({ width: 800, height: 700 })
+    async function expectControlWithinCanvasStage(selector: string) {
+      const stageBounds = await window.locator('.canvas-stage-column').boundingBox()
+      const controlBounds = await window.locator(selector).boundingBox()
+      if (!stageBounds || !controlBounds || controlBounds.x < stageBounds.x || controlBounds.x + controlBounds.width > stageBounds.x + stageBounds.width) {
+        throw new Error(`${selector} extends outside the canvas stage at compact width.`)
+      }
+    }
+
+    await expectControlWithinCanvasStage('.canvas-floating-dock')
+    await window.getByRole('button', { name: /Ask AI/ }).click()
+    await expectControlWithinCanvasStage('.ai-prompt-bar')
+
     console.log('Orthese Design Electron E2E smoke test passed.')
   } finally {
     await app.close()
