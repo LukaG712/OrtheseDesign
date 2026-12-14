@@ -12,19 +12,20 @@ This guide supports the Orthese Design product-quality priority. The audit makes
 
 ## Run the visual audit
 
-After installing the project dependencies through the authorized setup path, run:
+After installing the project dependencies with `npm ci`, run:
 
 ```bash
 npm run test:e2e
 ```
 
-The command builds the desktop app and runs the Electron workflow through Playwright. On headless Linux, use `xvfb-run -a npm run test:e2e`.
+The command builds the desktop app and runs the Electron workflow through Playwright. On headless Linux, run `xvfb-run -a env ORTHESE_E2E_NO_SANDBOX=1 npm run test:e2e`. Multi-OS CI (`.github/workflows/ci.yml`) executes this audit on both `ubuntu-latest` and `windows-latest` and uploads the captured screenshots as workflow artifacts.
 
 The audit:
 
 - Uses an isolated temporary Orthese Design profile and MCP storage, so its project does not enter a normal user's app data.
-- Captures full-page `wide.png` and `compact.png` screenshots under `e2e/artifacts/visual-audit-*/`; these generated artifacts are ignored by Git.
-- Verifies the canvas stage, floating dock, optional AI prompt, horizontal overflow, page errors, browser console errors, and failed requests.
+- Captures four full-page screenshots—`home-wide.png`, `home-compact.png`, `wide.png`, and `compact.png`—under `e2e/artifacts/visual-audit-*/`; these generated artifacts are ignored by Git.
+- Verifies dark-mode-only root defaults (`data-theme="dark"`), compact sidebar collapse bounds, the canvas stage, floating dock, optional AI prompt, horizontal overflow, page errors, browser console errors, and failed requests.
+- Exercises importing a `.orthese-handoff.json` Research capture end-to-end inside Electron.
 - Applies its request allowlist in Electron before the window loads and blocks non-loopback HTTP(S)/WebSocket requests. Packaged local app resources and `localhost`, `127.0.0.1`, and `::1` remain available; an attempted remote request fails the audit.
 - Starts the stdio MCP server against isolated storage, initializes it, confirms the project/canvas tools are advertised, and calls the read-only `list_projects` tool.
 
@@ -32,4 +33,4 @@ Use the [Orthese Design agent skill](../../skills/orthese-design/SKILL.md) to co
 
 ## Review limits
 
-The audit is a regression baseline, not a visual gold-standard comparison. A passing run does not establish product readiness, replace designer feedback, validate the initial audience hypothesis, or complete the switch-worthy quality bar. Review both screenshots after meaningful UI changes and record concrete designer observations separately from founder assessments.
+The audit is a regression baseline, not a visual gold-standard comparison. A passing run does not establish product readiness, replace designer feedback, validate the initial audience hypothesis, or complete the switch-worthy quality bar. Review the captured screenshots after meaningful UI changes and record concrete designer observations separately from founder assessments.
