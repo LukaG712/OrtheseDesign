@@ -15,7 +15,7 @@ export function OrtheseBrandMark({ size = 22, className }: { size?: number; clas
           width="18"
           height="18"
           rx="5.5"
-          fill="rgba(59, 130, 246, 0.08)"
+          fill="rgba(255, 255, 255, 0.05)"
           stroke="currentColor"
           strokeOpacity="0.48"
           strokeWidth="1.35"
@@ -26,7 +26,7 @@ export function OrtheseBrandMark({ size = 22, className }: { size?: number; clas
           rx="7"
           ry="2.75"
           transform="rotate(42 12 12)"
-          stroke="#60a5fa"
+          stroke="#e4e6eb"
           strokeWidth="1.6"
         />
         <ellipse
@@ -35,10 +35,10 @@ export function OrtheseBrandMark({ size = 22, className }: { size?: number; clas
           rx="7"
           ry="2.75"
           transform="rotate(-42 12 12)"
-          stroke="#3b82f6"
+          stroke="#9ca3af"
           strokeWidth="1.6"
         />
-        <circle cx="12" cy="12" r="1.75" fill="#93c5fd" />
+        <circle cx="12" cy="12" r="1.75" fill="#f7f8f8" />
       </g>
     </svg>
   )
@@ -50,14 +50,14 @@ export function OrtheseHeroEmblem() {
       <svg viewBox="0 0 180 180" fill="none" className="orthese-hero-emblem-svg">
         <defs>
           <radialGradient id="orthese-hero-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.24" />
-            <stop offset="70%" stopColor="#3b82f6" stopOpacity="0.05" />
-            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+            <stop offset="0%" stopColor="#9ca3af" stopOpacity="0.24" />
+            <stop offset="70%" stopColor="#9ca3af" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="#9ca3af" stopOpacity="0" />
           </radialGradient>
         </defs>
         <circle cx="90" cy="90" r="82" fill="url(#orthese-hero-glow)" />
         <circle cx="90" cy="90" r="78" stroke="currentColor" strokeOpacity="0.14" strokeWidth="1" />
-        <circle cx="90" cy="90" r="58" stroke="#60a5fa" strokeOpacity="0.24" strokeWidth="1" strokeDasharray="4 4" />
+        <circle cx="90" cy="90" r="58" stroke="#e4e6eb" strokeOpacity="0.24" strokeWidth="1" strokeDasharray="4 4" />
         <g transform="rotate(-8 90 90)">
           <rect
             x="52"
@@ -65,8 +65,8 @@ export function OrtheseHeroEmblem() {
             width="76"
             height="76"
             rx="22"
-            fill="rgba(59, 130, 246, 0.08)"
-            stroke="#60a5fa"
+            fill="rgba(255, 255, 255, 0.05)"
+            stroke="#e4e6eb"
             strokeOpacity="0.58"
             strokeWidth="1.6"
           />
@@ -76,7 +76,7 @@ export function OrtheseHeroEmblem() {
             rx="30"
             ry="11.5"
             transform="rotate(42 90 90)"
-            stroke="#60a5fa"
+            stroke="#e4e6eb"
             strokeWidth="2.1"
           />
           <ellipse
@@ -85,13 +85,13 @@ export function OrtheseHeroEmblem() {
             rx="30"
             ry="11.5"
             transform="rotate(-42 90 90)"
-            stroke="#3b82f6"
+            stroke="#9ca3af"
             strokeWidth="2.1"
           />
-          <circle cx="90" cy="90" r="5.5" fill="#93c5fd" />
+          <circle cx="90" cy="90" r="5.5" fill="#f7f8f8" />
         </g>
-        <circle cx="151" cy="40" r="2.5" fill="#60a5fa" fillOpacity="0.7" />
-        <circle cx="30" cy="138" r="2" fill="#3b82f6" fillOpacity="0.5" />
+        <circle cx="151" cy="40" r="2.5" fill="#e4e6eb" fillOpacity="0.7" />
+        <circle cx="30" cy="138" r="2" fill="#9ca3af" fillOpacity="0.5" />
       </svg>
     </div>
   )
@@ -108,7 +108,7 @@ export function OrtheseEmptyEmblem() {
             width="34"
             height="34"
             rx="10"
-            fill="rgba(59, 130, 246, 0.06)"
+            fill="rgba(255, 255, 255, 0.04)"
             stroke="currentColor"
             strokeOpacity="0.32"
             strokeWidth="1.4"
@@ -119,7 +119,7 @@ export function OrtheseEmptyEmblem() {
             rx="13"
             ry="5"
             transform="rotate(42 24 24)"
-            stroke="#60a5fa"
+            stroke="#e4e6eb"
             strokeOpacity="0.72"
             strokeWidth="1.5"
           />
@@ -129,11 +129,11 @@ export function OrtheseEmptyEmblem() {
             rx="13"
             ry="5"
             transform="rotate(-42 24 24)"
-            stroke="#3b82f6"
+            stroke="#9ca3af"
             strokeOpacity="0.72"
             strokeWidth="1.5"
           />
-          <circle cx="24" cy="24" r="2.6" fill="#93c5fd" fillOpacity="0.88" />
+          <circle cx="24" cy="24" r="2.6" fill="#f7f8f8" fillOpacity="0.88" />
         </g>
       </svg>
     </div>
