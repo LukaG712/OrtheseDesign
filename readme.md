@@ -1,5 +1,5 @@
 <div align="center">
-  <img width="128" alt="Orthese Design Crimson Tiger Mascot" src="build/icon.png" />
+  <img width="128" alt="Orthese Design" src="build/icon.png" />
   <h1 align="center">Orthese Design</h1>
   <p align="center">
     <strong>The local-first visual design studio for React, Tailwind &amp; AI agents</strong>
@@ -18,7 +18,7 @@
     <a href="https://github.com/LukaG712/OrtheseDesign/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/LukaG712/OrtheseDesign?style=flat-square&color=3b82f6" /></a>
     <a href="https://github.com/LukaG712/OrtheseDesign/actions/workflows/ci.yml"><img alt="CI Status" src="https://img.shields.io/github/actions/workflow/status/LukaG712/OrtheseDesign/ci.yml?style=flat-square&label=CI" /></a>
     <img alt="Platforms" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-18181b?style=flat-square" />
-    <a href="https://frontwork-page.vercel.app/"><img alt="Live UI Kits" src="https://img.shields.io/badge/UI%20Kits-121%2B%20Components-db2777?style=flat-square" /></a>
+    <a href="https://frontwork-page.vercel.app/"><img alt="Live UI Kits" src="https://img.shields.io/badge/UI%20Kits-121%2B%20Components-3b82f6?style=flat-square" /></a>
   </p>
 </div>
 

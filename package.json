@@ -1,6 +1,6 @@
 {
   "name": "orthese-design",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "description": "Local-first desktop design workspace for visual prototyping, UI libraries, and live React + Vite + Tailwind code editing.",
   "author": "LukaG712 <LukaG712@users.noreply.github.com>",
   "private": true,

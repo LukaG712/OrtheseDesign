@@ -7,8 +7,7 @@ import type { OrtheseDesignKitPack } from '../../shared/kitPack'
 import type { AstryxThemeId, CanvasDocument } from '../../shared/schema'
 import { BUILTIN_UI_LIBRARY } from '../../shared/uiLibraryCatalog'
 import { getAstryxTheme } from './astryxThemes'
-import mascotLeap from './assets/mascot-leap.png'
-import mascotSleep from './assets/mascot-sleep.png'
+import { OrtheseEmptyEmblem, OrtheseHeroEmblem } from './components/OrtheseBrandMark'
 import CanvasEditor from './CanvasEditor'
 import { CommandPalette, type CommandItem } from './components/CommandPalette'
 import { DashboardSidebar, type SidebarView } from './components/DashboardSidebar'
@@ -683,7 +682,7 @@ function HomeView({
               <h1>Make interfaces<br />your way.</h1>
               <p>Start by hand, bring a real project into your workspace, and use AI only when it helps. Your design decisions stay yours.</p>
             </div>
-            <img src={mascotLeap} alt="Orthese Design tiger mascot" className="launchpad-mascot-img" />
+            <OrtheseHeroEmblem />
           </div>
         </div>
       </section>
@@ -750,7 +749,7 @@ function HomeView({
           </div>
         ) : (
           <div className="empty-recent">
-            <img src={mascotSleep} alt="Sleeping Orthese Design tiger mascot" className="empty-mascot-img" />
+            <OrtheseEmptyEmblem />
             <div><strong>Your next project starts here</strong><p>Create a project or canvas to wake up your workspace.</p></div>
             <button className="text-button" onClick={() => onNavigate('Projects')}>Create a project <span aria-hidden="true">→</span></button>
           </div>
