@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ChangeSetManager } from './changeSetManager'
 
 let tempRepo = ''
+let outsideDir = ''
 let manager: ChangeSetManager
 
 const INITIAL_APP = `export function App() {
@@ -19,6 +20,7 @@ const INITIAL_APP = `export function App() {
 
 beforeEach(async () => {
   tempRepo = await mkdtemp(join(tmpdir(), 'frontwork-repo-'))
+  outsideDir = await mkdtemp(join(tmpdir(), 'frontwork-outside-'))
   await mkdir(join(tempRepo, 'src'), { recursive: true })
   await writeFile(join(tempRepo, 'src', 'App.tsx'), INITIAL_APP, 'utf8')
   manager = new ChangeSetManager()
@@ -28,6 +30,7 @@ beforeEach(async () => {
 afterEach(async () => {
   manager.stopWatching()
   if (tempRepo) await rm(tempRepo, { recursive: true, force: true })
+  if (outsideDir) await rm(outsideDir, { recursive: true, force: true })
 })
 
 describe('ChangeSetManager', () => {
@@ -78,7 +81,7 @@ describe('ChangeSetManager', () => {
     expect(await readFile(join(tempRepo, 'src', 'App.tsx'), 'utf8')).toBe(externalContent)
   })
 
-  it('rejects paths escaping the selected project root', async () => {
+  it('rejects paths and symlinks escaping the selected project root', async () => {
     const result = await manager.stagePatch({
       filePath: '../outside.tsx',
       line: 1,
@@ -86,7 +89,27 @@ describe('ChangeSetManager', () => {
       classChanges: ['p-2']
     })
     expect(result.ok).toBe(false)
-    if (result.ok) return
-    expect(result.error).toContain('outside the selected project folder')
+    if (!result.ok) {
+      expect(result.error).toContain('outside the selected project folder')
+    }
+
+    const secretFile = join(outsideDir, 'Secret.tsx')
+    await writeFile(secretFile, INITIAL_APP, 'utf8')
+    const linkPath = join(tempRepo, 'src', 'Linked.tsx')
+    await symlink(secretFile, linkPath)
+
+    const symlinkStage = await manager.stagePatch({
+      filePath: 'src/Linked.tsx',
+      line: 3,
+      column: 4,
+      classChanges: ['p-8']
+    })
+    expect(symlinkStage.ok).toBe(false)
+    if (!symlinkStage.ok) {
+      expect(symlinkStage.error).toContain('outside the selected project folder')
+    }
+
+    const snippet = await manager.readSourceSnippet('src/Linked.tsx', 3)
+    expect(snippet.ok).toBe(false)
   })
 })

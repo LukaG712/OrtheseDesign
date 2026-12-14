@@ -1,5 +1,5 @@
-import { readFile, rename, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { readFile, realpath, rename, writeFile } from 'node:fs/promises'
+import { extname, resolve, sep } from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import { patchJsxElement } from '../main/codegen/tailwindPatcher'
 import { FileStorageService } from '../main/storage'
@@ -120,11 +120,15 @@ function textResult(data: unknown, isError = false) {
   }
 }
 
+const ALLOWED_PATCH_EXTENSIONS = new Set(['.tsx', '.jsx', '.ts', '.js'])
+
 export class OrtheseDesignMcpServer {
   private readonly storage: FileStorageService
+  private readonly allowedWorkspaceRoot?: string
 
-  constructor(storageDir: string) {
+  constructor(storageDir: string, allowedWorkspaceRoot?: string) {
     this.storage = new FileStorageService(storageDir)
+    this.allowedWorkspaceRoot = allowedWorkspaceRoot?.trim() ? resolve(allowedWorkspaceRoot) : undefined
   }
 
   async handleRequest(request: JsonRpcRequest): Promise<JsonRpcResponse | null> {
@@ -335,7 +339,7 @@ export class OrtheseDesignMcpServer {
       }
 
       case 'patch_jsx_element': {
-        const filePath = typeof args.filePath === 'string' ? resolve(args.filePath) : ''
+        const requestedPath = typeof args.filePath === 'string' ? resolve(args.filePath) : ''
         const line = Number(args.line)
         const column = Number(args.column)
         const apply = Boolean(args.apply)
@@ -344,21 +348,41 @@ export class OrtheseDesignMcpServer {
           : undefined
         const textContent = typeof args.textContent === 'string' ? args.textContent : undefined
 
-        if (!filePath || !Number.isInteger(line) || !Number.isInteger(column)) {
+        if (!requestedPath || !Number.isInteger(line) || !Number.isInteger(column)) {
           return textResult('filePath, integer line, and integer column are required.', true)
         }
+        if (!ALLOWED_PATCH_EXTENSIONS.has(extname(requestedPath).toLowerCase())) {
+          return textResult('Only .tsx, .jsx, .ts, and .js files can be patched.', true)
+        }
 
-        const original = await readFile(filePath, 'utf8')
+        let realTarget: string
+        try {
+          realTarget = await realpath(requestedPath)
+        } catch (error) {
+          return textResult(`Could not resolve target file: ${error instanceof Error ? error.message : 'not found'}`, true)
+        }
+        if (!ALLOWED_PATCH_EXTENSIONS.has(extname(realTarget).toLowerCase())) {
+          return textResult('Only .tsx, .jsx, .ts, and .js files can be patched.', true)
+        }
+        if (this.allowedWorkspaceRoot) {
+          const realRoot = await realpath(this.allowedWorkspaceRoot)
+          const realRootWithSep = realRoot.endsWith(sep) ? realRoot : `${realRoot}${sep}`
+          if (realTarget !== realRoot && !realTarget.startsWith(realRootWithSep)) {
+            return textResult('Refused to access a file outside the configured workspace root.', true)
+          }
+        }
+
+        const original = await readFile(realTarget, 'utf8')
         const patched = patchJsxElement(original, { line, column, classChanges, textContent })
         if (!patched.ok) {
           return textResult(patched.error, true)
         }
 
-        const unifiedDiff = createTwoFilesPatch(filePath, filePath, original, patched.code, 'before', 'after')
+        const unifiedDiff = createTwoFilesPatch(requestedPath, requestedPath, original, patched.code, 'before', 'after')
         if (apply) {
-          const tmp = `${filePath}.${Date.now()}.orthese-design.tmp`
+          const tmp = `${realTarget}.${Date.now()}.orthese-design.tmp`
           await writeFile(tmp, patched.code, 'utf8')
-          await rename(tmp, filePath)
+          await rename(tmp, realTarget)
         }
 
         return textResult({

@@ -97,6 +97,15 @@
     "vite": "^6.1.0",
     "vitest": "^5.1.2"
   },
+  "overrides": {
+    "tar": "^8.1.8",
+    "app-builder-lib": {
+      "minimatch": "^11.0.13"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.13"
+    }
+  },
   "allowScripts": {
     "electron@45.6.1": true
   }

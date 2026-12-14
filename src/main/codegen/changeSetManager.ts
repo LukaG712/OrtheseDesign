@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile, realpath, rename, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import type { ApplyResult, ChangeSetSummary, StagedFileDiff, VisualPatchRequest } from '../../shared/liveEditing'
@@ -75,7 +75,7 @@ export class ChangeSetManager {
     }
   }
 
-  private resolveSafePath(inputPath: string): string {
+  private async resolveSafePath(inputPath: string): Promise<string> {
     if (!this.projectRoot) {
       throw new Error('No local project folder is connected.')
     }
@@ -84,13 +84,19 @@ export class ChangeSetManager {
     if (candidate !== this.projectRoot && !candidate.startsWith(rootWithSep)) {
       throw new Error('Refused to access a file outside the selected project folder.')
     }
-    return candidate
+    const realRoot = await realpath(this.projectRoot)
+    const realCandidate = await realpath(candidate)
+    const realRootWithSep = realRoot.endsWith(sep) ? realRoot : `${realRoot}${sep}`
+    if (realCandidate !== realRoot && !realCandidate.startsWith(realRootWithSep)) {
+      throw new Error('Refused to access a file outside the selected project folder.')
+    }
+    return realCandidate
   }
 
   async stagePatch(request: VisualPatchRequest): Promise<{ ok: true; summary: ChangeSetSummary } | { ok: false; error: string }> {
     let filePath: string
     try {
-      filePath = this.resolveSafePath(request.filePath)
+      filePath = await this.resolveSafePath(request.filePath)
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Invalid file path.' }
     }
@@ -257,7 +263,7 @@ export class ChangeSetManager {
   async readSourceSnippet(inputPath: string, line: number, radius = 4): Promise<{ ok: true; relativePath: string; startLine: number; lines: string[] } | { ok: false; error: string }> {
     let filePath: string
     try {
-      filePath = this.resolveSafePath(inputPath)
+      filePath = await this.resolveSafePath(inputPath)
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Invalid file path.' }
     }

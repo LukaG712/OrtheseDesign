@@ -22,6 +22,7 @@ import { critiqueFrameWithAi, generateCanvasWithAi, generateThemeWithAi, propose
 import { SecretStore } from './ai/secretStore'
 import { ChangeSetManager } from './codegen/changeSetManager'
 import {
+  isAllowedGitHubDownloadUrl,
   isAllowedGitHubReleaseUrl,
   isAllowedKitPackUrl,
   isAllowedVisualAuditUrl,
@@ -29,7 +30,8 @@ import {
   isSafeProjectId,
   PRODUCTION_CSP,
   readJsonWithSizeLimit,
-  REMOTE_FETCH_TIMEOUT_MS
+  REMOTE_FETCH_TIMEOUT_MS,
+  tokenizeCommand
 } from './security'
 import { FileStorageService } from './storage'
 import { downloadInstallerFast, formatSpeed } from './updater'
@@ -95,6 +97,8 @@ function isLoopbackUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl)
     return (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      !parsed.username &&
+      !parsed.password &&
       ['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname)
   } catch {
     return false
@@ -192,13 +196,28 @@ ipcMain.handle('development-server:start', (_event, value: unknown) => {
 
   let child: ChildProcess
   try {
-    child = spawn(command, {
-      cwd: projectDirectory,
-      detached: process.platform !== 'win32',
-      shell: true,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
+    if (process.platform !== 'win32') {
+      const parsed = tokenizeCommand(command)
+      if (!parsed) {
+        developmentServerStarting = false
+        return { ok: false, message: 'Invalid development command syntax.' }
+      }
+      child = spawn(parsed.executable, parsed.args, {
+        cwd: projectDirectory,
+        detached: true,
+        shell: false,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    } else {
+      child = spawn(command, {
+        cwd: projectDirectory,
+        detached: false,
+        shell: true,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    }
   } catch (error) {
     developmentServerStarting = false
     const message = error instanceof Error ? error.message : 'Unknown process launch error.'
@@ -431,10 +450,16 @@ function compareSemver(a: string, b: string): number {
   return 0
 }
 
-type GitHubReleaseAsset = { name?: string; browser_download_url?: string }
+type GitHubReleaseAsset = { name?: string; browser_download_url?: string; digest?: string }
 
-function pickPlatformReleaseAsset(assets: GitHubReleaseAsset[]): { downloadUrl: string; assetName: string } | null {
-  const valid = assets.filter((a) => typeof a.name === 'string' && isAllowedGitHubReleaseUrl(a.browser_download_url))
+function parseAssetSha256(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const match = value.match(/^sha256:([a-f\d]{64})$/i)
+  return match?.[1].toLowerCase()
+}
+
+function pickPlatformReleaseAsset(assets: GitHubReleaseAsset[]): { downloadUrl: string; assetName: string; sha256?: string } | null {
+  const valid = assets.filter((a) => typeof a.name === 'string' && isAllowedGitHubDownloadUrl(a.browser_download_url))
   let match: GitHubReleaseAsset | undefined
   if (process.platform === 'win32') {
     match = valid.find((a) => a.name!.toLowerCase().endsWith('.exe'))
@@ -446,7 +471,11 @@ function pickPlatformReleaseAsset(assets: GitHubReleaseAsset[]): { downloadUrl: 
     match = valid.find((a) => a.name!.toLowerCase().endsWith('.appimage'))
   }
   if (!match?.name || !match.browser_download_url) return null
-  return { downloadUrl: match.browser_download_url, assetName: match.name }
+  return {
+    downloadUrl: match.browser_download_url,
+    assetName: match.name,
+    sha256: parseAssetSha256(match.digest)
+  }
 }
 
 let cachedReleaseEtag: string | null = null
@@ -455,6 +484,7 @@ let cachedReleasePayload: {
   releaseUrl: string
   downloadUrl?: string
   assetName?: string
+  sha256?: string
 } | null = null
 
 ipcMain.handle('updates:check', async () => {
@@ -493,7 +523,8 @@ ipcMain.handle('updates:check', async () => {
       latestVersion,
       releaseUrl,
       downloadUrl: matchedAsset?.downloadUrl,
-      assetName: matchedAsset?.assetName
+      assetName: matchedAsset?.assetName,
+      sha256: matchedAsset?.sha256
     }
     return {
       ok: true,
@@ -507,24 +538,38 @@ ipcMain.handle('updates:check', async () => {
 })
 
 ipcMain.handle('updates:download-and-restart', async (_event, downloadUrl: string, assetName: string) => {
-  if (!isAllowedGitHubReleaseUrl(downloadUrl) || typeof assetName !== 'string') {
+  if (!isAllowedGitHubDownloadUrl(downloadUrl) || typeof assetName !== 'string') {
     return { ok: false, error: 'Blocked untrusted update download URL.' }
   }
   const safeName = basename(assetName).replace(/[^a-zA-Z0-9._-]/g, '_')
-  if (!safeName) return { ok: false, error: 'Invalid update filename.' }
+  const expectedExt = process.platform === 'win32'
+    ? '.exe'
+    : process.platform === 'linux'
+      ? '.appimage'
+      : '.dmg'
+  if (!safeName || !safeName.toLowerCase().endsWith(expectedExt)) {
+    return { ok: false, error: 'Invalid or unsupported installer filename for this platform.' }
+  }
 
   try {
     broadcast('updates:progress', { percent: 0, status: `Preparing fast download for ${safeName}…` })
-    const updateDir = join(app.getPath('temp'), 'orthese-design-updates')
+    const updateDir = join(app.getPath('userData'), 'updates')
     const targetPath = join(updateDir, safeName)
+    const expectedSha256 = cachedReleasePayload?.downloadUrl === downloadUrl ? cachedReleasePayload.sha256 : undefined
+    const verifyBinaryKind = process.platform === 'win32' ? 'exe' : process.platform === 'linux' ? 'appimage' : 'dmg'
 
-    const result = await downloadInstallerFast(downloadUrl, targetPath, ({ percent, bytesPerSec }) => {
-      const speedText = formatSpeed(bytesPerSec)
-      const status = speedText
-        ? `Downloading ${safeName}… ${percent}% · ${speedText}`
-        : `Downloading ${safeName}… ${percent}%`
-      broadcast('updates:progress', { percent, status })
-    })
+    const result = await downloadInstallerFast(
+      downloadUrl,
+      targetPath,
+      ({ percent, bytesPerSec }) => {
+        const speedText = formatSpeed(bytesPerSec)
+        const status = speedText
+          ? `Downloading ${safeName}… ${percent}% · ${speedText}`
+          : `Downloading ${safeName}… ${percent}%`
+        broadcast('updates:progress', { percent, status })
+      },
+      { expectedSha256, verifyBinaryKind }
+    )
 
     broadcast('updates:progress', {
       percent: 100,
@@ -649,12 +694,32 @@ ipcMain.handle('kits:install-in-project', async (event, command: unknown) => {
   }
 
   return new Promise<{ ok: boolean; output?: string; projectName?: string; error?: string }>((resolvePromise) => {
-    const child = spawn(command, {
-      cwd: targetDir,
-      shell: true,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
+    let child: ChildProcess
+    try {
+      if (process.platform !== 'win32') {
+        const parsed = tokenizeCommand(command)
+        if (!parsed) {
+          resolvePromise({ ok: false, projectName: targetName, error: 'Invalid install command syntax.' })
+          return
+        }
+        child = spawn(parsed.executable, parsed.args, {
+          cwd: targetDir,
+          shell: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe']
+        })
+      } else {
+        child = spawn(command, {
+          cwd: targetDir,
+          shell: true,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe']
+        })
+      }
+    } catch (error) {
+      resolvePromise({ ok: false, projectName: targetName, error: error instanceof Error ? error.message : 'Could not start install command.' })
+      return
+    }
     let combined = ''
     const collect = (chunk: Buffer | string) => {
       combined = `${combined}${chunk.toString()}`.slice(-4000)
@@ -781,6 +846,8 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
     callback(false)
   })
+  session.defaultSession.setPermissionCheckHandler(() => false)
+  session.defaultSession.setDevicePermissionHandler(() => false)
 
   // Enforce strict Content-Security-Policy on packaged renderer HTML in production.
   if (!process.env.ELECTRON_RENDERER_URL) {
@@ -798,7 +865,7 @@ app.whenReady().then(() => {
     })
   }
 
-  protocol.handle('frontwork-asset', (request) => {
+  protocol.handle('frontwork-asset', async (request) => {
     try {
       const parsed = new URL(request.url)
       const projectId = parsed.hostname
@@ -806,7 +873,15 @@ app.whenReady().then(() => {
       const filename = decodeURIComponent(parsed.pathname.replace(/^\/+/, ''))
       const filePath = getStorage().resolveAssetPath(projectId, filename)
       if (!filePath) return new Response('Not found', { status: 404 })
-      return net.fetch(pathToFileURL(filePath).toString())
+      const upstream = await net.fetch(pathToFileURL(filePath).toString())
+      const headers = new Headers(upstream.headers)
+      headers.set('X-Content-Type-Options', 'nosniff')
+      headers.set('Content-Security-Policy', "default-src 'none'; sandbox")
+      return new Response(upstream.body, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers
+      })
     } catch {
       return new Response('Bad request', { status: 400 })
     }

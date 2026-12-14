@@ -9,7 +9,8 @@ import {
   isSafeJunieBinary,
   proposeCodePatchWithAi,
   setJunieCliRunnerForTests,
-  testAiConnection
+  testAiConnection,
+  validateAiBaseUrl
 } from './aiClient'
 
 afterEach(() => {
@@ -30,7 +31,7 @@ describe('multi-provider AI client', () => {
     expect(extractJsonObject('Here you go:\n```json\n{"hello":"world"}\n```')).toEqual({ hello: 'world' })
   })
 
-  it('generates validated canvas plans via OpenRouter', async () => {
+  it('generates validated canvas plans via OpenRouter with redirect blocking', async () => {
     const fetchMock = mockFetchJson({
       choices: [{
         message: {
@@ -61,8 +62,22 @@ describe('multi-provider AI client', () => {
     expect(res.data.elements).toHaveLength(2)
     expect(fetchMock).toHaveBeenCalledWith(
       'https://openrouter.ai/api/v1/chat/completions',
-      expect.objectContaining({ method: 'POST' })
+      expect.objectContaining({ method: 'POST', redirect: 'error' })
     )
+  })
+
+  it('validates custom AI provider base URLs and blocks insecure or credential-bearing URLs', async () => {
+    expect(validateAiBaseUrl('https://openrouter.ai/api/v1/')).toBe('https://openrouter.ai/api/v1')
+    expect(validateAiBaseUrl('http://127.0.0.1:11434/v1')).toBe('http://127.0.0.1:11434/v1')
+    expect(validateAiBaseUrl('http://localhost:11434/v1')).toBe('http://localhost:11434/v1')
+    expect(() => validateAiBaseUrl('http://api.openai.com/v1')).toThrow(/https/i)
+    expect(() => validateAiBaseUrl('file:///etc/passwd')).toThrow(/https/i)
+    expect(() => validateAiBaseUrl('https://user:pass@api.openai.com/v1')).toThrow(/credentials/i)
+
+    const fetchMock = mockFetchJson({})
+    const blocked = await testAiConnection({ provider: 'openai', baseUrl: 'http://api.openai.com/v1', model: 'gpt-4o-mini' }, 'sk-test', fetchMock)
+    expect(blocked.ok).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('calls Anthropic /v1/messages for design critique and filters invalid target IDs', async () => {
@@ -136,6 +151,7 @@ describe('multi-provider AI client', () => {
     expect(isSafeJunieBinary('junie')).toBe(true)
     expect(isSafeJunieBinary('/usr/local/bin/junie')).toBe(true)
     expect(isSafeJunieBinary('junie && rm -rf /')).toBe(false)
+    expect(isSafeJunieBinary('%COMSPEC%')).toBe(false)
 
     const liteArgs = buildJunieCliArgs({ provider: 'junie', model: 'auto' }, 'SYS', 'TASK')
     expect(liteArgs).toContain('--skip-update-check')
