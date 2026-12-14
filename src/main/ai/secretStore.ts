@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AiKeyStatus, AiProviderId } from '../../shared/aiTypes'
 
@@ -25,8 +25,11 @@ export class SecretStore {
   private async writeAll(secrets: StoredSecrets): Promise<void> {
     await mkdir(dirname(this.filePath), { recursive: true })
     const tmp = `${this.filePath}.${Date.now()}.tmp`
-    await writeFile(tmp, JSON.stringify(secrets, null, 2), 'utf8')
+    await writeFile(tmp, JSON.stringify(secrets, null, 2), { encoding: 'utf8', mode: 0o600 })
     await rename(tmp, this.filePath)
+    if (process.platform !== 'win32') {
+      await chmod(this.filePath, 0o600).catch(() => undefined)
+    }
   }
 
   async setKey(provider: AiProviderId, apiKey: string): Promise<{ ok: boolean; error?: string }> {

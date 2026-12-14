@@ -1,3 +1,5 @@
+import { CURATED_UPSTREAM_SKILLS } from './skillsCatalog'
+
 export type EcosystemReuseMode =
   | 'npm-direct'
   | 'git-submodule'
@@ -360,30 +362,35 @@ export const ECOSYSTEM_CATEGORIES = [
   'Design Agents & Skills'
 ] as const
 
+const CURATED_INSTALL_COMMANDS = new Set<string>(
+  [
+    ...ECOSYSTEM_LIBRARIES.flatMap((entry) => [
+      entry.installCommand,
+      ...(entry.sampleInstallCommands?.map((sample) => sample.command) ?? [])
+    ]),
+    ...CURATED_UPSTREAM_SKILLS.map((skill) => skill.installCommand)
+  ]
+    .map((cmd) => cmd.trim())
+    .filter((cmd) => Boolean(cmd) && !cmd.startsWith('https://'))
+)
+
+const TRANSITIONS_DEV_CMD_RE = /^npx (-y )?transitions-dev@latest (add (--free|[a-z0-9-]+)|list)$/
+const SAFE_NPM_INSTALL_RE = /^npm (install|i) (@?[a-z0-9][a-z0-9._/-]*)( @?[a-z0-9][a-z0-9._/-]*)*$/
+
 /**
  * Validates that a command requested for execution in a user's connected project
- * is strictly one of the official, safe package/registry/skill install commands
- * (blocks shell metacharacters, chaining, redirections, or arbitrary binaries).
+ * is strictly one of the curated install/skill commands, valid transitions-dev commands,
+ * or plain npm package names (blocks shell operators, arbitrary flags, registries, or URLs).
  */
 export function isAllowedLibraryInstallCommand(command: unknown): command is string {
   if (typeof command !== 'string') return false
   const trimmed = command.trim()
   if (!trimmed || trimmed.length > 300) return false
-  if (/[;&|`$<>\\\r\n\0]/.test(trimmed)) return false
-  const allowedPrefixes = [
-    'npm install ',
-    'npm i ',
-    'npx -y shadcn@latest ',
-    'npx shadcn@latest ',
-    'npx -y boardui@latest ',
-    'npx boardui@latest ',
-    'npx -y skills add ',
-    'npx skills add ',
-    'npx -y transitions-dev@latest',
-    'npx transitions-dev@latest',
-    'npx -y @21st-dev/cli@latest '
-  ]
-  return allowedPrefixes.some((prefix) => trimmed.startsWith(prefix))
+  if (/[;&|`$<>\\^%!()\r\n\0]/.test(trimmed)) return false
+  if (CURATED_INSTALL_COMMANDS.has(trimmed)) return true
+  if (TRANSITIONS_DEV_CMD_RE.test(trimmed)) return true
+  if (SAFE_NPM_INSTALL_RE.test(trimmed)) return true
+  return false
 }
 
 export const TRANSITIONS_DEV_SLUGS = [

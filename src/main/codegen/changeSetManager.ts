@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile, realpath, rename, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import type { ApplyResult, ChangeSetSummary, StagedFileDiff, VisualPatchRequest } from '../../shared/liveEditing'
@@ -17,7 +17,13 @@ type StagedEntry = {
 
 type AppliedBackup = {
   filePath: string
+  relativePath: string
   previousContent: string
+}
+
+function isContainedIn(root: string, target: string): boolean {
+  const rel = relative(root, target)
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
 }
 
 function sha256(content: string): string {
@@ -75,22 +81,32 @@ export class ChangeSetManager {
     }
   }
 
-  private resolveSafePath(inputPath: string): string {
+  private async resolveSafePath(inputPath: string): Promise<{ filePath: string; relativePath: string }> {
     if (!this.projectRoot) {
       throw new Error('No local project folder is connected.')
     }
-    const candidate = isAbsolute(inputPath) ? resolve(inputPath) : resolve(this.projectRoot, inputPath)
-    const rootWithSep = this.projectRoot.endsWith(sep) ? this.projectRoot : `${this.projectRoot}${sep}`
-    if (candidate !== this.projectRoot && !candidate.startsWith(rootWithSep)) {
+    const realRoot = await realpath(this.projectRoot)
+    const candidate = isAbsolute(inputPath) ? resolve(inputPath) : resolve(realRoot, inputPath)
+    if (!isContainedIn(this.projectRoot, candidate) && !isContainedIn(realRoot, candidate)) {
       throw new Error('Refused to access a file outside the selected project folder.')
     }
-    return candidate
+    const realCandidate = await realpath(candidate)
+    if (!isContainedIn(realRoot, realCandidate)) {
+      throw new Error('Refused to access a file outside the selected project folder.')
+    }
+    return {
+      filePath: realCandidate,
+      relativePath: relative(realRoot, realCandidate).replace(/\\/g, '/')
+    }
   }
 
   async stagePatch(request: VisualPatchRequest): Promise<{ ok: true; summary: ChangeSetSummary } | { ok: false; error: string }> {
     let filePath: string
+    let relativePath: string
     try {
-      filePath = this.resolveSafePath(request.filePath)
+      const resolved = await this.resolveSafePath(request.filePath)
+      filePath = resolved.filePath
+      relativePath = resolved.relativePath
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Invalid file path.' }
     }
@@ -125,7 +141,6 @@ export class ChangeSetManager {
       return { ok: false, error: patched.error }
     }
 
-    const relativePath = relative(this.projectRoot!, filePath).replace(/\\/g, '/')
     this.staged.set(filePath, {
       filePath,
       relativePath,
@@ -199,7 +214,11 @@ export class ChangeSetManager {
 
     try {
       for (const entry of this.staged.values()) {
-        backups.push({ filePath: entry.filePath, previousContent: entry.originalContent })
+        backups.push({
+          filePath: entry.filePath,
+          relativePath: entry.relativePath,
+          previousContent: entry.originalContent
+        })
         const tempPath = `${entry.filePath}.${Date.now()}.frontwork.tmp`
         await writeFile(tempPath, entry.updatedContent, 'utf8')
         await rename(tempPath, entry.filePath)
@@ -235,9 +254,7 @@ export class ChangeSetManager {
         const tempPath = `${backup.filePath}.${Date.now()}.frontwork.tmp`
         await writeFile(tempPath, backup.previousContent, 'utf8')
         await rename(tempPath, backup.filePath)
-        if (this.projectRoot) {
-          revertedFiles.push(relative(this.projectRoot, backup.filePath).replace(/\\/g, '/'))
-        }
+        revertedFiles.push(backup.relativePath)
       }
     } catch (error) {
       return {
@@ -256,8 +273,11 @@ export class ChangeSetManager {
 
   async readSourceSnippet(inputPath: string, line: number, radius = 4): Promise<{ ok: true; relativePath: string; startLine: number; lines: string[] } | { ok: false; error: string }> {
     let filePath: string
+    let relativePath: string
     try {
-      filePath = this.resolveSafePath(inputPath)
+      const resolved = await this.resolveSafePath(inputPath)
+      filePath = resolved.filePath
+      relativePath = resolved.relativePath
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : 'Invalid file path.' }
     }
@@ -268,7 +288,7 @@ export class ChangeSetManager {
       const endLine = Math.min(allLines.length, line + radius)
       return {
         ok: true,
-        relativePath: relative(this.projectRoot!, filePath).replace(/\\/g, '/'),
+        relativePath,
         startLine,
         lines: allLines.slice(startLine - 1, endLine)
       }

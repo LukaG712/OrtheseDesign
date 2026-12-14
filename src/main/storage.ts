@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { basename, extname, join, resolve } from 'node:path'
+import { basename, extname, join, resolve, sep } from 'node:path'
 import {
   normalizeCanvasDocument,
   normalizeLibraryData,
@@ -165,8 +165,9 @@ export class FileStorageService {
   resolveAssetPath(projectId: string, filename: string): string | null {
     if (!isValidProjectId(projectId) || !isValidAssetFilename(filename)) return null
     const assetsRoot = resolve(this.assetsDir(projectId))
+    const assetsRootWithSep = assetsRoot.endsWith(sep) ? assetsRoot : `${assetsRoot}${sep}`
     const resolvedPath = resolve(assetsRoot, filename)
-    if (!resolvedPath.startsWith(assetsRoot)) return null
+    if (!resolvedPath.startsWith(assetsRootWithSep)) return null
     return resolvedPath
   }
 }

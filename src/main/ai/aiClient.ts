@@ -27,10 +27,32 @@ export function setJunieCliRunnerForTests(runner: JunieCliRunner | null): void {
   customJunieRunner = runner
 }
 
+const MAX_JUNIE_OUTPUT_BYTES = 4 * 1024 * 1024
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
+
+export function validateAiBaseUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim()
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    throw new Error('Invalid AI provider base URL.')
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('AI provider base URL cannot contain embedded credentials.')
+  }
+  const isHttps = parsed.protocol === 'https:'
+  const isLocalHttp = parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())
+  if (!isHttps && !isLocalHttp) {
+    throw new Error('AI provider base URL must use https:// (or http:// only for localhost/loopback).')
+  }
+  return trimmed.replace(/\/+$/, '')
+}
+
 export function isSafeJunieBinary(binary: string): boolean {
   const trimmed = binary.trim()
   if (!trimmed || trimmed.length > 260) return false
-  if (/[;&|`$<>\r\n\0]/.test(trimmed)) return false
+  if (/[;&|`$<>^%!()\r\n\0]/.test(trimmed)) return false
   return true
 }
 
@@ -76,19 +98,33 @@ function runJunieProcess(
     })
     let stdout = ''
     let stderr = ''
+    let overflowed = false
     const timer = setTimeout(() => {
       child.kill()
       rejectPromise(new Error('Junie CLI timed out after 90 seconds.'))
     }, timeoutMs)
 
+    const appendChunk = (current: string, chunk: Buffer | string): string => {
+      const next = current + chunk.toString()
+      if (Buffer.byteLength(next, 'utf8') > MAX_JUNIE_OUTPUT_BYTES) {
+        overflowed = true
+        clearTimeout(timer)
+        child.kill()
+        rejectPromise(new Error('Junie CLI output exceeded the 4 MB safety limit.'))
+        return current
+      }
+      return next
+    }
+
     child.stdout?.on('data', (chunk: Buffer | string) => {
-      stdout += chunk.toString()
+      if (!overflowed) stdout = appendChunk(stdout, chunk)
     })
     child.stderr?.on('data', (chunk: Buffer | string) => {
-      stderr += chunk.toString()
+      if (!overflowed) stderr = appendChunk(stderr, chunk)
     })
     child.once('error', (err: NodeJS.ErrnoException) => {
       clearTimeout(timer)
+      if (overflowed) return
       if (err.code === 'ENOENT') {
         rejectPromise(
           new Error(
@@ -101,7 +137,7 @@ function runJunieProcess(
     })
     child.once('close', (exitCode) => {
       clearTimeout(timer)
-      resolvePromise({ stdout, stderr, exitCode })
+      if (!overflowed) resolvePromise({ stdout, stderr, exitCode })
     })
   })
 }
@@ -167,7 +203,7 @@ async function callProvider(
   }
 
   const preset = AI_PROVIDER_PRESETS[config.provider]
-  const baseUrl = (config.baseUrl?.trim() || preset.defaultBaseUrl).replace(/\/+$/, '')
+  const baseUrl = validateAiBaseUrl(config.baseUrl?.trim() || preset.defaultBaseUrl)
   const model = config.model.trim() || preset.defaultModel
 
   if (!apiKey.trim()) {
@@ -181,6 +217,7 @@ async function callProvider(
     if (config.provider === 'anthropic') {
       const response = await fetchImpl(`${baseUrl}/messages`, {
         method: 'POST',
+        redirect: 'error',
         signal: controller.signal,
         headers: {
           'content-type': 'application/json',
@@ -217,6 +254,7 @@ async function callProvider(
 
     const response = await fetchImpl(`${baseUrl}/chat/completions`, {
       method: 'POST',
+      redirect: 'error',
       signal: controller.signal,
       headers,
       body: JSON.stringify({
