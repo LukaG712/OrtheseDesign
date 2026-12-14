@@ -7,9 +7,10 @@
 }
 
 :root {
+  color-scheme: dark;
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
-  color: #24232b;
-  background: #f7f7f9;
+  color: #ececf0;
+  background: #09090b;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;

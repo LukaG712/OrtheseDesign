@@ -92,15 +92,9 @@ function App() {
   }, [settings.uiDensity])
 
   useEffect(() => {
-    const applyTheme = () => {
-      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
-      document.documentElement.dataset.theme = settings.theme === 'system' ? (prefersDark ? 'dark' : 'light') : settings.theme
-    }
-    applyTheme()
-    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)')
-    mediaQuery?.addEventListener?.('change', applyTheme)
-    return () => mediaQuery?.removeEventListener?.('change', applyTheme)
-  }, [settings.theme])
+    document.documentElement.dataset.theme = 'dark'
+    document.documentElement.classList.add('dark')
+  }, [])
 
   useEffect(() => {
     function handleGlobalShortcut(event: KeyboardEvent) {
@@ -382,13 +376,6 @@ function App() {
       shortcut: 'Ctrl+\\',
       onRun: () => setSidebarCollapsed((c) => !c)
     },
-    {
-      id: 'ws-theme-toggle',
-      label: settings.theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme',
-      group: 'Workspace',
-      keywords: 'appearance dark light mode',
-      onRun: () => setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))
-    },
     ...ASTRYX_PAGE_TEMPLATES.map((tpl) => ({
       id: `astryx-tpl-${tpl.id}`,
       label: `Insert Template: ${tpl.name}`,
@@ -417,7 +404,7 @@ function App() {
       keywords: `${item.type} ${item.category} component`,
       onRun: () => insertComponent(item)
     }))
-  ], [sidebarCollapsed, settings.theme, activeAstryxTheme, projects, components, tokens, spacingTokens, radiusTokens])
+  ], [sidebarCollapsed, activeAstryxTheme, projects, components, tokens, spacingTokens, radiusTokens])
 
   const [isMaximized, setIsMaximized] = useState(false)
   const isMac = window.frontwork?.platform === 'darwin'
@@ -439,10 +426,9 @@ function App() {
   }, [])
 
   const workspaceInitial = settings.workspaceName.trim().slice(0, 1).toUpperCase() || 'P'
-  const isDark = settings.theme === 'dark' || (settings.theme === 'system' && (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false))
 
   return (
-    <Theme theme={getAstryxTheme(activeAstryxTheme)} mode={settings.theme}>
+    <Theme theme={getAstryxTheme(activeAstryxTheme)} mode="dark">
       <div className="desktop-frame">
         <div
           className={`app-titlebar${isMac ? ' is-mac' : ''}`}
@@ -532,15 +518,6 @@ function App() {
 
             <div className="topbar-actions">
               <Badge label={`Astryx · ${activeAstryxMeta.name}`} variant="neutral" />
-              <button
-                type="button"
-                className="topbar-icon-btn"
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                onClick={() => setSettings((s) => ({ ...s, theme: isDark ? 'light' : 'dark' }))}
-              >
-                {isDark ? '☀' : '☾'}
-              </button>
               <button className="avatar-button" aria-label="Open settings" onClick={() => setActiveView('Settings')}>{workspaceInitial}</button>
             </div>
           </header>

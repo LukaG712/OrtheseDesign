@@ -2,6 +2,12 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
+## 2026-12-14 — Dark-Mode-Only Lock Across OrtheseDesign & Showcase Website
+- **Enforced Obsidian Dark Only**: Locked Electron `nativeTheme.themeSource = 'dark'`, HTML/CSS root defaults (`data-theme="dark"`, `.dark`, `color-scheme: dark`, `#09090b`), and renderer runtime root attributes to obsidian dark mode.
+- **Removed Light/Dark Switchers**: Removed the Command Palette theme toggle (`ws-theme-toggle`), topbar light/dark button, and `Color theme` selector in `SettingsView`, while preserving legacy saved settings compatibility by normalizing any persisted `'light'` or `'system'` theme to `'dark'` and keeping all 7 selectable Meta Astryx themes.
+- **Synced Showcase Website**: Updated `website/` submodule to `Frontwork-page` `main` (`9714fcd`) after removing the `/components` catalog theme toggle.
+- **Verification**: Verified via `npm run typecheck`, `npm test`, `npm run build`, and Playwright Electron `test:e2e` visual audit.
+
 ## 2026-12-14 — Remove tiger mascot, align Orthese orbital branding, polish dark UI, wire E2E CI & prepare v0.2.0
 
 ### Changes

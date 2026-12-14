@@ -14,14 +14,18 @@ import './styles.css'
 import './styles/studioKit.css'
 
 if (typeof document !== 'undefined') {
-  const syncDarkClass = () => {
-    const isDark = document.documentElement.getAttribute('data-theme') !== 'light'
-    document.documentElement.classList.toggle('dark', isDark)
+  const enforceDark = () => {
+    if (document.documentElement.getAttribute('data-theme') !== 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark')
+    }
+    if (!document.documentElement.classList.contains('dark')) {
+      document.documentElement.classList.add('dark')
+    }
   }
-  syncDarkClass()
-  new MutationObserver(syncDarkClass).observe(document.documentElement, {
+  enforceDark()
+  new MutationObserver(enforceDark).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-theme']
+    attributeFilter: ['data-theme', 'class']
   })
 }
 
@@ -37,10 +41,10 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
   render() {
     if (this.state.error) {
       return (
-        <div style={{ padding: 32, fontFamily: 'system-ui, sans-serif', color: '#24232b' }}>
+        <div style={{ padding: 32, minHeight: '100vh', fontFamily: 'system-ui, sans-serif', color: '#ececf0', background: '#09090b' }}>
           <h1 style={{ margin: '0 0 8px', fontSize: 20 }}>Orthese Design encountered a render error</h1>
-          <p style={{ margin: '0 0 12px', color: '#6b6a75', fontSize: 13 }}>{this.state.error.message}</p>
-          <pre style={{ padding: 12, borderRadius: 8, background: '#f2f1f6', overflow: 'auto', fontSize: 12 }}>
+          <p style={{ margin: '0 0 12px', color: '#a1a1aa', fontSize: 13 }}>{this.state.error.message}</p>
+          <pre style={{ padding: 12, borderRadius: 8, background: '#16161b', color: '#ececf0', border: '1px solid rgba(255, 255, 255, 0.1)', overflow: 'auto', fontSize: 12 }}>
             {this.state.error.stack}
           </pre>
         </div>
