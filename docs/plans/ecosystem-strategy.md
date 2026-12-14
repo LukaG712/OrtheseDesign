@@ -8,7 +8,7 @@ That product journey, not a kit catalog or list of integrations, defines the pro
 
 ## Relationship to Orthese and Workbench
 
-Orthese Design is one independently useful product in the Orthese family. The planned Orthese hub helps people discover and enter family apps but does not provide or own Design's features, data, providers, integrations, or implementation. Orthese Library is a separate exploratory app concept; its possible resource-catalog and marketplace workflows do not make the Design app's existing kit features shared infrastructure or require their removal. Workbench remains the broader project coordinator, and the Orthese Encyclopedia is unrelated to this software family.
+Orthese Design is one independently useful product in the Orthese family. [Orthese Hub](https://github.com/LukaG712/OrtheseHub) is an independent early desktop app manager for discovering and updating family apps without owning Design's features, data, providers, integrations, or implementation. [Orthese Research](https://github.com/LukaG712/OrtheseResearch) is a separate local-first web-capture sketch that can export portable `.orthese-handoff.json` files for manual import into Design. [Orthese Library](https://github.com/LukaG712/OrtheseLibrary) is a separate local-first desktop app housing external resource references and 20 bundled `SKILL.md` playbooks; its resource shelf and export workflows do not make the Design app's existing kit features shared infrastructure or require their removal. Workbench remains the broader project coordinator, and the Orthese Encyclopedia is unrelated to this software family.
 
 ## The product loop
 

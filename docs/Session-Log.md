@@ -2,6 +2,12 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
+## 2026-12-14 — Five-Repo Documentation Alignment, Windows Path Containment Fix & Library Agent Skills
+- **`OrtheseDesign` PR #37 (`36d30e1`) Verification & Merge**: Fixed Windows 8.3 short-path / symlink relative path divergence in `ChangeSetManager` (`src/main/codegen/changeSetManager.ts`) and MCP workspace containment (`src/mcp/ortheseDesignMcp.ts`), expanded unit tests (`24` files, `93` passed), and merged after Multi-OS CI run `49326080313` passed on both `ubuntu-latest` and `windows-latest`.
+- **`OrtheseLibrary` Agent Skills (`a5f44df`, PR #4)**: Reworked, expanded, and bundled all 20 curated `SKILL.md` playbooks (`src/shared/skills.ts`) with topic filtering, safe pure-React Markdown reader modal (`SkillMarkdownView.tsx`), main-process copy/export IPC handlers, and Multi-OS CI verification (`49328943836`).
+- **Documentation Sync Across All 5 Repos**: Added `Frontwork-page` [README](https://github.com/LukaG712/Frontwork-page/blob/main/README.md) (`12` kits, `199` components/fonts, dark-only, Pages deploy), updated `OrtheseHub`, `OrtheseResearch`, and `OrtheseLibrary` READMEs with dark-only UI, security boundaries, dependency status, and fixed workbench links, and updated `OrtheseDesign` `readme.md`, `skills/orthese-design/SKILL.md`, `docs/plans/design-quality-and-visual-audit.md`, and `docs/plans/ecosystem-strategy.md`.
+- **Verification**: Ran `git diff --check` across all 5 repositories and confirmed Multi-OS CI / Pages builds before merging each PR.
+
 ## 2026-12-14 — Security Hardening & Packaging Dependency Remediation Across Orthese Suite
 - **Updater & Redirect Hardening (`src/main/updater.ts`, `src/main/index.ts`)**: Enforced trusted GitHub CDN manual redirect checks (max 5 hops), 500 MB download cap, optional SHA-256 verification (including stale cache invalidation), PE/ELF/non-empty binary checks, platform extension verification, and storage under `userData/updates`.
 - **Command & Shell Safety (`src/main/security.ts`, `src/shared/ecosystemLibraries.ts`, `src/main/index.ts`)**: Blocked Windows/shell metacharacters (`%^&!()'`), tokenized and spawned dev and install commands with `shell: false` on POSIX, and restricted library/skill installs strictly to curated commands, `transitions-dev` slugs, or plain npm package names.
