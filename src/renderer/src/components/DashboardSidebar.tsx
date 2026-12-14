@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import mascotFace from '../assets/mascot-face.png'
+import { OrtheseBrandMark } from './OrtheseBrandMark'
 import type { Project } from '../workspace'
 
 export type SidebarView = 'Home' | 'Canvas' | 'Projects' | 'Libraries' | 'Settings'
@@ -203,7 +203,7 @@ export function DashboardSidebar({
             aria-label="Orthese Design home"
             title="Orthese Design"
           >
-            <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+            <OrtheseBrandMark size={20} />
           </button>
           <button
             type="button"
@@ -299,7 +299,7 @@ export function DashboardSidebar({
             aria-label="Orthese Design home"
           >
             <span className="bui-avatar-ring">
-              <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+              <OrtheseBrandMark size={20} />
             </span>
             <span className="bui-profile-meta">
               <span className="bui-profile-name">Orthese Design</span>
@@ -326,7 +326,7 @@ export function DashboardSidebar({
         <div className="bui-header-block">
           <div className="bui-team-header-card">
             <span className="bui-avatar-ring">
-              <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+              <OrtheseBrandMark size={20} />
             </span>
             <span className="bui-profile-meta">
               <span className="bui-profile-name">{displayWorkspace}</span>
@@ -517,7 +517,7 @@ export function DashboardSidebar({
       {activeTab !== 'workspace' && (
         <div className="bui-bottom-card">
           <span className="bui-avatar-ring is-sm">
-            <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+            <OrtheseBrandMark size={18} />
           </span>
           <div className="bui-bottom-card-meta">
             <span className="bui-bottom-card-title">{displayWorkspace}</span>
