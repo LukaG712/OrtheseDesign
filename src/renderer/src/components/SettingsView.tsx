@@ -446,21 +446,9 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Appearance</h2>
-                  <p>Choose light/dark mode, UI density, and any of Meta&apos;s 7 official Astryx design system themes.</p>
+                  <p>Obsidian dark studio appearance, UI density, and Meta&apos;s 7 official Astryx design system themes.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 10 }}>
-                  <label className="settings-field">
-                    <span>Color theme</span>
-                    <select
-                      aria-label="Color theme"
-                      value={settings.theme}
-                      onChange={(event) => onChange({ ...settings, theme: event.target.value as WorkspaceSettings['theme'] })}
-                    >
-                      <option value="system">System</option>
-                      <option value="light">Light</option>
-                      <option value="dark">Dark</option>
-                    </select>
-                  </label>
                   <label className="settings-field">
                     <span>Astryx design system theme</span>
                     <select

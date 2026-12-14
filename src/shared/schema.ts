@@ -104,7 +104,7 @@ export type ExportPreferences = {
 
 export type WorkspaceSettings = {
   workspaceName: string
-  theme: 'system' | 'light' | 'dark'
+  theme: 'dark'
   astryxTheme?: AstryxThemeId
   uiDensity?: 'comfortable' | 'compact'
   defaultSidebarCollapsed?: boolean
@@ -480,7 +480,7 @@ export function normalizeSettings(saved: unknown): WorkspaceSettings {
     : 'neutral'
   return {
     workspaceName: typeof saved.workspaceName === 'string' && saved.workspaceName.trim() ? saved.workspaceName : defaultSettings.workspaceName,
-    theme: saved.theme === 'light' || saved.theme === 'dark' || saved.theme === 'system' ? saved.theme : 'dark',
+    theme: 'dark',
     astryxTheme,
     uiDensity: saved.uiDensity === 'compact' ? 'compact' : 'comfortable',
     defaultSidebarCollapsed: typeof saved.defaultSidebarCollapsed === 'boolean' ? saved.defaultSidebarCollapsed : false,

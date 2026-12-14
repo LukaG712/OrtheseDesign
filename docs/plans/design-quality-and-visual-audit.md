@@ -5,7 +5,7 @@ This guide supports the Orthese Design product-quality priority. The audit makes
 ## Guardrails
 
 - Keep manual canvas work first-class; AI assistance stays optional and must not obscure the canvas or take visual decisions away from the user.
-- Preserve the distinction between the workspace light/dark theme and the selectable Meta Astryx themes. When working on reusable kit components, prefer the existing token and kit workflows instead of adding one-off styling that bypasses them.
+- Preserve the distinction between the dark-only workspace shell and the selectable Meta Astryx themes. When working on reusable kit components, prefer the existing token and kit workflows instead of adding one-off styling that bypasses them.
 - Keep floating canvas controls inside the canvas stage, not over the Layers or Inspector panels. The compact audit viewport is `800 × 700`; the wide viewport is `1440 × 960`.
 - Prevent horizontal overflow at both audited sizes. Keep controls semantically labelled and keyboard focus visible, and follow the neighboring components' interaction patterns.
 - Integrate third-party UI only to solve a clear workflow need. Preserve provenance, licensing, compatibility, and the user's ability to inspect and edit generated code.
