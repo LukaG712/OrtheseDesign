@@ -112,4 +112,49 @@ describe('ChangeSetManager', () => {
     const snippet = await manager.readSourceSnippet('src/Linked.tsx', 3)
     expect(snippet.ok).toBe(false)
   })
+
+  it('preserves clean relative paths when projectRoot is an alias or symlinked path', async () => {
+    const rootAlias = join(outsideDir, 'repo-alias')
+    await symlink(tempRepo, rootAlias, 'junction')
+    manager.setProjectRoot(rootAlias)
+
+    const staged = await manager.stagePatch({
+      filePath: 'src/App.tsx',
+      line: 3,
+      column: 4,
+      classChanges: ['p-8']
+    })
+    expect(staged.ok).toBe(true)
+    if (!staged.ok) return
+    expect(staged.summary.diffs[0].relativePath).toBe('src/App.tsx')
+
+    const snippet = await manager.readSourceSnippet('src/App.tsx', 3)
+    expect(snippet.ok).toBe(true)
+    if (snippet.ok) {
+      expect(snippet.relativePath).toBe('src/App.tsx')
+    }
+
+    const applied = await manager.applyAll()
+    expect(applied.ok).toBe(true)
+    expect(applied.appliedFiles).toEqual(['src/App.tsx'])
+
+    const reverted = await manager.revertLastApply()
+    expect(reverted.ok).toBe(true)
+    expect(reverted.appliedFiles).toEqual(['src/App.tsx'])
+
+    const restaged = await manager.stagePatch({
+      filePath: 'src/App.tsx',
+      line: 3,
+      column: 4,
+      classChanges: ['p-8']
+    })
+    expect(restaged.ok).toBe(true)
+
+    const externalContent = INITIAL_APP.replace('Original Title', 'Externally Edited')
+    await writeFile(join(tempRepo, 'src', 'App.tsx'), externalContent, 'utf8')
+
+    const conflict = await manager.applyAll()
+    expect(conflict.ok).toBe(false)
+    expect(conflict.conflictFiles).toEqual(['src/App.tsx'])
+  })
 })

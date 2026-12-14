@@ -1,5 +1,5 @@
 import { readFile, realpath, rename, writeFile } from 'node:fs/promises'
-import { extname, resolve, sep } from 'node:path'
+import { extname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import { patchJsxElement } from '../main/codegen/tailwindPatcher'
 import { FileStorageService } from '../main/storage'
@@ -366,8 +366,8 @@ export class OrtheseDesignMcpServer {
         }
         if (this.allowedWorkspaceRoot) {
           const realRoot = await realpath(this.allowedWorkspaceRoot)
-          const realRootWithSep = realRoot.endsWith(sep) ? realRoot : `${realRoot}${sep}`
-          if (realTarget !== realRoot && !realTarget.startsWith(realRootWithSep)) {
+          const rel = relative(realRoot, realTarget)
+          if (rel !== '' && (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel))) {
             return textResult('Refused to access a file outside the configured workspace root.', true)
           }
         }
