@@ -145,14 +145,19 @@ Every kit below (`12` kits, `199` components and fonts) can be previewed on **[f
 
 ## Repository Layout
 
-- `src/main/` — Electron main process, security guards (`security.ts`), storage, AI client, Babel/Tailwind codegen
-- `src/preload/` — Sandboxed CommonJS preload bridges (`index.cjs`, `previewPreload.cjs`)
-- `src/renderer/` — Obsidian Studio UI, Canvas Editor, Libraries & Kit Registry, Settings, Live Inspector
-- `src/mcp/` — Stdio Model Context Protocol server (`out/main/mcp.js`)
-- `kits/` — Live GitHub UI Kit Registry (`registry.json`) and `.frontwork-kit.json` packs
-- `skills/orthese-design/` — Official `SKILL.md` for coding agents
-- `website/` — Git submodule pointing to [`LukaG712/Frontwork-page`](https://github.com/LukaG712/Frontwork-page)
+| Path | Purpose |
+|---|---|
+| `src/main/` | Electron main process, security guards, storage, AI client, and code generation. |
+| `src/preload/` | Sandboxed CommonJS preload bridges. |
+| `src/renderer/` | Studio UI, canvas editor, libraries, settings, and live inspector. |
+| `src/mcp/` | Stdio Model Context Protocol server. |
+| `kits/` | UI kit registry and `.frontwork-kit.json` packs. |
+| `skills/orthese-design/` | Official agent skill. |
+| `docs/plans/` | Product and technical plans; start with the [plans index](docs/plans/README.md). |
+| `website/` | Showcase website submodule ([`LukaG712/Frontwork-page`](https://github.com/LukaG712/Frontwork-page)). |
+| `vendor/boardui/`, `vendor/beautiful-ui/` | Vendored UI-source submodules with separate upstream ownership. |
+| `.github/workflows/` | Continuous integration and release workflows. |
 
 ## Project terms and family context
 
-This repository has no project-level `LICENSE` file, so confirm permission with the project owner before reusing or redistributing its code or content; third-party dependencies and assets retain their own terms. The [Orthese family index](https://github.com/LukaG712/workbench/blob/master/software/orthese/README.md) describes the independent apps and their boundaries, while the [Workbench software backlog](https://github.com/LukaG712/workbench/blob/master/docs/plans/todo/software/README.md) tracks cross-project work.
+This repository has no project-level `LICENSE` file, so confirm permission with the project owner before reusing or redistributing its code or content; third-party dependencies and assets retain their own terms. The [Orthese family index](https://github.com/LukaG712/workbench/blob/master/software/orthese/README.md) describes the independent apps and their boundaries, while the [Workbench software backlog](https://github.com/LukaG712/workbench/blob/master/docs/software-backlog.md) tracks cross-project work.
