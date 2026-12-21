@@ -99,8 +99,9 @@ npx skills add LukaG712/OrtheseDesign
 Install the project's dependencies with `npm ci`; no external icon-package license key is required. Production dependencies and high-severity dev advisories are clean (`tar@^8.1.8` and scoped `minimatch@^11.0.13` overrides applied; `0 high`/`0 critical`), with `11` moderate advisories remaining in transitive `glob@7` dev packaging chains inside `electron-builder`.
 
 ```bash
-git clone --recurse-submodules https://github.com/LukaG712/OrtheseDesign.git
+git clone https://github.com/LukaG712/OrtheseDesign.git
 cd OrtheseDesign
+git submodule update --init vendor/boardui vendor/beautiful-ui
 npm ci
 npm run dev
 ```
@@ -139,7 +140,7 @@ Every kit below (`12` kits, `199` components and fonts) can be previewed on **[f
 |---|---|
 | **Desktop Shell** | [Electron](https://www.electronjs.org/) · `electron-vite` · `electron-builder` · OS `safeStorage` |
 | **Renderer & UI** | [React 19](https://react.dev/) · [TypeScript](https://www.typescriptlang.org/) · [Meta Astryx (`@astryxdesign/core`)](https://astryx.atmeta.com/) |
-| **Showcase Website** | [`@ui-sdk/react`](https://ui-sdk.dev/) · React 19 · Vite ([`LukaG712/Frontwork-page`](https://github.com/LukaG712/Frontwork-page) submodule at `website/`) |
+| **Showcase Website** | [`@ui-sdk/react`](https://ui-sdk.dev/) · React 19 · Vite ([`LukaG712/OrthesePage`](https://github.com/LukaG712/OrthesePage) private submodule at `website/`) |
 | **Live Code & AI** | `@babel/parser` · `magic-string` · `tailwind-merge` · `diff` · OpenRouter / OpenAI / Anthropic · stdio MCP |
 | **Testing & CI** | [Vitest](https://vitest.dev/) · Testing Library · [Playwright](https://playwright.dev/) Electron audit · GitHub Actions (Windows, Linux & macOS) |
 
@@ -154,7 +155,7 @@ Every kit below (`12` kits, `199` components and fonts) can be previewed on **[f
 | `kits/` | UI kit registry and `.frontwork-kit.json` packs. |
 | `skills/orthese-design/` | Official agent skill. |
 | `docs/plans/` | Product and technical plans; start with the [plans index](docs/plans/README.md). |
-| `website/` | Showcase website submodule ([`LukaG712/Frontwork-page`](https://github.com/LukaG712/Frontwork-page)). |
+| `website/` | Showcase website private submodule ([`LukaG712/OrthesePage`](https://github.com/LukaG712/OrthesePage)). |
 | `vendor/boardui/`, `vendor/beautiful-ui/` | Vendored UI-source submodules with separate upstream ownership. |
 | `.github/workflows/` | Continuous integration and release workflows. |
 

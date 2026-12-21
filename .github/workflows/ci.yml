@@ -16,8 +16,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          submodules: true
+
+      - name: Initialize public vendor submodules
+        run: git submodule update --init vendor/boardui vendor/beautiful-ui
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
