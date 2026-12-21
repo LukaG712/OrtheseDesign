@@ -1,3 +1,5 @@
+import { CURATED_UPSTREAM_SKILLS } from './skillsCatalog'
+
 export type EcosystemReuseMode =
   | 'npm-direct'
   | 'git-submodule'
@@ -375,11 +377,24 @@ const ALLOWED_SHADCN_REGISTRY_HOSTS = new Set([
   'ui.shadcn.com'
 ])
 
+const CURATED_SKILL_REPOS = new Set<string>(
+  [
+    ...ECOSYSTEM_LIBRARIES.flatMap((entry) => [
+      entry.installCommand,
+      ...(entry.sampleInstallCommands?.map((sample) => sample.command) ?? [])
+    ]),
+    ...CURATED_UPSTREAM_SKILLS.map((skill) => skill.installCommand)
+  ]
+    .map((cmd) => cmd.trim())
+    .map((cmd) => /^npx (?:-y )?skills add ([a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+)$/.exec(cmd)?.[1] ?? null)
+    .filter((repo): repo is string => Boolean(repo))
+)
+
 const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/
 const SAFE_NPM_PKG_RE =
   /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(?:@(?:latest|next|[a-z0-9][a-z0-9._-]*))?$/
 const SAFE_GITHUB_REPO_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,38}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/
-const SHELL_METACHAR_RE = /[;&|`$<>\\'\r\n\t\0(){}[\]!*?~]/
+const SHELL_METACHAR_RE = /[;&|`$<>\\^%!'\r\n\t\0(){}[\]*?~]/
 
 function tokenizeSafeCommand(command: string): string[] | null {
   const trimmed = command.trim()
@@ -548,7 +563,13 @@ export function parseAllowedLibraryInstallCommand(command: unknown): ParsedLibra
   }
 
   if (tool === 'skills') {
-    if (rest.length === 3 && rest[1] === 'add' && !rest[2].includes('..') && SAFE_GITHUB_REPO_RE.test(rest[2])) {
+    if (
+      rest.length === 3 &&
+      rest[1] === 'add' &&
+      !rest[2].includes('..') &&
+      SAFE_GITHUB_REPO_RE.test(rest[2]) &&
+      (CURATED_SKILL_REPOS.has(rest[2]) || rest[2].startsWith('LukaG712/'))
+    ) {
       return { bin: 'npx', args: ['-y', 'skills', 'add', rest[2]] }
     }
     return null

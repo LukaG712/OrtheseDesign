@@ -1,6 +1,59 @@
+# Local IDE and AI tooling
+.idea/
+.fleet/
+.vs/
+*.iml
+.vscode/
+.claude/
+.cursor/
+.windsurf/
+.junie/
+
+# Operating system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100/
+.Trashes/
+.directory
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Editor, cache, and temporary files
+.cache/
+*~
+*.swp
+*.swo
+*.swn
+*.tmp
+*.tmp.*
+*.tmp-*
+.tmp-*
+*.temp
+*.bak
+*.orig
+*.rej
+*.log
+*.stackdump
+
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Build artifacts
 node_modules/
+build/
 out/
 dist/
 release/
-*.log
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
 e2e/artifacts/

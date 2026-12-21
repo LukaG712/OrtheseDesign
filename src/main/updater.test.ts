@@ -3,7 +3,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { downloadInstallerFast, formatSpeed } from './updater'
+import { downloadInstallerFast, formatSpeed, MAX_INSTALLER_BYTES } from './updater'
 
 const tempDirs: string[] = []
 
@@ -22,6 +22,21 @@ function makeStream(data: Uint8Array): ReadableStream<Uint8Array> {
 
 function sha256(data: Uint8Array | Buffer): string {
   return createHash('sha256').update(data).digest('hex')
+}
+
+function makeValidPePayload(size = 1024): Uint8Array {
+  const bytes = new Uint8Array(size)
+  bytes[0] = 0x4d
+  bytes[1] = 0x5a
+  new DataView(bytes.buffer).setUint32(0x3c, 64, true)
+  bytes.set([0x50, 0x45, 0x00, 0x00], 64)
+  return bytes
+}
+
+function makeValidElfPayload(size = 256): Uint8Array {
+  const bytes = new Uint8Array(size)
+  bytes.set([0x7f, 0x45, 0x4c, 0x46], 0)
+  return bytes
 }
 
 describe('downloadInstallerFast', () => {
@@ -203,6 +218,114 @@ describe('downloadInstallerFast', () => {
     ).rejects.toThrow(/incomplete/i)
 
     expect(await readdir(dir)).toEqual([])
+  })
+
+  it('validates redirect hops, SHA-256 checksums, cache digest mismatches, 500 MB limits, and binary signatures', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'fw-updater-sec-'))
+    tempDirs.push(dir)
+    const pePayload = makeValidPePayload()
+    const peSha256 = createHash('sha256').update(pePayload).digest('hex')
+    const exeTarget = join(dir, 'Orthese.Design-0.2.0-x64-setup.exe')
+
+    // Trusted CDN redirect + valid SHA-256 + PE signature succeeds
+    const trustedFetch: typeof fetch = async (input, init) => {
+      if (String(input).startsWith('https://github.com/')) {
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'https://objects.githubusercontent.com/asset/setup.exe' }
+        })
+      }
+      if (init?.method === 'HEAD') {
+        return new Response(null, { status: 405 })
+      }
+      return new Response(makeStream(pePayload), {
+        status: 200,
+        headers: { 'content-length': String(pePayload.byteLength) }
+      })
+    }
+    const okRes = await downloadInstallerFast(
+      'https://github.com/LukaG712/OrtheseDesign/releases/download/v0.2.0/setup.exe',
+      exeTarget,
+      undefined,
+      { fetchImpl: trustedFetch, expectedSha256: peSha256, verifyBinaryKind: 'exe' }
+    )
+    expect(okRes.cached).toBe(false)
+    expect(okRes.bytes).toBe(pePayload.byteLength)
+
+    // Untrusted redirect hop rejected immediately
+    const evilRedirectFetch: typeof fetch = async () => new Response(null, {
+      status: 302,
+      headers: { location: 'https://evil.example/setup.exe' }
+    })
+    await expect(downloadInstallerFast(
+      'https://github.com/LukaG712/OrtheseDesign/releases/download/v0.2.0/setup.exe',
+      join(dir, 'evil.exe'),
+      undefined,
+      { fetchImpl: evilRedirectFetch }
+    )).rejects.toThrow(/outside the trusted GitHub release hosts/)
+
+    // Stale/tampered cache with mismatched SHA-256 triggers re-download
+    await writeFile(exeTarget, new Uint8Array(pePayload.byteLength))
+    const redownloadFetch: typeof fetch = async (_input, init) => {
+      if (init?.method === 'HEAD') {
+        return new Response(null, { status: 200, headers: { 'content-length': String(pePayload.byteLength) } })
+      }
+      return new Response(makeStream(pePayload), { status: 200, headers: { 'content-length': String(pePayload.byteLength) } })
+    }
+    const refreshed = await downloadInstallerFast(
+      'https://github.com/LukaG712/OrtheseDesign/releases/download/v0.2.0/setup.exe',
+      exeTarget,
+      undefined,
+      { fetchImpl: redownloadFetch, expectedSha256: peSha256, verifyBinaryKind: 'exe' }
+    )
+    expect(refreshed.cached).toBe(false)
+
+    // Mismatched SHA-256 fails and removes .part file
+    const badHashTarget = join(dir, 'bad-hash.exe')
+    await expect(downloadInstallerFast(
+      'https://github.com/LukaG712/OrtheseDesign/releases/download/v0.2.0/setup.exe',
+      badHashTarget,
+      undefined,
+      { fetchImpl: redownloadFetch, expectedSha256: '0'.repeat(64) }
+    )).rejects.toThrow(/SHA-256/)
+
+    // Over-500 MB content-length rejected
+    const oversizedFetch: typeof fetch = async () => new Response(null, {
+      status: 200,
+      headers: { 'content-length': String(MAX_INSTALLER_BYTES + 1) }
+    })
+    await expect(downloadInstallerFast(
+      'https://github.com/LukaG712/OrtheseDesign/releases/download/v0.2.0/setup.exe',
+      join(dir, 'huge.exe'),
+      undefined,
+      { fetchImpl: oversizedFetch }
+    )).rejects.toThrow(/500 MB safety limit/)
+
+    // Invalid AppImage ELF magic rejected; valid ELF accepted
+    const badElfFetch: typeof fetch = async (_input, init) => {
+      if (init?.method === 'HEAD') return new Response(null, { status: 405 })
+      const fake = Buffer.from('not-an-elf')
+      return new Response(makeStream(fake), { status: 200, headers: { 'content-length': String(fake.byteLength) } })
+    }
+    await expect(downloadInstallerFast(
+      'https://github.com/LukaG712/OrtheseDesign/releases/download/v0.2.0/app.AppImage',
+      join(dir, 'bad.AppImage'),
+      undefined,
+      { fetchImpl: badElfFetch, verifyBinaryKind: 'appimage' }
+    )).rejects.toThrow(/ELF AppImage/)
+
+    const elfPayload = makeValidElfPayload()
+    const goodElfFetch: typeof fetch = async (_input, init) => {
+      if (init?.method === 'HEAD') return new Response(null, { status: 405 })
+      return new Response(makeStream(elfPayload), { status: 200, headers: { 'content-length': String(elfPayload.byteLength) } })
+    }
+    const elfRes = await downloadInstallerFast(
+      'https://github.com/LukaG712/OrtheseDesign/releases/download/v0.2.0/app.AppImage',
+      join(dir, 'good.AppImage'),
+      undefined,
+      { fetchImpl: goodElfFetch, verifyBinaryKind: 'appimage' }
+    )
+    expect(elfRes.bytes).toBe(elfPayload.byteLength)
   })
 
   it('formats download speeds cleanly', () => {

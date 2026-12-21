@@ -7,8 +7,7 @@ import type { OrtheseDesignKitPack } from '../../shared/kitPack'
 import type { AstryxThemeId, CanvasDocument } from '../../shared/schema'
 import { BUILTIN_UI_LIBRARY } from '../../shared/uiLibraryCatalog'
 import { getAstryxTheme } from './astryxThemes'
-import mascotLeap from './assets/mascot-leap.png'
-import mascotSleep from './assets/mascot-sleep.png'
+import { OrtheseEmptyEmblem, OrtheseHeroEmblem } from './components/OrtheseBrandMark'
 import CanvasEditor from './CanvasEditor'
 import { CommandPalette, type CommandItem } from './components/CommandPalette'
 import { DashboardSidebar, type SidebarView } from './components/DashboardSidebar'
@@ -51,9 +50,6 @@ function App() {
   const [pendingComponent, setPendingComponent] = useState<LibraryComponent | null>(null)
   const [pendingTemplate, setPendingTemplate] = useState<AstryxPageTemplate | null>(null)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => Boolean(settings.defaultSidebarCollapsed))
-  const [systemPrefersDark, setSystemPrefersDark] = useState(
-    () => window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false
-  )
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [openAiPromptSignal, setOpenAiPromptSignal] = useState(0)
   const [initialAiPrompt, setInitialAiPrompt] = useState('')
@@ -121,17 +117,9 @@ function App() {
   }, [settings.uiDensity])
 
   useEffect(() => {
-    const applyTheme = (prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? false) => {
-      setSystemPrefersDark(prefersDark)
-      document.documentElement.dataset.theme =
-        settings.theme === 'system' ? (prefersDark ? 'dark' : 'light') : settings.theme
-    }
-    applyTheme()
-    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)')
-    const onChange = (event: MediaQueryListEvent) => applyTheme(event.matches)
-    mediaQuery?.addEventListener?.('change', onChange)
-    return () => mediaQuery?.removeEventListener?.('change', onChange)
-  }, [settings.theme])
+    document.documentElement.dataset.theme = 'dark'
+    document.documentElement.classList.add('dark')
+  }, [])
 
   useEffect(() => {
     function handleGlobalShortcut(event: KeyboardEvent) {
@@ -447,13 +435,6 @@ function App() {
       shortcut: 'Ctrl+\\',
       onRun: () => setSidebarCollapsed((c) => !c)
     },
-    {
-      id: 'ws-theme-toggle',
-      label: settings.theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme',
-      group: 'Workspace',
-      keywords: 'appearance dark light mode',
-      onRun: () => setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))
-    },
     ...ASTRYX_PAGE_TEMPLATES.map((tpl) => ({
       id: `astryx-tpl-${tpl.id}`,
       label: `Insert Template: ${tpl.name}`,
@@ -482,7 +463,7 @@ function App() {
       keywords: `${item.type} ${item.category} component`,
       onRun: () => insertComponent(item)
     }))
-  ], [sidebarCollapsed, settings.theme, activeAstryxTheme, projects, components, tokens, spacingTokens, radiusTokens])
+  ], [sidebarCollapsed, activeAstryxTheme, projects, components, tokens, spacingTokens, radiusTokens])
 
   const [isMaximized, setIsMaximized] = useState(false)
   const isMac = window.frontwork?.platform === 'darwin'
@@ -504,10 +485,9 @@ function App() {
   }, [])
 
   const workspaceInitial = settings.workspaceName.trim().slice(0, 1).toUpperCase() || 'P'
-  const isDark = settings.theme === 'dark' || (settings.theme === 'system' && systemPrefersDark)
 
   return (
-    <Theme theme={getAstryxTheme(activeAstryxTheme)} mode={settings.theme}>
+    <Theme theme={getAstryxTheme(activeAstryxTheme)} mode="dark">
       <div className="desktop-frame">
         <div
           className={`app-titlebar${isMac ? ' is-mac' : ''}`}
@@ -597,15 +577,6 @@ function App() {
 
             <div className="topbar-actions">
               <Badge label={`Astryx · ${activeAstryxMeta.name}`} variant="neutral" />
-              <button
-                type="button"
-                className="topbar-icon-btn"
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                onClick={() => setSettings((s) => ({ ...s, theme: isDark ? 'light' : 'dark' }))}
-              >
-                {isDark ? '☀' : '☾'}
-              </button>
               <button className="avatar-button" aria-label="Open settings" onClick={() => setActiveView('Settings')}>{workspaceInitial}</button>
             </div>
           </header>
@@ -749,7 +720,7 @@ function HomeView({
               <h1>Make interfaces<br />your way.</h1>
               <p>Start by hand, bring a real project into your workspace, and use AI only when it helps. Your design decisions stay yours.</p>
             </div>
-            <img src={mascotLeap} alt="Orthese Design tiger mascot" className="launchpad-mascot-img" />
+            <OrtheseHeroEmblem />
           </div>
         </div>
       </section>
@@ -816,7 +787,7 @@ function HomeView({
           </div>
         ) : (
           <div className="empty-recent">
-            <img src={mascotSleep} alt="Sleeping Orthese Design tiger mascot" className="empty-mascot-img" />
+            <OrtheseEmptyEmblem />
             <div><strong>Your next project starts here</strong><p>Create a project or canvas to wake up your workspace.</p></div>
             <button className="text-button" onClick={() => onNavigate('Projects')}>Create a project <span aria-hidden="true">→</span></button>
           </div>

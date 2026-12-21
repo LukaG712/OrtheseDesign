@@ -20,6 +20,7 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const listRef = useRef<HTMLDivElement | null>(null)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -94,10 +95,11 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
               }
             }}
           />
+          <span className="command-palette-count" aria-hidden="true">{filtered.length}</span>
           <kbd className="command-kbd">Esc</kbd>
         </div>
 
-        <div className="command-palette-list" role="listbox" aria-label="Command results">
+        <div ref={listRef} className="command-palette-list" role="listbox" aria-label="Command results">
           {filtered.length === 0 ? (
             <div className="command-palette-empty">No matching commands for “{query}”.</div>
           ) : (
@@ -120,6 +122,12 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
               </button>
             ))
           )}
+        </div>
+
+        <div className="command-palette-footer" aria-hidden="true">
+          <span>↑↓ Navigate</span>
+          <span>↵ Run</span>
+          <span>Esc Close</span>
         </div>
       </div>
     </div>

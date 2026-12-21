@@ -20,7 +20,10 @@ function resolveDefaultStorageDir(): string {
   return join(xdgConfig, 'frontwork', 'storage')
 }
 
-const server = new OrtheseDesignMcpServer(resolveDefaultStorageDir())
+const server = new OrtheseDesignMcpServer(
+  resolveDefaultStorageDir(),
+  process.env.ORTHESE_DESIGN_WORKSPACE_DIR
+)
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
 let requestQueue = Promise.resolve()
 

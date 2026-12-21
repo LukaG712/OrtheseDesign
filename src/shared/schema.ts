@@ -104,7 +104,7 @@ export type ExportPreferences = {
 
 export type WorkspaceSettings = {
   workspaceName: string
-  theme: 'system' | 'light' | 'dark'
+  theme: 'dark'
   astryxTheme?: AstryxThemeId
   uiDensity?: 'comfortable' | 'compact'
   defaultSidebarCollapsed?: boolean
@@ -365,7 +365,7 @@ function isSafeEndpointSetting(provider: AssistantSettings['provider'], endpoint
   const trimmed = endpointUrl.trim()
   if (!trimmed) return true
   if (provider === 'junie') {
-    if (trimmed.length > 260 || /[;&|`$<>\r\n\0]/.test(trimmed)) return false
+    if (trimmed.length > 260 || /[;&|`$<>^%!()\r\n\0]/.test(trimmed)) return false
     const lower = trimmed.toLowerCase()
     if (lower === 'junie' || lower === 'junie.exe' || lower === 'junie.cmd') return true
     if (trimmed.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(trimmed)) {
@@ -508,7 +508,7 @@ export function normalizeSettings(saved: unknown): WorkspaceSettings {
     : 'neutral'
   return {
     workspaceName: typeof saved.workspaceName === 'string' && saved.workspaceName.trim() ? saved.workspaceName : defaultSettings.workspaceName,
-    theme: saved.theme === 'light' || saved.theme === 'dark' || saved.theme === 'system' ? saved.theme : 'dark',
+    theme: 'dark',
     astryxTheme,
     uiDensity: saved.uiDensity === 'compact' ? 'compact' : 'comfortable',
     defaultSidebarCollapsed: typeof saved.defaultSidebarCollapsed === 'boolean' ? saved.defaultSidebarCollapsed : false,

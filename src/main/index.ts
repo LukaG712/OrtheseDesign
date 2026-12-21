@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import { chmod, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -31,7 +31,8 @@ import {
   isTrustedLoopbackUrl,
   PRODUCTION_CSP,
   readJsonWithSizeLimit,
-  REMOTE_FETCH_TIMEOUT_MS
+  REMOTE_FETCH_TIMEOUT_MS,
+  tokenizeCommand
 } from './security'
 import { FileStorageService } from './storage'
 import { downloadInstallerFast, formatSpeed } from './updater'
@@ -288,13 +289,28 @@ handleTrustedIpc('development-server:start', (_event, value: unknown) => {
 
   let child: ChildProcess
   try {
-    child = spawn(command, {
-      cwd: projectDirectory,
-      detached: process.platform !== 'win32',
-      shell: true,
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
+    if (process.platform !== 'win32') {
+      const parsed = tokenizeCommand(command)
+      if (!parsed) {
+        developmentServerStarting = false
+        return { ok: false, message: 'Invalid development command syntax.' }
+      }
+      child = spawn(parsed.executable, parsed.args, {
+        cwd: projectDirectory,
+        detached: true,
+        shell: false,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    } else {
+      child = spawn(command, {
+        cwd: projectDirectory,
+        detached: false,
+        shell: true,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    }
   } catch (error) {
     developmentServerStarting = false
     const message = error instanceof Error ? error.message : 'Unknown process launch error.'
@@ -595,6 +611,12 @@ function compareSemver(a: string, b: string): number {
 
 type GitHubReleaseAsset = { name?: string; browser_download_url?: string; digest?: string }
 
+function parseAssetSha256(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const match = value.match(/^sha256:([a-f\d]{64})$/i)
+  return match?.[1].toLowerCase()
+}
+
 function pickPlatformReleaseAsset(assets: GitHubReleaseAsset[]): { downloadUrl: string; assetName: string; sha256?: string } | null {
   const valid = assets.filter((a) => typeof a.name === 'string' && isAllowedGitHubReleaseDownloadUrl(a.browser_download_url))
   let match: GitHubReleaseAsset | undefined
@@ -608,11 +630,10 @@ function pickPlatformReleaseAsset(assets: GitHubReleaseAsset[]): { downloadUrl: 
     match = valid.find((a) => a.name!.toLowerCase().endsWith('.appimage'))
   }
   if (!match?.name || !match.browser_download_url) return null
-  const shaMatch = typeof match.digest === 'string' ? /^sha256:([a-f0-9]{64})$/i.exec(match.digest.trim()) : null
   return {
     downloadUrl: match.browser_download_url,
     assetName: match.name,
-    sha256: shaMatch?.[1]?.toLowerCase()
+    sha256: parseAssetSha256(match.digest)
   }
 }
 
@@ -701,7 +722,14 @@ handleTrustedIpc('updates:download-and-restart', async (_event, downloadUrl: str
     return { ok: false, error: 'Blocked untrusted update download URL.' }
   }
   const safeName = basename(assetName).replace(/[^a-zA-Z0-9._-]/g, '_')
-  if (!safeName) return { ok: false, error: 'Invalid update filename.' }
+  const expectedExt = process.platform === 'win32'
+    ? '.exe'
+    : process.platform === 'linux'
+      ? '.appimage'
+      : '.dmg'
+  if (!safeName || !safeName.toLowerCase().endsWith(expectedExt)) {
+    return { ok: false, error: 'Invalid or unsupported installer filename for this platform.' }
+  }
 
   updateDownloadInProgress = true
   try {
@@ -710,6 +738,7 @@ handleTrustedIpc('updates:download-and-restart', async (_event, downloadUrl: str
     const targetPath = join(updateDir, safeName)
     const expectedSha256 =
       cachedReleasePayload?.downloadUrl === downloadUrl ? cachedReleasePayload.sha256 : undefined
+    const verifyBinaryKind = process.platform === 'win32' ? 'exe' : process.platform === 'linux' ? 'appimage' : 'dmg'
 
     const result = await downloadInstallerFast(
       downloadUrl,
@@ -723,7 +752,8 @@ handleTrustedIpc('updates:download-and-restart', async (_event, downloadUrl: str
       },
       {
         expectedSha256,
-        validateUrl: isAllowedGitHubReleaseDownloadUrl
+        validateUrl: isAllowedGitHubReleaseDownloadUrl,
+        verifyBinaryKind
       }
     )
 
@@ -904,14 +934,25 @@ handleTrustedIpc('kits:install-in-project', async (event, command: unknown) => {
     delete cleanEnv.NODE_OPTIONS
     delete cleanEnv.ELECTRON_RUN_AS_NODE
 
-    const child = spawn(parsedCommand.bin, parsedCommand.args, {
-      cwd: targetDir,
-      env: cleanEnv,
-      detached: process.platform !== 'win32',
-      shell: process.platform === 'win32',
-      windowsHide: true,
-      stdio: ['ignore', 'pipe', 'pipe']
-    })
+    let child: ChildProcess
+    let timeoutId: ReturnType<typeof setTimeout>
+    try {
+      child = spawn(parsedCommand.bin, parsedCommand.args, {
+        cwd: targetDir,
+        env: cleanEnv,
+        detached: process.platform !== 'win32',
+        shell: process.platform === 'win32',
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
+      })
+    } catch (error) {
+      resolvePromise({
+        ok: false,
+        projectName: targetName,
+        error: error instanceof Error ? error.message : 'Could not start install command.'
+      })
+      return
+    }
     activeKitInstallProcesses.add(child)
 
     let combined = ''
@@ -921,7 +962,7 @@ handleTrustedIpc('kits:install-in-project', async (event, command: unknown) => {
     child.stdout?.on('data', collect)
     child.stderr?.on('data', collect)
 
-    const timeoutId = setTimeout(() => {
+    timeoutId = setTimeout(() => {
       activeKitInstallProcesses.delete(child)
       terminateChildProcess(child, true)
       finish({ ok: false, projectName: targetName, error: 'Install command timed out after 3 minutes.' })
@@ -1026,6 +1067,7 @@ function createWindow() {
 
 if (gotSingleInstanceLock) {
   app.whenReady().then(() => {
+    nativeTheme.themeSource = 'dark'
     if (process.env.ORTHESE_DESIGN_VISUAL_AUDIT === '1') {
       session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
         const allowed = isAllowedVisualAuditUrl(details.url)
@@ -1056,6 +1098,8 @@ if (gotSingleInstanceLock) {
         contents.session.setPermissionRequestHandler((_wc, _permission, callback) => {
           callback(false)
         })
+        contents.session.setPermissionCheckHandler(() => false)
+        contents.session.setDevicePermissionHandler(() => false)
       }
     })
 
@@ -1063,6 +1107,8 @@ if (gotSingleInstanceLock) {
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => {
       callback(false)
     })
+    session.defaultSession.setPermissionCheckHandler(() => false)
+    session.defaultSession.setDevicePermissionHandler(() => false)
 
     // Enforce strict Content-Security-Policy on packaged renderer HTML in production.
     if (!devRendererUrl) {

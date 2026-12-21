@@ -46,21 +46,18 @@ jobs:
           test -f out/preload/previewPreload.cjs
           grep -q 'require("electron")' out/preload/index.cjs
 
-      - name: Headless Electron startup smoke test (Linux)
+      - name: Run Playwright Electron visual audit (Linux)
         if: matrix.os == 'ubuntu-latest'
-        shell: bash
-        run: |
-          cat <<'EOF' > "$RUNNER_TEMP/smoke.cjs"
-          const { app } = require('electron')
-          const timer = setTimeout(() => {
-            console.error('Electron smoke test timed out')
-            process.exit(1)
-          }, 15000)
-          timer.unref()
-          app.whenReady().then(() => {
-            clearTimeout(timer)
-            console.log('Electron OK:', app.getVersion())
-            app.quit()
-          })
-          EOF
-          xvfb-run --auto-servernum npx electron --no-sandbox --disable-gpu "$RUNNER_TEMP/smoke.cjs"
+        run: xvfb-run --auto-servernum env ORTHESE_E2E_NO_SANDBOX=1 npm run test:e2e
+
+      - name: Run Playwright Electron visual audit (Windows)
+        if: matrix.os == 'windows-latest'
+        run: npm run test:e2e
+
+      - name: Upload visual audit screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-audit-${{ matrix.os }}
+          path: e2e/artifacts/**
+          if-no-files-found: ignore

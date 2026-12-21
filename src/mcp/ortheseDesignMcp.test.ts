@@ -1,20 +1,23 @@
 // @vitest-environment node
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { OrtheseDesignMcpServer } from './ortheseDesignMcp'
 
 let tempDir = ''
+let outsideDir = ''
 let mcp: OrtheseDesignMcpServer
 
 beforeEach(async () => {
   tempDir = await mkdtemp(join(tmpdir(), 'orthese-design-mcp-test-'))
+  outsideDir = await mkdtemp(join(tmpdir(), 'orthese-design-mcp-out-'))
   mcp = new OrtheseDesignMcpServer(tempDir, { projectRoot: tempDir })
 })
 
 afterEach(async () => {
   if (tempDir) await rm(tempDir, { recursive: true, force: true })
+  if (outsideDir) await rm(outsideDir, { recursive: true, force: true })
 })
 
 describe('OrtheseDesignMcpServer', () => {
@@ -158,5 +161,52 @@ describe('OrtheseDesignMcpServer', () => {
       }
     })
     expect((noRootRes?.result as { isError?: boolean }).isError).toBe(true)
+  })
+
+  it('rejects non-JS/TS files, outside-workspace targets, and symlink escapes when confined to a workspace root', async () => {
+    const confinedMcp = new OrtheseDesignMcpServer(tempDir, tempDir)
+    const envFile = join(tempDir, '.env')
+    const outsideFile = join(outsideDir, 'Outside.tsx')
+    const linkedFile = join(tempDir, 'Linked.tsx')
+    const insideFile = join(tempDir, 'Inside.tsx')
+    const tsxContent = `export function Box() {\n  return <div className="p-2">Hi</div>\n}\n`
+
+    await writeFile(envFile, 'SECRET=1\n', 'utf8')
+    await writeFile(outsideFile, tsxContent, 'utf8')
+    await writeFile(insideFile, tsxContent, 'utf8')
+    await symlink(outsideFile, linkedFile)
+
+    const envRes = await confinedMcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 30,
+      method: 'tools/call',
+      params: { name: 'patch_jsx_element', arguments: { filePath: envFile, line: 1, column: 0, classChanges: ['p-4'] } }
+    })
+    expect((envRes?.result as { isError?: boolean }).isError).toBe(true)
+
+    const outsideRes = await confinedMcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 31,
+      method: 'tools/call',
+      params: { name: 'patch_jsx_element', arguments: { filePath: outsideFile, line: 2, column: 9, classChanges: ['p-4'] } }
+    })
+    expect((outsideRes?.result as { isError?: boolean }).isError).toBe(true)
+
+    const symlinkRes = await confinedMcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 32,
+      method: 'tools/call',
+      params: { name: 'patch_jsx_element', arguments: { filePath: linkedFile, line: 2, column: 9, classChanges: ['p-4'] } }
+    })
+    expect((symlinkRes?.result as { isError?: boolean }).isError).toBe(true)
+
+    const okRes = await confinedMcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 33,
+      method: 'tools/call',
+      params: { name: 'patch_jsx_element', arguments: { filePath: insideFile, line: 2, column: 9, classChanges: ['p-4'], apply: true } }
+    })
+    expect((okRes?.result as { isError?: boolean }).isError).toBeUndefined()
+    expect(await readFile(insideFile, 'utf8')).toContain('className="p-4"')
   })
 })

@@ -72,6 +72,19 @@ export function isAllowedGitHubReleaseDownloadUrl(value: unknown): value is stri
   }
 }
 
+export function isAllowedGitHubDownloadUrl(value: unknown): value is string {
+  if (!isAllowedGitHubReleaseUrl(value)) return false
+  try {
+    const parsed = new URL(value)
+    return (
+      parsed.pathname.startsWith('/LukaG712/OrtheseDesign/releases/download/') ||
+      parsed.pathname.startsWith('/LukaG712/Frontwork/releases/download/')
+    )
+  } catch {
+    return false
+  }
+}
+
 export function isTrustedLoopbackUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false
   try {
@@ -137,10 +150,53 @@ export function isSafeDevCommand(command: string): boolean {
   if (typeof command !== 'string') return false
   const trimmed = command.trim()
   if (!trimmed || trimmed.length > 1000) return false
-  // Block shell command chaining, subshells, redirections, and control characters
-  if (/[;&|`$<>\\]/.test(trimmed)) return false
-  if (/[\r\n\0]/.test(trimmed)) return false
+  // Block shell command chaining, subshells, env expansion, quotes, redirections, and control characters
+  if (/[;&|`$<>\\^%!()'"\t\r\n\0]/.test(trimmed)) return false
   return true
+}
+
+export function tokenizeCommand(command: string): { executable: string; args: string[] } | null {
+  const trimmed = command.trim()
+  if (!trimmed || /[\r\n\0]/.test(trimmed)) return null
+
+  const tokens: string[] = []
+  let current = ''
+  let inQuotes = false
+  let tokenStarted = false
+
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i]
+    if (ch === '\\') return null
+    if (ch === '"') {
+      if (inQuotes) {
+        inQuotes = false
+        if (!current) return null
+      } else {
+        if (current) return null
+        inQuotes = true
+        tokenStarted = true
+      }
+      continue
+    }
+    if (!inQuotes && /\s/.test(ch)) {
+      if (tokenStarted) {
+        tokens.push(current)
+        current = ''
+        tokenStarted = false
+      }
+      continue
+    }
+    current += ch
+    tokenStarted = true
+  }
+
+  if (inQuotes) return null
+  if (tokenStarted) {
+    if (!current) return null
+    tokens.push(current)
+  }
+  if (tokens.length === 0) return null
+  return { executable: tokens[0], args: tokens.slice(1) }
 }
 
 export async function readJsonWithSizeLimit(res: Response, maxBytes = MAX_REMOTE_JSON_BYTES): Promise<unknown> {

@@ -25,19 +25,42 @@ export type JunieCliRunner = (
 
 let customJunieRunner: JunieCliRunner | null = null
 
-const MAX_JUNIE_OUTPUT_BYTES = 2 * 1024 * 1024 // 2 MB
+const MAX_JUNIE_OUTPUT_BYTES = 4 * 1024 * 1024 // 4 MB
 const MAX_AI_RESPONSE_BYTES = 4 * 1024 * 1024 // 4 MB
 const ALLOWED_JUNIE_BASENAMES = new Set(['junie', 'junie.exe', 'junie.cmd'])
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
 export function setJunieCliRunnerForTests(runner: JunieCliRunner | null): void {
   customJunieRunner = runner
+}
+
+export function validateAiBaseUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim()
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    throw new Error('Invalid AI provider base URL.')
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('AI provider base URL cannot contain embedded credentials.')
+  }
+  const isHttps = parsed.protocol === 'https:'
+  const isLocalHttp = parsed.protocol === 'http:' && LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())
+  if (!isHttps && !isLocalHttp) {
+    throw new Error('AI provider base URL must use https:// (or http:// only for localhost/loopback).')
+  }
+  if (!isSafeAiBaseUrl(trimmed)) {
+    throw new Error('AI provider base URL cannot target private or link-local addresses.')
+  }
+  return trimmed.replace(/\/+$/, '')
 }
 
 export function isSafeJunieBinary(binary: string): boolean {
   if (typeof binary !== 'string') return false
   const trimmed = binary.trim()
   if (!trimmed || trimmed.length > 260) return false
-  if (/[;&|`$<>\r\n\0]/.test(trimmed)) return false
+  if (/[;&|`$<>^%!()\r\n\0]/.test(trimmed)) return false
   const lower = trimmed.toLowerCase()
   if (ALLOWED_JUNIE_BASENAMES.has(lower)) return true
   if (isAbsolute(trimmed) || /^[a-zA-Z]:[\\/]/.test(trimmed)) {
@@ -123,7 +146,7 @@ function runJunieProcess(
           settled = true
           clearTimeout(timer)
           child.kill()
-          rejectPromise(new Error('Junie CLI output exceeded 2 MB safety limit.'))
+          rejectPromise(new Error('Junie CLI output exceeded the 4 MB safety limit.'))
         }
         return
       }
@@ -137,7 +160,7 @@ function runJunieProcess(
           settled = true
           clearTimeout(timer)
           child.kill()
-          rejectPromise(new Error('Junie CLI error output exceeded 2 MB safety limit.'))
+          rejectPromise(new Error('Junie CLI error output exceeded the 4 MB safety limit.'))
         }
         return
       }
@@ -260,10 +283,7 @@ async function callProvider(
   }
 
   const preset = AI_PROVIDER_PRESETS[config.provider]
-  const baseUrl = (config.baseUrl?.trim() || preset.defaultBaseUrl).replace(/\/+$/, '')
-  if (!isSafeAiBaseUrl(baseUrl)) {
-    throw new Error('AI Base URL must use HTTPS (or HTTP only for localhost).')
-  }
+  const baseUrl = validateAiBaseUrl(config.baseUrl?.trim() || preset.defaultBaseUrl)
   const model = config.model.trim() || preset.defaultModel
 
   if (!apiKey.trim()) {
@@ -277,6 +297,7 @@ async function callProvider(
     if (config.provider === 'anthropic') {
       const response = await fetchImpl(`${baseUrl}/messages`, {
         method: 'POST',
+        redirect: 'error',
         signal: controller.signal,
         headers: {
           'content-type': 'application/json',
@@ -313,6 +334,7 @@ async function callProvider(
 
     const response = await fetchImpl(`${baseUrl}/chat/completions`, {
       method: 'POST',
+      redirect: 'error',
       signal: controller.signal,
       headers,
       body: JSON.stringify({

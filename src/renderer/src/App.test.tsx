@@ -121,14 +121,19 @@ describe('Orthese Design workspace', () => {
     expect((screen.getByLabelText('Text color') as HTMLInputElement).value).toBe('#6f5be8')
   })
 
-  it('persists workspace preferences and applies the selected theme', async () => {
+  it('locks workspace appearance to dark mode, migrates legacy light settings, and persists preferences', async () => {
+    window.localStorage.setItem('frontwork.settings.v1', JSON.stringify({ theme: 'light' }))
     const user = userEvent.setup()
     render(<App />)
 
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(screen.queryByRole('button', { name: /switch to (light|dark) mode/i })).toBeNull()
+
     await user.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.queryByLabelText('Color theme')).toBeNull()
     await user.clear(screen.getByLabelText('Workspace name'))
     await user.type(screen.getByLabelText('Workspace name'), 'Studio North')
-    await user.selectOptions(screen.getByLabelText('Color theme'), 'dark')
     await user.click(screen.getByLabelText('Confirm before deleting projects'))
 
     expect(document.documentElement.dataset.theme).toBe('dark')
@@ -171,7 +176,7 @@ describe('Orthese Design workspace', () => {
 
     // Mutate settings while disk hydration is still in flight; disk state must not be overwritten.
     await user.click(screen.getByRole('button', { name: 'Settings' }))
-    await user.selectOptions(screen.getByLabelText('Color theme'), 'dark')
+    await user.selectOptions(screen.getByLabelText('Interface density'), 'compact')
     expect(loadWorkspace).toHaveBeenCalledTimes(1)
     expect(saveWorkspace).not.toHaveBeenCalled()
 

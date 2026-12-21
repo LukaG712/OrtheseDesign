@@ -19,7 +19,17 @@ Orthese Design ships a stdio MCP server at `out/main/mcp.js` (`npm run mcp`):
   }
 }
 ```
-Available MCP tools let you list projects, read canvas documents, add/update frames and layers, and inspect design tokens.
+Available MCP tools:
+- `list_projects` — List saved Orthese Design projects and metadata
+- `get_project_canvas` — Read a project's pages, frames, layout settings, and elements
+- `list_libraries` — Inspect saved/built-in UI kit components and design tokens
+- `add_canvas_element` — Insert a component preset or custom element onto a frame and save atomically
+- `export_frame_code` — Export a frame to React + Tailwind, Next.js, HTML + CSS, CSS `@theme` tokens, or W3C Design Tokens JSON
+- `patch_jsx_element` — AST-patch Tailwind utility classes or static JSX text at a `(filePath, line, column)` (defaults to preview-only `apply: false`; restricted to `.tsx`/`.jsx`/`.ts`/`.js`)
+
+Environment & confinement:
+- Set `ORTHESE_DESIGN_STORAGE_DIR` to point the MCP server at a specific workspace profile directory.
+- Set `ORTHESE_DESIGN_WORKSPACE_DIR` to confine `patch_jsx_element` strictly via `realpath` containment within a target project directory.
 
 - **JetBrains Junie CLI / Junie Lite**: add the same `mcpServers` block to `~/.junie/mcp/mcp.json` (user scope) or `<project>/.junie/mcp/mcp.json` (project scope), then verify with `/mcp`.
 
@@ -62,4 +72,4 @@ New UI libraries live in `kits/*.frontwork-kit.json` and are indexed in `kits/re
 
 ## 3. Reviewing visual quality
 
-Follow [`docs/plans/design-quality-and-visual-audit.md`](../../docs/plans/design-quality-and-visual-audit.md) for the workspace/canvas guardrails and local Playwright audit. After dependencies are installed through the authorized setup path, run `npm run test:e2e`, inspect both generated viewport screenshots, and use MCP to inspect the relevant canvas or tokens when needed. The MCP check confirms the local stdio tools are available; it does not make a visual judgment or replace designer feedback.
+Follow [`docs/plans/design-quality-and-visual-audit.md`](../../docs/plans/design-quality-and-visual-audit.md) for the dark-only workspace/canvas guardrails and local Playwright audit. After installing dependencies with `npm ci`, run `npm run test:e2e` (or `xvfb-run -a env ORTHESE_E2E_NO_SANDBOX=1 npm run test:e2e` on headless Linux), inspect all four captured viewport screenshots (`home-wide.png`, `home-compact.png`, `wide.png`, `compact.png`), verify end-to-end `.orthese-handoff.json` Research import behavior, and use MCP to inspect the relevant canvas or tokens when needed. The MCP check confirms the local stdio tools are available; it does not make a visual judgment or replace designer feedback.

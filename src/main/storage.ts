@@ -229,8 +229,9 @@ export class FileStorageService {
       if (matched) effectiveProjectId = matched.name
     }
     const assetsRoot = resolve(this.assetsDir(effectiveProjectId))
+    const assetsRootWithSep = assetsRoot.endsWith(sep) ? assetsRoot : `${assetsRoot}${sep}`
     const resolvedPath = resolve(assetsRoot, filename)
-    if (!resolvedPath.startsWith(assetsRoot + sep)) return null
+    if (!resolvedPath.startsWith(assetsRootWithSep)) return null
     return resolvedPath
   }
 }

@@ -1,6 +1,6 @@
 import { safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AiKeyStatus, AiProviderId } from '../../shared/aiTypes'
 
@@ -36,6 +36,9 @@ export class SecretStore {
     try {
       await writeFile(tmp, JSON.stringify(secrets, null, 2), { encoding: 'utf8', mode: 0o600 })
       await rename(tmp, this.filePath)
+      if (process.platform !== 'win32') {
+        await chmod(this.filePath, 0o600).catch(() => undefined)
+      }
     } catch (error) {
       await rm(tmp, { force: true }).catch(() => undefined)
       throw error

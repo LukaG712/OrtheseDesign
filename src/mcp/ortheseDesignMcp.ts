@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, realpathSync } from 'node:fs'
-import { readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, extname, isAbsolute, join, resolve, sep } from 'node:path'
 import { createTwoFilesPatch } from 'diff'
 import { patchJsxElement } from '../main/codegen/tailwindPatcher'
@@ -158,33 +158,46 @@ export class OrtheseDesignMcpServer {
   private readonly storage: FileStorageService
   private readonly projectRoot: string | null
 
-  constructor(storageDir: string, options?: { projectRoot?: string | null }) {
+  constructor(storageDir: string, options?: { projectRoot?: string | null } | string) {
     this.storage = new FileStorageService(storageDir)
-    const rawRoot = options?.projectRoot !== undefined
-      ? options.projectRoot
-      : (process.env.ORTHESE_DESIGN_MCP_PROJECT_ROOT ?? null)
+    const rawRoot =
+      typeof options === 'string'
+        ? options
+        : options?.projectRoot !== undefined
+          ? options.projectRoot
+          : (process.env.ORTHESE_DESIGN_MCP_PROJECT_ROOT ?? process.env.ORTHESE_DESIGN_WORKSPACE_DIR ?? null)
     this.projectRoot = rawRoot && rawRoot.trim() ? resolveCanonicalPath(rawRoot.trim()) : null
   }
 
-  private resolveSafeSourceFile(inputPath: string): string {
+  private async resolveSafeSourceFile(inputPath: string): Promise<{ requestedPath: string; filePath: string }> {
     if (!this.projectRoot) {
-      throw new Error('patch_jsx_element requires a configured project root (ORTHESE_DESIGN_MCP_PROJECT_ROOT).')
+      throw new Error('patch_jsx_element requires a configured project root (ORTHESE_DESIGN_MCP_PROJECT_ROOT or ORTHESE_DESIGN_WORKSPACE_DIR).')
     }
     const trimmed = inputPath.trim()
     if (!trimmed) throw new Error('filePath is required.')
-    const candidate = isAbsolute(trimmed)
-      ? resolveCanonicalPath(trimmed)
-      : resolveCanonicalPath(resolve(this.projectRoot, trimmed))
-    const normRoot = normalizeOsPath(this.projectRoot)
-    const rootWithSep = normRoot.endsWith(sep) ? normRoot : `${normRoot}${sep}`
-    if (!normalizeOsPath(candidate).startsWith(rootWithSep)) {
+    const requestedPath = isAbsolute(trimmed) ? resolve(trimmed) : resolve(this.projectRoot, trimmed)
+    const canonicalRequested = resolveCanonicalPath(requestedPath)
+    const normProjectRoot = normalizeOsPath(this.projectRoot)
+    const projectRootWithSep = normProjectRoot.endsWith(sep) ? normProjectRoot : `${normProjectRoot}${sep}`
+    if (!normalizeOsPath(canonicalRequested).startsWith(projectRootWithSep)) {
       throw new Error('Refused to access a file outside the configured project root.')
     }
-    const ext = extname(candidate).toLowerCase()
+    const ext = extname(requestedPath).toLowerCase()
     if (!ALLOWED_PATCH_EXTENSIONS.has(ext)) {
       throw new Error(`Unsupported source file extension "${ext || 'none'}". Expected .tsx, .jsx, .ts, or .js.`)
     }
-    return candidate
+    const realRoot = await realpath(this.projectRoot)
+    const realTarget = await realpath(requestedPath)
+    const realExt = extname(realTarget).toLowerCase()
+    if (!ALLOWED_PATCH_EXTENSIONS.has(realExt)) {
+      throw new Error(`Unsupported source file extension "${realExt || 'none'}". Expected .tsx, .jsx, .ts, or .js.`)
+    }
+    const normRoot = normalizeOsPath(realRoot)
+    const rootWithSep = normRoot.endsWith(sep) ? normRoot : `${normRoot}${sep}`
+    if (!normalizeOsPath(realTarget).startsWith(rootWithSep)) {
+      throw new Error('Refused to access a file outside the configured project root.')
+    }
+    return { requestedPath, filePath: realTarget }
   }
 
   async handleRequest(request: JsonRpcRequest): Promise<JsonRpcResponse | null> {
@@ -480,9 +493,12 @@ export class OrtheseDesignMcpServer {
 
       case 'patch_jsx_element': {
         const rawPath = typeof args.filePath === 'string' ? args.filePath : ''
+        let requestedPath: string
         let filePath: string
         try {
-          filePath = this.resolveSafeSourceFile(rawPath)
+          const resolved = await this.resolveSafeSourceFile(rawPath)
+          requestedPath = resolved.requestedPath
+          filePath = resolved.filePath
         } catch (error) {
           return textResult(error instanceof Error ? error.message : 'Invalid file path.', true)
         }
@@ -525,7 +541,7 @@ export class OrtheseDesignMcpServer {
           return textResult(patched.error, true)
         }
 
-        const unifiedDiff = createTwoFilesPatch(filePath, filePath, original, patched.code, 'before', 'after')
+        const unifiedDiff = createTwoFilesPatch(requestedPath, requestedPath, original, patched.code, 'before', 'after')
         if (apply) {
           const tmp = `${filePath}.${randomUUID()}.orthese-design.tmp`
           try {

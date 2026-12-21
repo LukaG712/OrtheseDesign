@@ -2,6 +2,53 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
+## 2026-12-14 — Five-Repo Documentation Alignment, Windows Path Containment Fix & Library Agent Skills
+- **`OrtheseDesign` PR #37 (`36d30e1`) Verification & Merge**: Fixed Windows 8.3 short-path / symlink relative path divergence in `ChangeSetManager` (`src/main/codegen/changeSetManager.ts`) and MCP workspace containment (`src/mcp/ortheseDesignMcp.ts`), expanded unit tests (`24` files, `93` passed), and merged after Multi-OS CI run `49326080313` passed on both `ubuntu-latest` and `windows-latest`.
+- **`OrtheseLibrary` Agent Skills (`a5f44df`, PR #4)**: Reworked, expanded, and bundled all 20 curated `SKILL.md` playbooks (`src/shared/skills.ts`) with topic filtering, safe pure-React Markdown reader modal (`SkillMarkdownView.tsx`), main-process copy/export IPC handlers, and Multi-OS CI verification (`49328943836`).
+- **Documentation Sync Across All 5 Repos**: Added `Frontwork-page` [README](https://github.com/LukaG712/Frontwork-page/blob/main/README.md) (`12` kits, `199` components/fonts, dark-only, Pages deploy), updated `OrtheseHub`, `OrtheseResearch`, and `OrtheseLibrary` READMEs with dark-only UI, security boundaries, dependency status, and fixed workbench links, and updated `OrtheseDesign` `readme.md`, `skills/orthese-design/SKILL.md`, `docs/plans/design-quality-and-visual-audit.md`, and `docs/plans/ecosystem-strategy.md`.
+- **Verification**: Ran `git diff --check` across all 5 repositories and confirmed Multi-OS CI / Pages builds before merging each PR.
+
+## 2026-12-14 — Security Hardening & Packaging Dependency Remediation Across Orthese Suite
+- **Updater & Redirect Hardening (`src/main/updater.ts`, `src/main/index.ts`)**: Enforced trusted GitHub CDN manual redirect checks (max 5 hops), 500 MB download cap, optional SHA-256 verification (including stale cache invalidation), PE/ELF/non-empty binary checks, platform extension verification, and storage under `userData/updates`.
+- **Command & Shell Safety (`src/main/security.ts`, `src/shared/ecosystemLibraries.ts`, `src/main/index.ts`)**: Blocked Windows/shell metacharacters (`%^&!()'`), tokenized and spawned dev and install commands with `shell: false` on POSIX, and restricted library/skill installs strictly to curated commands, `transitions-dev` slugs, or plain npm package names.
+- **AI & Secrets (`src/main/ai/aiClient.ts`, `src/main/ai/secretStore.ts`)**: Validated custom AI provider `baseUrl` (`https:` or loopback `http:`), blocked credential-bearing URLs and HTTP redirects (`redirect: 'error'`), capped Junie CLI output buffers at 4 MB, and persisted encrypted secrets with `0600` permissions.
+- **Path, Asset, Permission & MCP Boundaries (`changeSetManager.ts`, `storage.ts`, `index.ts`, `ortheseDesignMcp.ts`, `server.ts`)**: Added `realpath` symlink containment to `ChangeSetManager`, fixed trailing separator prefix checks in `resolveAssetPath`, denied `setPermissionCheckHandler` / `setDevicePermissionHandler`, added `X-Content-Type-Options: nosniff` + `sandbox` CSP headers on `frontwork-asset://` responses, and restricted MCP `patch_jsx_element` to `.tsx`/`.jsx`/`.ts`/`.js` files (plus `ORTHESE_DESIGN_WORKSPACE_DIR` confinement when configured).
+- **Dependencies (`package.json`, `package-lock.json`)**: Applied `tar@^8.1.8` and scoped `minimatch@^11.0.13` overrides to eliminate high-severity advisories (keeping `electron-builder` packaging working).
+- **Verification**: Verified via `npm audit` (`0 high`/`0 critical`), `npm run typecheck`, `npm test`, `npm run build`, `npx electron-builder --linux dir --publish never`, and `test:e2e`.
+
+## 2026-12-14 — Dark-Mode-Only Lock Across OrtheseDesign & Showcase Website
+- **Enforced Obsidian Dark Only**: Locked Electron `nativeTheme.themeSource = 'dark'`, HTML/CSS root defaults (`data-theme="dark"`, `.dark`, `color-scheme: dark`, `#09090b`), and renderer runtime root attributes to obsidian dark mode.
+- **Removed Light/Dark Switchers**: Removed the Command Palette theme toggle (`ws-theme-toggle`), topbar light/dark button, and `Color theme` selector in `SettingsView`, while preserving legacy saved settings compatibility by normalizing any persisted `'light'` or `'system'` theme to `'dark'` and keeping all 7 selectable Meta Astryx themes.
+- **Synced Showcase Website**: Updated `website/` submodule to `Frontwork-page` `main` (`9714fcd`) after removing the `/components` catalog theme toggle.
+- **Verification**: Verified via `npm run typecheck`, `npm test`, `npm run build`, and Playwright Electron `test:e2e` visual audit.
+
+## 2026-12-14 — Remove tiger mascot, align Orthese orbital branding, polish dark UI, wire E2E CI & prepare v0.2.0
+
+### Changes
+
+- **Orthese Orbital Brand Identity & Mascot Removal:**
+  - Deleted all four pink tiger mascot assets (`src/renderer/src/assets/mascot-*.png`) and replaced them with the Orthese geometric orbital mark (`src/renderer/src/components/OrtheseBrandMark.tsx`: `OrtheseBrandMark`, `OrtheseHeroEmblem`, `OrtheseEmptyEmblem`) in Orthese Design's obsidian and electric-blue palette.
+  - Regenerated supersampled desktop icons (`build/icon.png`, `build/icon.ico`, `build/icon.icns`) with the obsidian squircle and orbital mark, and replaced the remaining pink/crimson sidebar active highlights and `readme.md` tiger references/badge color.
+- **Dark-Mode Visual Polish & Compact Responsiveness (`src/renderer/src/styles.css`):**
+  - Defined missing `--ink`, `--surface`, and `--surface-subtle` root/dark tokens and added dark-mode contrast overrides for Home cards, Studio Composer controls/chips, Canvas selected layers, `<select>` fields, zoom controls, and the Preview button.
+  - Tightened compact (`<= 850px`) sidebar tab-row spacing and topbar layout so neither clips or overflows horizontally.
+- **Visual Audit, Handoff Verification & CI (`e2e/smoke.spec.ts`, `.github/workflows/ci.yml`):**
+  - Expanded the Playwright Electron visual audit to capture Home wide/compact screenshots, check compact overflow and sidebar collapse bounds, and verify importing a `.orthese-handoff.json` Research capture end-to-end inside Electron alongside the Canvas audit and MCP check.
+  - Wired `npm run test:e2e` (with `xvfb-run` on `ubuntu-latest` and screenshot artifact upload) into `.github/workflows/ci.yml`.
+- **Showcase Submodule Sync & v0.2.0 Bump:**
+  - Updated the `website/` submodule (`LukaG712/Frontwork-page`) to `7f99e6b` (rebranded to Orthese Design with vector orbital mark and synced `public/kits/`).
+  - Bumped `package.json` and `package-lock.json` to `0.2.0` for the first rebranded `Orthese Design` release.
+
+### Verification
+
+- `npm run typecheck`, `npm test` (24 files, 88 tests), `npm run build`, and `xvfb-run -a env ORTHESE_E2E_NO_SANDBOX=1 npm run test:e2e` passed; all four screenshots (`home-wide.png`, `home-compact.png`, `wide.png`, `compact.png`) and `build/icon.png` were visually inspected.
+- Cross-repo `OrtheseResearch` `createResearchHandoff` → `OrtheseDesign` `createCanvasFromResearchHandoff` round-trip check passed via `tsx`.
+- `npm audit --omit=dev` reported 0 production vulnerabilities (the dev/packaging tree continues to report 12 advisories via `electron-builder` dependencies).
+
+### Handoff
+
+- Merge PR into `main`, push tag `v0.2.0` to publish multi-OS `Orthese Design-0.2.0-*` installers via `.github/workflows/release.yml`, and test the packaged Windows `.exe` installer via `OrtheseHub` and the packaged Research→Design handoff on a Windows host.
+
 ## 2026-12-13 — Remove unused licensed icon dependency
 
 ### Changes
