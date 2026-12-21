@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import mascotFace from '../assets/mascot-face.png'
+import { OrtheseBrandMark } from './OrtheseBrandMark'
 import type { Project } from '../workspace'
 
 export type SidebarView = 'Home' | 'Canvas' | 'Projects' | 'Libraries' | 'Settings'
@@ -22,7 +22,7 @@ export interface DashboardSidebarProps {
 }
 
 const SITE_URL = 'https://frontwork-page.vercel.app/'
-const REPO_URL = 'https://github.com/LukaG712/Frontwork'
+const REPO_URL = 'https://github.com/LukaG712/OrtheseDesign'
 
 function formatRelativeAge(ts: number): string {
   const mins = Math.max(0, Math.floor((Date.now() - ts) / 60000))
@@ -156,6 +156,10 @@ function IconChevronDown({ open }: { open: boolean }) {
 }
 
 function openExternal(url: string) {
+  if (window.frontwork?.openExternal) {
+    void window.frontwork.openExternal(url).catch(() => undefined)
+    return
+  }
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
@@ -177,7 +181,7 @@ export function DashboardSidebar({
   const [activeTab, setActiveTab] = useState<SidebarTabKey>('home')
   const [projectsTreeOpen, setProjectsTreeOpen] = useState(true)
 
-  const displayWorkspace = workspaceName.trim() || 'Frontwork Studio'
+  const displayWorkspace = workspaceName.trim() || 'Orthese Design Studio'
 
   const tabs: { key: SidebarTabKey; label: string; icon: ReactNode }[] = [
     { key: 'home', label: 'Home', icon: <IconHome /> },
@@ -200,10 +204,10 @@ export function DashboardSidebar({
             type="button"
             className="bui-avatar-btn"
             onClick={() => onNavigate('Home')}
-            aria-label="Frontwork home"
-            title="Frontwork"
+            aria-label="Orthese Design home"
+            title="Orthese Design"
           >
-            <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+            <OrtheseBrandMark size={20} />
           </button>
           <button
             type="button"
@@ -296,13 +300,13 @@ export function DashboardSidebar({
             type="button"
             className="bui-profile-row"
             onClick={() => onNavigate('Home')}
-            aria-label="Frontwork home"
+            aria-label="Orthese Design home"
           >
             <span className="bui-avatar-ring">
-              <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+              <OrtheseBrandMark size={20} />
             </span>
             <span className="bui-profile-meta">
-              <span className="bui-profile-name">Frontwork</span>
+              <span className="bui-profile-name">Orthese Design</span>
               <span className="bui-profile-sub">{displayWorkspace}</span>
             </span>
           </button>
@@ -326,7 +330,7 @@ export function DashboardSidebar({
         <div className="bui-header-block">
           <div className="bui-team-header-card">
             <span className="bui-avatar-ring">
-              <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+              <OrtheseBrandMark size={20} />
             </span>
             <span className="bui-profile-meta">
               <span className="bui-profile-name">{displayWorkspace}</span>
@@ -517,7 +521,7 @@ export function DashboardSidebar({
       {activeTab !== 'workspace' && (
         <div className="bui-bottom-card">
           <span className="bui-avatar-ring is-sm">
-            <img src={mascotFace} alt="" aria-hidden="true" className="bui-mascot-avatar" />
+            <OrtheseBrandMark size={18} />
           </span>
           <div className="bui-bottom-card-meta">
             <span className="bui-bottom-card-title">{displayWorkspace}</span>

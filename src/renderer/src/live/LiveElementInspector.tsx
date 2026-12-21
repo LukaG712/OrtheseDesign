@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { AiRequestConfig } from '../../../shared/aiTypes'
 import type { SelectedLiveElement, VisualPatchRequest } from '../../../shared/liveEditing'
-import { getFrontworkVitePluginSnippet } from '../../../shared/viteSourcePlugin'
+import { getOrtheseDesignVitePluginSnippet } from '../../../shared/viteSourcePlugin'
 
 type LiveElementInspectorProps = {
   element: SelectedLiveElement
@@ -34,10 +34,18 @@ export function LiveElementInspector({
   const [radiusClass, setRadiusClass] = useState('')
   const [extraClasses, setExtraClasses] = useState('')
   const [copiedPlugin, setCopiedPlugin] = useState(false)
+  const copiedTimerRef = useRef<number | null>(null)
   const [snippet, setSnippet] = useState<{ startLine: number; lines: string[] } | null>(null)
   const [aiInstruction, setAiInstruction] = useState('')
   const [aiBusy, setAiBusy] = useState(false)
   const [aiError, setAiError] = useState('')
+
+  useEffect(() => () => {
+    if (copiedTimerRef.current) {
+      window.clearTimeout(copiedTimerRef.current)
+      copiedTimerRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     setTextValue(element.textContent)
@@ -58,8 +66,14 @@ export function LiveElementInspector({
     return undefined
   }, [element])
 
+  const textChanged = textValue !== element.textContent
+  const hasStyleChanges = Boolean(
+    useBgColor || useTextColor || paddingClass || radiusClass || extraClasses.trim()
+  )
+  const hasAnyPatchChanges = textChanged || hasStyleChanges
+
   function handleStage() {
-    if (!element.source) return
+    if (!element.source || !hasAnyPatchChanges) return
     const classChanges: string[] = []
     if (useBgColor) classChanges.push(`bg-[${bgHex}]`)
     if (useTextColor) classChanges.push(`text-[${textHex}]`)
@@ -69,7 +83,6 @@ export function LiveElementInspector({
       classChanges.push(...extraClasses.trim().split(/\s+/).filter(Boolean))
     }
 
-    const textChanged = textValue !== element.textContent
     onStagePatch({
       filePath: element.source.filePath,
       line: element.source.line,
@@ -81,9 +94,13 @@ export function LiveElementInspector({
 
   async function copyPluginSnippet() {
     try {
-      await navigator.clipboard.writeText(getFrontworkVitePluginSnippet())
+      await navigator.clipboard.writeText(getOrtheseDesignVitePluginSnippet())
       setCopiedPlugin(true)
-      window.setTimeout(() => setCopiedPlugin(false), 1800)
+      if (copiedTimerRef.current) window.clearTimeout(copiedTimerRef.current)
+      copiedTimerRef.current = window.setTimeout(() => {
+        setCopiedPlugin(false)
+        copiedTimerRef.current = null
+      }, 1800)
     } catch {
       // Clipboard may be unavailable.
     }
@@ -94,7 +111,7 @@ export function LiveElementInspector({
     if (!element.source || !aiInstruction.trim() || !aiConfig) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setAiError('AI code edits require the Frontwork desktop app.')
+      setAiError('AI code edits require the Orthese Design desktop app.')
       return
     }
     setAiBusy(true)
@@ -268,7 +285,7 @@ export function LiveElementInspector({
           type="button"
           className="primary-button"
           style={{ marginTop: 4, justifyContent: 'center' }}
-          disabled={!element.source || staging}
+          disabled={!element.source || staging || !hasAnyPatchChanges}
           onClick={handleStage}
         >
           {staging ? 'Staging diff…' : 'Stage code edit'}

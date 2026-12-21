@@ -5,7 +5,8 @@ export type DistributeAxis = 'horizontal' | 'vertical'
 
 export function alignElements(elements: CanvasElement[], selectedIds: Set<string>, mode: AlignMode): CanvasElement[] {
   const targets = elements.filter((el) => selectedIds.has(el.id))
-  if (targets.length < 2) return elements
+  const unlockedTargets = targets.filter((el) => !el.locked)
+  if (targets.length < 2 || unlockedTargets.length < 2) return elements
 
   const minX = Math.min(...targets.map((el) => el.x))
   const maxX = Math.max(...targets.map((el) => el.x + el.width))
@@ -15,17 +16,24 @@ export function alignElements(elements: CanvasElement[], selectedIds: Set<string
   const maxY = Math.max(...targets.map((el) => el.y + el.height))
   const centerY = (minY + maxY) / 2
 
-  return elements.map((el) => {
+  let changed = false
+  const next = elements.map((el) => {
     if (!selectedIds.has(el.id) || el.locked) return el
+    let nextX = el.x
+    let nextY = el.y
     switch (mode) {
-      case 'left': return { ...el, x: Math.round(minX) }
-      case 'center': return { ...el, x: Math.max(0, Math.round(centerX - el.width / 2)) }
-      case 'right': return { ...el, x: Math.max(0, Math.round(maxX - el.width)) }
-      case 'top': return { ...el, y: Math.round(minY) }
-      case 'middle': return { ...el, y: Math.max(0, Math.round(centerY - el.height / 2)) }
-      case 'bottom': return { ...el, y: Math.max(0, Math.round(maxY - el.height)) }
+      case 'left': nextX = Math.round(minX); break
+      case 'center': nextX = Math.max(0, Math.round(centerX - el.width / 2)); break
+      case 'right': nextX = Math.max(0, Math.round(maxX - el.width)); break
+      case 'top': nextY = Math.round(minY); break
+      case 'middle': nextY = Math.max(0, Math.round(centerY - el.height / 2)); break
+      case 'bottom': nextY = Math.max(0, Math.round(maxY - el.height)); break
     }
+    if (nextX === el.x && nextY === el.y) return el
+    changed = true
+    return { ...el, x: nextX, y: nextY }
   })
+  return changed ? next : elements
 }
 
 export function distributeElements(elements: CanvasElement[], selectedIds: Set<string>, axis: DistributeAxis): CanvasElement[] {
@@ -58,8 +66,15 @@ export function distributeElements(elements: CanvasElement[], selectedIds: Set<s
     }
   }
 
-  return elements.map((el) => {
+  let changed = false
+  const next = elements.map((el) => {
     const patch = updates.get(el.id)
-    return patch ? { ...el, ...patch } : el
+    if (!patch) return el
+    const nextX = patch.x ?? el.x
+    const nextY = patch.y ?? el.y
+    if (nextX === el.x && nextY === el.y) return el
+    changed = true
+    return { ...el, ...patch }
   })
+  return changed ? next : elements
 }

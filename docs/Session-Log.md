@@ -2,23 +2,189 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
-## 2026-12-07: Extract Frontwork renderer components
+## 2026-12-21 — Five-Repo Audit Merges, CI Fixes, Component Extraction & Website Submodule Sync
+- **Cross-Repo Audit Merges**: Reconciled and merged `fix/audit-fixes` across `OrtheseHub` (PR #4, `876af2f`), `OrtheseLibrary` (PR #6, `ff85d46`), `OrtheseResearch` (PR #4, `f24d6e5`), and `OrtheseDesign` (PR #39), preserving all dark-mode-only UI, orbital branding, Linear Craft polish, and security hardening (including `timingSafeEqual` Basic proxy auth, `assertAuthorizedSender`, SSRF checks, trusted redirects, PE/ELF verification, and canonical realpath containment).
+- **`OrtheseDesign` CI Fixes**: Moved both `@media (max-width: 850px)` blocks in `src/renderer/src/styles.css` after the Linear Craft UI Polish Layer (before the final `@media (prefers-reduced-motion: reduce)`) to fix the compact-width Playwright visual audit (`.bui-sidebar` sizing and `.ai-starter-chips` hiding), and fixed `FileStorageService.resolveAssetPath` to always canonicalize project directory casing on case-insensitive filesystems (Windows NTFS).
+- **Frontwork Showcase Sync (`Frontwork-page` PR #12, `e5c24e5`)**: Synced `frontwork-studio.frontwork-kit.json` (`BoardUI (Orthese Design Studio)` `2.0.0`), `ExternalLibraryRenderer.tsx` (`SonnerDemo` `interactive` gating), `magic-card.tsx`, `tailwind-upstream.css` (`--accent` / `--color-accent`), and case-insensitive `viteVendorPlugin.ts`; added `"typecheck": "tsc --noEmit"` and CI step; updated `website/` submodule pointer to `e5c24e5`.
+- **Component Extraction (`refactor/frontwork-restructure`)**: Extracted the current orbital-emblem, manual-first `HomeView` (`src/renderer/src/components/HomeView.tsx`) from `App.tsx` and `CanvasEditorToolbar` (`src/renderer/src/canvas/CanvasEditorToolbar.tsx`) from `CanvasEditor.tsx`.
+- **Verification**: Verified typecheck, unit/interaction tests, Electron builds, bundle checks, and Playwright visual audit on both `ubuntu-latest` and `windows-latest` CI.
+
+## 2026-12-14 — Five-Repo Documentation Alignment, Windows Path Containment Fix & Library Agent Skills
+- **`OrtheseDesign` PR #37 (`36d30e1`) Verification & Merge**: Fixed Windows 8.3 short-path / symlink relative path divergence in `ChangeSetManager` (`src/main/codegen/changeSetManager.ts`) and MCP workspace containment (`src/mcp/ortheseDesignMcp.ts`), expanded unit tests (`24` files, `93` passed), and merged after Multi-OS CI run `49326080313` passed on both `ubuntu-latest` and `windows-latest`.
+- **`OrtheseLibrary` Agent Skills (`a5f44df`, PR #4)**: Reworked, expanded, and bundled all 20 curated `SKILL.md` playbooks (`src/shared/skills.ts`) with topic filtering, safe pure-React Markdown reader modal (`SkillMarkdownView.tsx`), main-process copy/export IPC handlers, and Multi-OS CI verification (`49328943836`).
+- **Documentation Sync Across All 5 Repos**: Added `Frontwork-page` [README](https://github.com/LukaG712/Frontwork-page/blob/main/README.md) (`12` kits, `199` components/fonts, dark-only, Pages deploy), updated `OrtheseHub`, `OrtheseResearch`, and `OrtheseLibrary` READMEs with dark-only UI, security boundaries, dependency status, and fixed workbench links, and updated `OrtheseDesign` `readme.md`, `skills/orthese-design/SKILL.md`, `docs/plans/design-quality-and-visual-audit.md`, and `docs/plans/ecosystem-strategy.md`.
+- **Verification**: Ran `git diff --check` across all 5 repositories and confirmed Multi-OS CI / Pages builds before merging each PR.
+
+## 2026-12-14 — Security Hardening & Packaging Dependency Remediation Across Orthese Suite
+- **Updater & Redirect Hardening (`src/main/updater.ts`, `src/main/index.ts`)**: Enforced trusted GitHub CDN manual redirect checks (max 5 hops), 500 MB download cap, optional SHA-256 verification (including stale cache invalidation), PE/ELF/non-empty binary checks, platform extension verification, and storage under `userData/updates`.
+- **Command & Shell Safety (`src/main/security.ts`, `src/shared/ecosystemLibraries.ts`, `src/main/index.ts`)**: Blocked Windows/shell metacharacters (`%^&!()'`), tokenized and spawned dev and install commands with `shell: false` on POSIX, and restricted library/skill installs strictly to curated commands, `transitions-dev` slugs, or plain npm package names.
+- **AI & Secrets (`src/main/ai/aiClient.ts`, `src/main/ai/secretStore.ts`)**: Validated custom AI provider `baseUrl` (`https:` or loopback `http:`), blocked credential-bearing URLs and HTTP redirects (`redirect: 'error'`), capped Junie CLI output buffers at 4 MB, and persisted encrypted secrets with `0600` permissions.
+- **Path, Asset, Permission & MCP Boundaries (`changeSetManager.ts`, `storage.ts`, `index.ts`, `ortheseDesignMcp.ts`, `server.ts`)**: Added `realpath` symlink containment to `ChangeSetManager`, fixed trailing separator prefix checks in `resolveAssetPath`, denied `setPermissionCheckHandler` / `setDevicePermissionHandler`, added `X-Content-Type-Options: nosniff` + `sandbox` CSP headers on `frontwork-asset://` responses, and restricted MCP `patch_jsx_element` to `.tsx`/`.jsx`/`.ts`/`.js` files (plus `ORTHESE_DESIGN_WORKSPACE_DIR` confinement when configured).
+- **Dependencies (`package.json`, `package-lock.json`)**: Applied `tar@^8.1.8` and scoped `minimatch@^11.0.13` overrides to eliminate high-severity advisories (keeping `electron-builder` packaging working).
+- **Verification**: Verified via `npm audit` (`0 high`/`0 critical`), `npm run typecheck`, `npm test`, `npm run build`, `npx electron-builder --linux dir --publish never`, and `test:e2e`.
+
+## 2026-12-14 — Dark-Mode-Only Lock Across OrtheseDesign & Showcase Website
+- **Enforced Obsidian Dark Only**: Locked Electron `nativeTheme.themeSource = 'dark'`, HTML/CSS root defaults (`data-theme="dark"`, `.dark`, `color-scheme: dark`, `#09090b`), and renderer runtime root attributes to obsidian dark mode.
+- **Removed Light/Dark Switchers**: Removed the Command Palette theme toggle (`ws-theme-toggle`), topbar light/dark button, and `Color theme` selector in `SettingsView`, while preserving legacy saved settings compatibility by normalizing any persisted `'light'` or `'system'` theme to `'dark'` and keeping all 7 selectable Meta Astryx themes.
+- **Synced Showcase Website**: Updated `website/` submodule to `Frontwork-page` `main` (`9714fcd`) after removing the `/components` catalog theme toggle.
+- **Verification**: Verified via `npm run typecheck`, `npm test`, `npm run build`, and Playwright Electron `test:e2e` visual audit.
+
+## 2026-12-14 — Remove tiger mascot, align Orthese orbital branding, polish dark UI, wire E2E CI & prepare v0.2.0
 
 ### Changes
 
-- Moved the Home screen into `src/renderer/src/components/HomeView.tsx` and the canvas title, grid, export, preview, and zoom controls into `src/renderer/src/canvas/CanvasEditorToolbar.tsx`.
-- Kept state and event handlers in their existing parents to preserve behavior.
-- Created the local branch `refactor/frontwork-restructure`; left the pre-existing `.gitignore` change uncommitted and made no commits.
+- **Orthese Orbital Brand Identity & Mascot Removal:**
+  - Deleted all four pink tiger mascot assets (`src/renderer/src/assets/mascot-*.png`) and replaced them with the Orthese geometric orbital mark (`src/renderer/src/components/OrtheseBrandMark.tsx`: `OrtheseBrandMark`, `OrtheseHeroEmblem`, `OrtheseEmptyEmblem`) in Orthese Design's obsidian and electric-blue palette.
+  - Regenerated supersampled desktop icons (`build/icon.png`, `build/icon.ico`, `build/icon.icns`) with the obsidian squircle and orbital mark, and replaced the remaining pink/crimson sidebar active highlights and `readme.md` tiger references/badge color.
+- **Dark-Mode Visual Polish & Compact Responsiveness (`src/renderer/src/styles.css`):**
+  - Defined missing `--ink`, `--surface`, and `--surface-subtle` root/dark tokens and added dark-mode contrast overrides for Home cards, Studio Composer controls/chips, Canvas selected layers, `<select>` fields, zoom controls, and the Preview button.
+  - Tightened compact (`<= 850px`) sidebar tab-row spacing and topbar layout so neither clips or overflows horizontally.
+- **Visual Audit, Handoff Verification & CI (`e2e/smoke.spec.ts`, `.github/workflows/ci.yml`):**
+  - Expanded the Playwright Electron visual audit to capture Home wide/compact screenshots, check compact overflow and sidebar collapse bounds, and verify importing a `.orthese-handoff.json` Research capture end-to-end inside Electron alongside the Canvas audit and MCP check.
+  - Wired `npm run test:e2e` (with `xvfb-run` on `ubuntu-latest` and screenshot artifact upload) into `.github/workflows/ci.yml`.
+- **Showcase Submodule Sync & v0.2.0 Bump:**
+  - Updated the `website/` submodule (`LukaG712/Frontwork-page`) to `7f99e6b` (rebranded to Orthese Design with vector orbital mark and synced `public/kits/`).
+  - Bumped `package.json` and `package-lock.json` to `0.2.0` for the first rebranded `Orthese Design` release.
 
 ### Verification
 
-- `npm run typecheck` passed.
-- `npm test` passed: 22 test files and 77 tests.
-- `npm run build` completed successfully.
+- `npm run typecheck`, `npm test` (24 files, 88 tests), `npm run build`, and `xvfb-run -a env ORTHESE_E2E_NO_SANDBOX=1 npm run test:e2e` passed; all four screenshots (`home-wide.png`, `home-compact.png`, `wide.png`, `compact.png`) and `build/icon.png` were visually inspected.
+- Cross-repo `OrtheseResearch` `createResearchHandoff` → `OrtheseDesign` `createCanvasFromResearchHandoff` round-trip check passed via `tsx`.
+- `npm audit --omit=dev` reported 0 production vulnerabilities (the dev/packaging tree continues to report 12 advisories via `electron-builder` dependencies).
 
 ### Handoff
 
-- Continue any Frontwork restructuring on `refactor/frontwork-restructure`; the changes are local and uncommitted.
+- Merge PR into `main`, push tag `v0.2.0` to publish multi-OS `Orthese Design-0.2.0-*` installers via `.github/workflows/release.yml`, and test the packaged Windows `.exe` installer via `OrtheseHub` and the packaged Research→Design handoff on a Windows host.
+
+## 2026-12-13 — Remove unused licensed icon dependency
+
+### Changes
+
+- Removed `@central-icons-react/round-outlined-radius-2-stroke-2` from the manifest and lockfile; no source imports referenced it.
+- Updated the source-build instructions to remove the obsolete `CENTRAL_LICENSE_KEY` prerequisite.
+
+### Verification
+
+- `npm ci` completed without a license key; `npm run typecheck`, all 88 tests across 24 files, `npm run build`, and `git diff --check` passed.
+- The Electron screenshot audit was not run because this headless host has no `DISPLAY` and no `xvfb-run`.
+- npm reported 12 dependency advisories and four install scripts not covered by the existing `allowScripts` policy; these are separate follow-ups.
+
+### Handoff
+
+- Run `npm run test:e2e` on a display-capable host, then review the screenshots and validate the designer workflow. Dependency installation no longer requires `CENTRAL_LICENSE_KEY`.
+
+## 2026-12-13 — Clarify source reuse and family documentation
+
+### Changes
+
+- Updated the project README to state that this repository has no project-level `LICENSE` file and that reuse permission must be confirmed with the project owner.
+- Linked the Orthese family index and Workbench software backlog from the product README.
+
+### Verification
+
+- Checked the README's local family-index link and ran `git diff --check` in Design and Workbench.
+- Automated tests were not applicable because this was documentation-only work.
+
+### Handoff
+
+- Keep third-party asset and dependency terms separate from project-level reuse permission; add a project license only after an owner decision.
+
+## 2026-12-13 — Add a local visual-quality audit foundation
+
+### Changes
+
+- Documented visual guardrails for workspace themes, canvas layout, tokens, accessibility, and third-party materials.
+- Expanded the Playwright Electron E2E flow to capture wide and compact screenshots, check layout and browser errors, block remote page requests, isolate app data, and exercise the stdio MCP `list_projects` tool.
+- Declared Playwright as a direct dev dependency and added visual-audit guidance to the Orthese Design agent skill.
+
+### Verification
+
+- Updated `package.json` and `package-lock.json` with `npm install --package-lock-only`; no dependencies or lifecycle scripts were run.
+- `node --check` passed for the audit and main-process files; the URL allowlist cases, package/lock consistency, documentation targets, and `git diff --check` passed.
+- npm reported 12 dependency advisories (11 moderate, 1 high) during lockfile generation; no dependency remediation was attempted.
+- Automated tests and the visual audit were not run because this checkout has no `node_modules`; the previous dependency installation stopped at the licensed icon package's authorized `CENTRAL_LICENSE_KEY` check.
+
+### Handoff
+
+- Run `npm run test:e2e` after dependencies are installed with the authorized key, then inspect both screenshots and validate the designer workflow with real designers. This audit is only a regression baseline, not a completed readiness gate.
+
+## 2026-12-13 — Keep canvas controls within compact workspaces
+
+### Changes
+
+- Made the floating canvas dock wrap within the available stage width and removed the optional AI prompt's fixed minimum width so neither control covers the Layers or Inspector panels on compact windows.
+- Extended the Electron smoke test to check both controls remain inside the canvas stage at a compact viewport.
+
+### Verification
+
+- `git diff --check` passed.
+- The Electron smoke test was not run because `npm ci` stopped at an icon-package install script requiring an authorized `CENTRAL_LICENSE_KEY`.
+
+### Handoff
+
+- Run `npm run test:e2e` once the authorized key is available. This targeted layout correction does not complete the broader product-quality baseline or substitute for designer validation.
+
+## 2026-12-12 — Rebrand Frontwork as Orthese Design
+
+### Changes
+
+- Rebranded local product documentation, package metadata, MCP identity, UI copy, installer names, and app-specific planning as Orthese Design; the MCP implementation and bundled skill now use Orthese Design filenames and names.
+- Updated release and kit-registry references to `LukaG712/OrtheseDesign`, while keeping the legacy GitHub release URL accepted as a safe redirect.
+- Preserved compatibility-sensitive identifiers for existing installs and projects: the Electron app ID and `window.frontwork` bridge, `.frontwork-*` file formats, custom URI scheme, storage paths, kit IDs, and copied Vite source marker.
+
+### Verification
+
+- `npm run typecheck` passed; `npm test` passed all 83 tests across 23 files; `npm run build` passed.
+- `git diff --check` passed. Tests emitted non-fatal jsdom canvas, chart-size, and focusability warnings; the build emitted removable dependency-comment warnings from Zod.
+
+### Handoff
+
+- Confirmed `LukaG712/OrtheseDesign` is the canonical upstream repository and aligned its local remote and Workbench submodule metadata. The separate Frontwork Showcase site remains at its existing address.
+- Changes are uncommitted; review and commit the app repository and Workbench submodule/path updates independently.
+
+## 2026-12-09 — Document Frontwork marketing approach
+
+### Changes
+
+- Added a four-part marketing approach to the Frontwork overview, covering visual niche demos, honest outcome-led speed messaging, short-form content, and safeguards against gimmicky or misleading claims.
+
+### Verification
+
+- `git diff --check` passed.
+- Automated tests were not run because this was a documentation-only change.
+
+## 2026-12-09 — Document Frontwork product direction
+
+### Changes
+
+- Added a product-direction section to the Frontwork overview, identifying a design-first, local-first app-building focus and its differentiation from Lovable, Base44, Replit, and Cursor.
+
+### Verification
+
+- `git diff --check` passed.
+- Automated tests were not run because this was a documentation-only change.
+
+## 2026-12-07 — Upstream UI Library Reuse (BoardUI Submodule + All 18 React UI & Motion Libraries)
+
+### Changes
+
+- **Zero-Remake Upstream BoardUI Integration (`vendor/boardui` + `StudioElementRenderer.tsx`):**
+  - Mounted [`BoardUI/boardui`](https://github.com/BoardUI/boardui) (MIT) and [`slev12397/beautiful-ui`](https://github.com/slev12397/beautiful-ui) (MIT) as git submodules under `vendor/` in both `Frontwork` and `Frontwork-page` (with `submodules: true` in CI/release/Pages workflows).
+  - Replaced ~1,700 lines of hand-remade base primitives in `StudioElementRenderer.tsx` with direct rendering of genuine upstream `BoardUI/boardui` components (`FREE_COMPONENT_PREVIEWS`, `Button`, `NumberField`) + Tailwind v4 (`@tailwindcss/vite`) and Next.js Vite shims (`src/renderer/src/shims/`).
+- **Direct npm & Official shadcn CLI Reuse (`ExternalLibraryRenderer.tsx` + `kits/`):**
+  - Installed and wired `@base-ui/react`, `@radix-ui/react-*` / `radix-ui`, `cmdk`, `@number-flow/react`, `sonner`, `vaul`, `@astryxdesign/core`, plus official `npx shadcn add` components for **shadcn/ui** and **Magic UI**.
+  - Added installable `.frontwork-kit.json` packs (`astryx-design-system`, `shadcn-ui`, `beautiful-ui`, `magic-ui`, `radix-ui`, `base-ui`, `emil-and-primitives`) to `kits/registry.json` and synced them to `Frontwork-page/public/kits/`.
+- **All 18 Libraries Directory & 1-Click Project Installer (`src/shared/ecosystemLibraries.ts` + `WorkspaceViews.tsx` + `src/main/index.ts`):**
+  - Added the **Upstream Libraries (18)** tab covering all 18 requested libraries (including remote shadcn registries **21st.dev**, **Aceternity UI**, **Rare UI**, **Transitions.dev**, **Bencho**, **Superdesign**, and **Emil Kowalski** skills) with allowlisted `kits:install-in-project` CLI execution, 1-click command copy, kit preview, and docs links.
+
+### Verification
+
+- `Frontwork`: `npm run typecheck`, `npm test`, and `npm run build`.
+- `Frontwork-page`: `npx tsc --noEmit` and `npm run build`.
+
+### Handoff
+
+- Changes are verified locally across `Frontwork` and `Frontwork-page`; commit and push when ready.
 
 ## 2026-12-07 — Frontwork v0.1.6: `@ui-sdk/react` Showcase Website, Web Interface Guidelines AI Critique & Agent Skill
 

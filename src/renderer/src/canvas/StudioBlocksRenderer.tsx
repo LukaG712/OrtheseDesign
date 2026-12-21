@@ -200,7 +200,7 @@ function BlockAuthCard({ interactive, onClick }: { interactive: boolean; onClick
         <div style={{ width: 32, height: 32, margin: '0 auto 8px', borderRadius: 9, background: 'var(--sk-btn-primary-bg)', boxShadow: 'var(--sk-btn-primary-shadow)', display: 'grid', placeItems: 'center', color: '#fff' }}>
           <IconShieldStar size={17} color="#ffffff" />
         </div>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>Sign in to Frontwork</div>
+        <div style={{ fontSize: 15, fontWeight: 600 }}>Sign in to Orthese Design</div>
         <div style={{ fontSize: 12, color: 'var(--sk-text-2)', marginTop: 2 }}>Continue where your team left off.</div>
       </div>
       <button type="button" className="sk-btn sk-btn-secondary sk-btn-sm" style={{ width: '100%', height: 34 }}>
@@ -514,7 +514,7 @@ function BlockPreferencesDialog({ interactive, onClick }: { interactive: boolean
           <div style={{ fontSize: 14, fontWeight: 600 }}>{tab} Settings</div>
           <div style={{ fontSize: 11.5, color: 'var(--sk-text-2)', marginTop: 2 }}>Configure local workspace defaults and sync.</div>
           <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="sk-input-shell" style={{ height: 32, fontSize: 12 }}>Frontwork Studio</div>
+            <div className="sk-input-shell" style={{ height: 32, fontSize: 12 }}>Orthese Design Studio</div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12 }}>
               <span>Snap elements to 8px grid</span>
               <span style={{ width: 32, height: 18, borderRadius: 999, background: 'var(--sk-checkbox-bg)', position: 'relative' }}>
@@ -545,8 +545,8 @@ function BlockNavRail({ interactive }: { interactive: boolean }) {
     <div className="sk-card" style={{ width: '100%', height: '100%', minHeight: 230, padding: 10, borderRadius: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px' }}>
-          <span style={{ width: 24, height: 24, borderRadius: 7, background: 'var(--sk-btn-primary-bg)', display: 'grid', placeItems: 'center', color: '#fff', fontSize: 11, fontWeight: 700 }}>F</span>
-          <span style={{ fontSize: 13, fontWeight: 600 }}>Frontwork</span>
+          <span style={{ width: 24, height: 24, borderRadius: 7, background: 'var(--sk-btn-primary-bg)', display: 'grid', placeItems: 'center', color: '#fff', fontSize: 11, fontWeight: 700 }}>O</span>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>Orthese Design</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {items.map((it) => {

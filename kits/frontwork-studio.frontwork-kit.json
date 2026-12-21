@@ -1,11 +1,11 @@
 {
   "format": "frontwork-kit-v1",
   "id": "frontwork-studio",
-  "name": "Frontwork Studio Kit",
-  "description": "Frontwork's official 93-component obsidian dashboard & agentic design system — Foundations, 50 Base primitives, 19 Agentic & Studio Blocks, 19 Data Charts, and 16 semantic tokens.",
-  "author": "Frontwork",
-  "version": "1.2.0",
-  "category": "Frontwork Studio",
+  "name": "BoardUI (Orthese Design Studio)",
+  "description": "Orthese Design's official 93-component obsidian dashboard & agentic design system — Foundations, 50 Base primitives, 19 Agentic & Studio Blocks, 19 Data Charts, and 16 semantic tokens.",
+  "author": "Orthese Design",
+  "version": "2.0.0",
+  "category": "Orthese Design Studio",
   "accent": "#3b82f6",
   "tokens": [
     {
@@ -1095,7 +1095,7 @@
     {
       "name": "Studio · Research Sources Card",
       "type": "rectangle",
-      "text": "🔍 Checked 3 sources · Verified\n• react.dev/reference\n• tailwindcss.com/docs\n• github.com/LukaG712/Frontwork",
+      "text": "🔍 Checked 3 sources · Verified\n• react.dev/reference\n• tailwindcss.com/docs\n• github.com/LukaG712/OrtheseDesign",
       "width": 332,
       "height": 146,
       "color": "#e4e4e7",

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Theme } from '@astryxdesign/core/theme'
 import { AI_PROVIDER_PRESETS, type AiProviderId, type AiRequestConfig, type AiThemeResult } from '../../shared/aiTypes'
 import { ASTRYX_COMPONENT_KIT, ASTRYX_PAGE_TEMPLATES, ASTRYX_THEMES, type AstryxPageTemplate } from '../../shared/astryxCatalog'
-import type { FrontworkKitPack } from '../../shared/kitPack'
+import type { OrtheseDesignKitPack } from '../../shared/kitPack'
 import type { AstryxThemeId, CanvasDocument } from '../../shared/schema'
 import { BUILTIN_UI_LIBRARY } from '../../shared/uiLibraryCatalog'
 import { getAstryxTheme } from './astryxThemes'
@@ -25,6 +25,8 @@ import {
   saveColorTokens,
   saveLibraryComponents,
   saveProjects,
+  saveRadiusTokens,
+  saveSpacingTokens,
   saveWorkspaceSettings,
   syncLibrariesToDisk,
   syncWorkspaceToDisk,
@@ -46,10 +48,22 @@ function App() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
   const [pendingComponent, setPendingComponent] = useState<LibraryComponent | null>(null)
   const [pendingTemplate, setPendingTemplate] = useState<AstryxPageTemplate | null>(null)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => Boolean(loadWorkspaceSettings().defaultSidebarCollapsed))
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => Boolean(settings.defaultSidebarCollapsed))
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [openAiPromptSignal, setOpenAiPromptSignal] = useState(0)
   const [initialAiPrompt, setInitialAiPrompt] = useState('')
+
+  const hydratedRef = useRef(!window.frontwork?.storage)
+  const userToggledSidebarRef = useRef(false)
+  const projectsRef = useRef(projects)
+  projectsRef.current = projects
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+
+  function toggleSidebar() {
+    userToggledSidebarRef.current = true
+    setSidebarCollapsed((collapsed) => !collapsed)
+  }
 
   const activeProject = projects.find((project) => project.id === activeProjectId)
   const activeAstryxTheme: AstryxThemeId = settings.astryxTheme ?? 'neutral'
@@ -69,21 +83,32 @@ function App() {
 
   useEffect(() => {
     let active = true
-    void hydrateWorkspaceFromDisk().then((hydrated) => {
-      if (!active || !hydrated) return
-      setProjects(hydrated.workspace.projects)
-      setSettings(hydrated.workspace.settings)
-      setComponents(hydrated.libraries.components)
-      setTokens(hydrated.libraries.tokens)
-      if (hydrated.libraries.spacingTokens) setSpacingTokens(hydrated.libraries.spacingTokens)
-      if (hydrated.libraries.radiusTokens) setRadiusTokens(hydrated.libraries.radiusTokens)
-    }).catch(() => undefined)
+    void hydrateWorkspaceFromDisk()
+      .then((hydrated) => {
+        if (!active || !hydrated) return
+        projectsRef.current = hydrated.workspace.projects
+        settingsRef.current = hydrated.workspace.settings
+        setProjects(hydrated.workspace.projects)
+        setSettings(hydrated.workspace.settings)
+        if (!userToggledSidebarRef.current) {
+          setSidebarCollapsed(Boolean(hydrated.workspace.settings.defaultSidebarCollapsed))
+        }
+        setComponents(hydrated.libraries.components)
+        setTokens(hydrated.libraries.tokens)
+        if (hydrated.libraries.spacingTokens) setSpacingTokens(hydrated.libraries.spacingTokens)
+        if (hydrated.libraries.radiusTokens) setRadiusTokens(hydrated.libraries.radiusTokens)
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) hydratedRef.current = true
+      })
     return () => { active = false }
   }, [])
 
   useEffect(() => {
+    if (!hydratedRef.current) return
     saveWorkspaceSettings(settings)
-    syncWorkspaceToDisk(projects, settings)
+    syncWorkspaceToDisk(projectsRef.current, settings)
   }, [settings])
 
   useEffect(() => {
@@ -91,15 +116,9 @@ function App() {
   }, [settings.uiDensity])
 
   useEffect(() => {
-    const applyTheme = () => {
-      const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
-      document.documentElement.dataset.theme = settings.theme === 'system' ? (prefersDark ? 'dark' : 'light') : settings.theme
-    }
-    applyTheme()
-    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)')
-    mediaQuery?.addEventListener?.('change', applyTheme)
-    return () => mediaQuery?.removeEventListener?.('change', applyTheme)
-  }, [settings.theme])
+    document.documentElement.dataset.theme = 'dark'
+    document.documentElement.classList.add('dark')
+  }, [])
 
   useEffect(() => {
     function handleGlobalShortcut(event: KeyboardEvent) {
@@ -111,7 +130,7 @@ function App() {
       }
       if (mod && event.key === '\\') {
         event.preventDefault()
-        setSidebarCollapsed((collapsed) => !collapsed)
+        toggleSidebar()
       }
     }
     window.addEventListener('keydown', handleGlobalShortcut)
@@ -119,9 +138,12 @@ function App() {
   }, [])
 
   function updateProjects(next: Project[]) {
+    projectsRef.current = next
     setProjects(next)
     saveProjects(next)
-    syncWorkspaceToDisk(next, settings)
+    if (hydratedRef.current) {
+      syncWorkspaceToDisk(next, settingsRef.current)
+    }
   }
 
   function createProject() {
@@ -140,9 +162,15 @@ function App() {
 
   function renameProject(id: string, name: string) {
     const now = Date.now()
-    updateProjects(projects.map((project) => project.id === id
-      ? { ...project, name: name.trim() || project.name, updatedAt: now }
-      : project))
+    setProjects((current) => {
+      const next = current.map((project) =>
+        project.id === id ? { ...project, name: name.trim() || project.name, updatedAt: now } : project
+      )
+      projectsRef.current = next
+      saveProjects(next)
+      if (hydratedRef.current) syncWorkspaceToDisk(next, settingsRef.current)
+      return next
+    })
   }
 
   function deleteProject(project: Project) {
@@ -154,7 +182,13 @@ function App() {
       // The project record can still be removed if local storage is unavailable.
     }
     void window.frontwork?.storage?.deleteProject(project.id).catch(() => undefined)
-    updateProjects(projects.filter((item) => item.id !== project.id))
+    setProjects((current) => {
+      const next = current.filter((item) => item.id !== project.id)
+      projectsRef.current = next
+      saveProjects(next)
+      if (hydratedRef.current) syncWorkspaceToDisk(next, settingsRef.current)
+      return next
+    })
     if (activeProjectId === project.id) setActiveProjectId(null)
   }
 
@@ -176,7 +210,13 @@ function App() {
     } catch {
       // Fall back to empty canvas if copy read fails.
     }
-    updateProjects([cloned, ...projects])
+    setProjects((current) => {
+      const next = [cloned, ...current]
+      projectsRef.current = next
+      saveProjects(next)
+      if (hydratedRef.current) syncWorkspaceToDisk(next, settingsRef.current)
+      return next
+    })
   }
 
   function importProjectJson(name: string, doc: CanvasDocument) {
@@ -190,7 +230,7 @@ function App() {
       // Ignore localStorage quota errors.
     }
     void window.frontwork?.storage?.saveDocument(newId, titledDoc).catch(() => undefined)
-    updateProjects([imported, ...projects])
+    updateProjects([imported, ...projectsRef.current])
     setActiveProjectId(newId)
     setActiveView('Canvas')
   }
@@ -198,7 +238,9 @@ function App() {
   function updateComponents(next: LibraryComponent[]) {
     setComponents(next)
     saveLibraryComponents(next)
-    syncLibrariesToDisk(next, tokens, spacingTokens, radiusTokens)
+    if (hydratedRef.current) {
+      syncLibrariesToDisk(next, tokens, spacingTokens, radiusTokens)
+    }
   }
 
   function createComponent(name: string) {
@@ -226,7 +268,9 @@ function App() {
   function updateTokens(next: ColorToken[]) {
     setTokens(next)
     saveColorTokens(next)
-    syncLibrariesToDisk(components, next, spacingTokens, radiusTokens)
+    if (hydratedRef.current) {
+      syncLibrariesToDisk(components, next, spacingTokens, radiusTokens)
+    }
   }
 
   function createToken(name: string, value: string) {
@@ -245,10 +289,14 @@ function App() {
     setSpacingTokens(nextSpacing)
     setRadiusTokens(nextRadius)
     saveColorTokens(nextColors)
-    syncLibrariesToDisk(components, nextColors, nextSpacing, nextRadius)
+    saveSpacingTokens(nextSpacing)
+    saveRadiusTokens(nextRadius)
+    if (hydratedRef.current) {
+      syncLibrariesToDisk(components, nextColors, nextSpacing, nextRadius)
+    }
   }
 
-  function installKitPack(pack: FrontworkKitPack) {
+  function installKitPack(pack: OrtheseDesignKitPack) {
     const existingCompNames = new Set(components.map((c) => c.name.toLowerCase()))
     const addedComponents: LibraryComponent[] = pack.components
       .filter((c) => !existingCompNames.has(c.name.toLowerCase()))
@@ -263,7 +311,9 @@ function App() {
     setTokens(nextTokens)
     saveLibraryComponents(nextComponents)
     saveColorTokens(nextTokens)
-    syncLibrariesToDisk(nextComponents, nextTokens, spacingTokens, radiusTokens)
+    if (hydratedRef.current) {
+      syncLibrariesToDisk(nextComponents, nextTokens, spacingTokens, radiusTokens)
+    }
   }
 
   function applyAiTheme(theme: AiThemeResult) {
@@ -282,7 +332,10 @@ function App() {
     setTokens(nextColors)
     setRadiusTokens(nextRadius)
     saveColorTokens(nextColors)
-    syncLibrariesToDisk(components, nextColors, spacingTokens, nextRadius)
+    saveRadiusTokens(nextRadius)
+    if (hydratedRef.current) {
+      syncLibrariesToDisk(components, nextColors, spacingTokens, nextRadius)
+    }
   }
 
   function selectAstryxTheme(themeId: AstryxThemeId) {
@@ -381,13 +434,6 @@ function App() {
       shortcut: 'Ctrl+\\',
       onRun: () => setSidebarCollapsed((c) => !c)
     },
-    {
-      id: 'ws-theme-toggle',
-      label: settings.theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme',
-      group: 'Workspace',
-      keywords: 'appearance dark light mode',
-      onRun: () => setSettings((s) => ({ ...s, theme: s.theme === 'dark' ? 'light' : 'dark' }))
-    },
     ...ASTRYX_PAGE_TEMPLATES.map((tpl) => ({
       id: `astryx-tpl-${tpl.id}`,
       label: `Insert Template: ${tpl.name}`,
@@ -416,7 +462,7 @@ function App() {
       keywords: `${item.type} ${item.category} component`,
       onRun: () => insertComponent(item)
     }))
-  ], [sidebarCollapsed, settings.theme, activeAstryxTheme, projects, components, tokens, spacingTokens, radiusTokens])
+  ], [sidebarCollapsed, activeAstryxTheme, projects, components, tokens, spacingTokens, radiusTokens])
 
   const [isMaximized, setIsMaximized] = useState(false)
   const isMac = window.frontwork?.platform === 'darwin'
@@ -438,19 +484,18 @@ function App() {
   }, [])
 
   const workspaceInitial = settings.workspaceName.trim().slice(0, 1).toUpperCase() || 'P'
-  const isDark = settings.theme === 'dark' || (settings.theme === 'system' && (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false))
 
   return (
-    <Theme theme={getAstryxTheme(activeAstryxTheme)} mode={settings.theme}>
+    <Theme theme={getAstryxTheme(activeAstryxTheme)} mode="dark">
       <div className="desktop-frame">
         <div
           className={`app-titlebar${isMac ? ' is-mac' : ''}`}
           onDoubleClick={() => void window.frontwork?.windowControls?.toggleMaximize()}
         >
           <div className="titlebar-menus">
-            <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Home')}>Frontwork</button>
+            <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Home')}>Orthese Design</button>
             <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Projects')}>Workspace</button>
-            <button type="button" className="titlebar-menu-btn" onClick={() => setSidebarCollapsed((c) => !c)}>View</button>
+            <button type="button" className="titlebar-menu-btn" onClick={toggleSidebar}>View</button>
             <button type="button" className="titlebar-menu-btn" onClick={() => setPaletteOpen(true)}>Commands</button>
           </div>
           <div className="titlebar-drag-spacer" />
@@ -494,7 +539,7 @@ function App() {
           workspaceName={settings.workspaceName}
           activeThemeName={activeAstryxMeta.name}
           collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          onToggleCollapse={toggleSidebar}
           onOpenPalette={() => setPaletteOpen(true)}
           onCreateProject={createProject}
           onOpenProject={openProject}
@@ -531,15 +576,6 @@ function App() {
 
             <div className="topbar-actions">
               <Badge label={`Astryx · ${activeAstryxMeta.name}`} variant="neutral" />
-              <button
-                type="button"
-                className="topbar-icon-btn"
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                onClick={() => setSettings((s) => ({ ...s, theme: isDark ? 'light' : 'dark' }))}
-              >
-                {isDark ? '☀' : '☾'}
-              </button>
               <button className="avatar-button" aria-label="Open settings" onClick={() => setActiveView('Settings')}>{workspaceInitial}</button>
             </div>
           </header>
@@ -585,6 +621,7 @@ function App() {
             />
           ) : activeView === 'Canvas' ? (
             <CanvasEditor
+              key={activeProject?.id ?? 'scratch'}
               projectId={activeProject?.id}
               projectTitle={activeProject?.name}
               insertComponent={pendingComponent}
@@ -600,6 +637,7 @@ function App() {
               defaultUseAstryx={settings.assistant?.defaultUseAstryx ?? true}
               openAiPromptSignal={openAiPromptSignal}
               initialAiPrompt={initialAiPrompt}
+              onConsumeInitialAiPrompt={() => setInitialAiPrompt('')}
               onComponentInserted={() => setPendingComponent(null)}
               onTemplateInserted={() => setPendingTemplate(null)}
               onTitleChange={activeProject ? (title) => renameProject(activeProject.id, title) : undefined}

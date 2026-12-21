@@ -1,0 +1,31 @@
+{
+  "format": "frontwork-kit-v1",
+  "id": "shadcn-ui",
+  "name": "shadcn/ui",
+  "description": "Genuine upstream shadcn/ui primitives installed directly via the official shadcn CLI (Radix + Tailwind CSS v4).",
+  "author": "shadcn (MIT)",
+  "version": "4.0.0",
+  "category": "Design Systems",
+  "accent": "#e4e4e7",
+  "tokens": [
+    { "name": "Zinc Background", "value": "#09090b" },
+    { "name": "Zinc Card", "value": "#18181b" },
+    { "name": "Zinc Border", "value": "#27272a" },
+    { "name": "Zinc Muted", "value": "#a1a1aa" },
+    { "name": "Zinc Primary", "value": "#fafafa" },
+    { "name": "Destructive Red", "value": "#ef4444" }
+  ],
+  "components": [
+    { "name": "shadcn · Primary Button", "type": "button", "text": "Deploy Project", "width": 164, "height": 44, "color": "#09090b", "background": "#fafafa", "borderRadius": 8, "category": "Actions", "externalLibrary": "shadcn-ui", "externalComponent": "button", "externalVariant": "default" },
+    { "name": "shadcn · Outline Button", "type": "button", "text": "View Diff", "width": 148, "height": 44, "color": "#fafafa", "background": "#18181b", "borderRadius": 8, "category": "Actions", "externalLibrary": "shadcn-ui", "externalComponent": "button", "externalVariant": "outline" },
+    { "name": "shadcn · Badge", "type": "button", "text": "shadcn/ui v4", "width": 132, "height": 32, "color": "#09090b", "background": "#fafafa", "borderRadius": 999, "category": "Feedback", "externalLibrary": "shadcn-ui", "externalComponent": "badge" },
+    { "name": "shadcn · Card", "type": "rectangle", "text": "Deploy Workspace", "width": 290, "height": 148, "color": "#fafafa", "background": "#18181b", "borderRadius": 12, "category": "Surfaces", "externalLibrary": "shadcn-ui", "externalComponent": "card" },
+    { "name": "shadcn · Input", "type": "button", "text": "team@shadcn.com", "width": 260, "height": 44, "color": "#a1a1aa", "background": "#18181b", "borderRadius": 8, "category": "Inputs", "externalLibrary": "shadcn-ui", "externalComponent": "input" },
+    { "name": "shadcn · Switch", "type": "button", "text": "Edge Runtime", "width": 196, "height": 40, "color": "#fafafa", "background": "transparent", "borderRadius": 8, "category": "Inputs", "externalLibrary": "shadcn-ui", "externalComponent": "switch" },
+    { "name": "shadcn · Tabs", "type": "rectangle", "text": "Preview / Code", "width": 280, "height": 108, "color": "#fafafa", "background": "#18181b", "borderRadius": 10, "category": "Navigation", "externalLibrary": "shadcn-ui", "externalComponent": "tabs" },
+    { "name": "shadcn · Accordion", "type": "rectangle", "text": "Own your component code", "width": 280, "height": 110, "color": "#fafafa", "background": "#18181b", "borderRadius": 10, "category": "Disclosure", "externalLibrary": "shadcn-ui", "externalComponent": "accordion" },
+    { "name": "shadcn · Alert", "type": "rectangle", "text": "CLI Ready", "width": 290, "height": 96, "color": "#fafafa", "background": "#18181b", "borderRadius": 10, "category": "Feedback", "externalLibrary": "shadcn-ui", "externalComponent": "alert" },
+    { "name": "shadcn · Progress", "type": "rectangle", "text": "68%", "width": 260, "height": 32, "color": "#fafafa", "background": "#18181b", "borderRadius": 999, "category": "Feedback", "externalLibrary": "shadcn-ui", "externalComponent": "progress" },
+    { "name": "shadcn · Slider", "type": "rectangle", "text": "55", "width": 260, "height": 36, "color": "#fafafa", "background": "transparent", "borderRadius": 999, "category": "Inputs", "externalLibrary": "shadcn-ui", "externalComponent": "slider" }
+  ]
+}

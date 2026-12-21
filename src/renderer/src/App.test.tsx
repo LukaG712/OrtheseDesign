@@ -20,7 +20,56 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Frontwork workspace', () => {
+describe('Orthese Design workspace', () => {
+  it('offers a manual canvas before optional AI assistance', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const manualEntry = screen.getByRole('button', { name: /Start with a blank canvas/ })
+    const aiAssistance = screen.getByRole('region', { name: 'Optional AI assistance' })
+    expect(manualEntry.compareDocumentPosition(aiAssistance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Describe a screen or component for AI agents to build' })).toBeTruthy()
+
+    await user.click(manualEntry)
+    expect(screen.getByLabelText('Design name')).toBeTruthy()
+  })
+
+  it('imports a Research handoff as an editable project', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    const handoff = {
+      format: 'orthese-handoff',
+      version: 1,
+      kind: 'research-capture',
+      exportedAt: '2026-01-01T10:10:00.000Z',
+      data: {
+        url: 'https://example.com/design',
+        title: 'Example design page',
+        description: 'A page worth studying.',
+        capturedAt: '2026-01-01T10:00:00.000Z',
+        savedAt: '2026-01-01T10:05:00.000Z',
+        collection: 'Landing pages',
+        sections: [{ id: 'hero', heading: 'Hero', text: 'A clear headline and call to action.' }],
+        notes: 'Study the spacing.',
+        tags: ['layout', 'typography'],
+        snapshotDataUrl: 'data:image/png;base64,AA=='
+      }
+    }
+    const file = new File([JSON.stringify(handoff)], 'example.orthese-handoff.json', { type: 'application/json' })
+    await user.upload(screen.getByLabelText('Import project or research handoff'), file)
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')?.textContent ?? '').toBe('')
+      expect((screen.getByLabelText('Design name') as HTMLInputElement).value).toBe('Research — Example design page')
+    })
+    expect(screen.getByAltText('Page snapshot — Example design page')).toBeTruthy()
+    expect(JSON.parse(window.localStorage.getItem('frontwork.projects.v1') ?? '[]')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'Research — Example design page' })])
+    )
+  })
+
   it('creates, renames, opens, and deletes a saved project', async () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -72,14 +121,19 @@ describe('Frontwork workspace', () => {
     expect((screen.getByLabelText('Text color') as HTMLInputElement).value).toBe('#6f5be8')
   })
 
-  it('persists workspace preferences and applies the selected theme', async () => {
+  it('locks workspace appearance to dark mode, migrates legacy light settings, and persists preferences', async () => {
+    window.localStorage.setItem('frontwork.settings.v1', JSON.stringify({ theme: 'light' }))
     const user = userEvent.setup()
     render(<App />)
 
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(screen.queryByRole('button', { name: /switch to (light|dark) mode/i })).toBeNull()
+
     await user.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.queryByLabelText('Color theme')).toBeNull()
     await user.clear(screen.getByLabelText('Workspace name'))
     await user.type(screen.getByLabelText('Workspace name'), 'Studio North')
-    await user.selectOptions(screen.getByLabelText('Color theme'), 'dark')
     await user.click(screen.getByLabelText('Confirm before deleting projects'))
 
     expect(document.documentElement.dataset.theme).toBe('dark')
@@ -90,5 +144,52 @@ describe('Frontwork workspace', () => {
         confirmDelete: false
       })
     })
+  })
+
+  it('does not overwrite workspace on disk before loadWorkspace resolves', async () => {
+    const user = userEvent.setup()
+    const { createDefaultDocument, defaultSettings } = await import('../../shared/schema')
+    let resolveWorkspace!: (value: { version: 2; projects: { id: string; name: string; createdAt: number; updatedAt: number }[]; settings: typeof defaultSettings }) => void
+    const loadWorkspace = vi.fn(
+      () =>
+        new Promise<{ version: 2; projects: { id: string; name: string; createdAt: number; updatedAt: number }[]; settings: typeof defaultSettings }>((resolve) => {
+          resolveWorkspace = resolve
+        })
+    )
+    const saveWorkspace = vi.fn(async () => undefined)
+    window.frontwork.storage = {
+      hasWorkspace: vi.fn(async () => true),
+      loadWorkspace,
+      saveWorkspace,
+      loadLibraries: vi.fn(async () => ({ version: 2 as const, components: [], tokens: [] })),
+      saveLibraries: vi.fn(async () => undefined),
+      loadDocument: vi.fn(async (_projectId: string, fallbackTitle?: string) => createDefaultDocument(fallbackTitle ?? 'Untitled')),
+      saveDocument: vi.fn(async () => undefined),
+      deleteProject: vi.fn(async () => undefined),
+      saveRecovery: vi.fn(async () => undefined),
+      loadRecovery: vi.fn(async () => null),
+      clearRecovery: vi.fn(async () => undefined),
+      importImage: vi.fn(async () => null)
+    }
+
+    render(<App />)
+
+    // Mutate settings while disk hydration is still in flight; disk state must not be overwritten.
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    await user.selectOptions(screen.getByLabelText('Interface density'), 'compact')
+    expect(loadWorkspace).toHaveBeenCalledTimes(1)
+    expect(saveWorkspace).not.toHaveBeenCalled()
+
+    resolveWorkspace({
+      version: 2,
+      projects: [{ id: 'disk-proj-1', name: 'Hydrated Disk Project', createdAt: 1000, updatedAt: 2000 }],
+      settings: defaultSettings
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    expect(await screen.findByRole('button', { name: 'Open Hydrated Disk Project' })).toBeTruthy()
+    for (const call of saveWorkspace.mock.calls as unknown as Array<[{ projects?: unknown[] }]>) {
+      expect(call[0].projects?.length).toBeGreaterThan(0)
+    }
   })
 })

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
 import {
@@ -17,6 +17,10 @@ import {
   type ExportPreferences,
   type WorkspaceSettings
 } from '../../../shared/schema'
+import {
+  CURATED_UPSTREAM_SKILLS,
+  type AgentSkill
+} from '../../../shared/skillsCatalog'
 
 type SettingsSection = 'general' | 'canvas' | 'ai' | 'export' | 'shortcuts'
 
@@ -27,9 +31,9 @@ type SettingsViewProps = {
 
 const MCP_CONFIG_SNIPPET = JSON.stringify({
   mcpServers: {
-    frontwork: {
+    'orthese-design': {
       command: 'node',
-      args: ['<path-to-frontwork>/out/main/mcp.js']
+      args: ['<path-to-orthese-design>/out/main/mcp.js']
     }
   }
 }, null, 2)
@@ -70,10 +74,11 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   const assistant = {
     enabled: settings.assistant?.enabled ?? true,
     provider,
-    endpointUrl: settings.assistant?.endpointUrl || preset.defaultBaseUrl,
-    model: settings.assistant?.model || preset.defaultModel,
+    endpointUrl: settings.assistant?.endpointUrl ?? preset.defaultBaseUrl,
+    model: settings.assistant?.model ?? preset.defaultModel,
     animateCursors: settings.assistant?.animateCursors ?? true,
-    defaultUseAstryx: settings.assistant?.defaultUseAstryx ?? true
+    defaultUseAstryx: settings.assistant?.defaultUseAstryx ?? true,
+    disabledSkillIds: settings.assistant?.disabledSkillIds ?? []
   }
 
   const canvas: CanvasPreferences = {
@@ -87,10 +92,17 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   }
 
   const [copiedMcp, setCopiedMcp] = useState(false)
+  const copiedMcpTimerRef = useRef<number | null>(null)
   const [apiKeyInput, setApiKeyInput] = useState('')
-  const [keyStatus, setKeyStatus] = useState<AiKeyStatus>({ openrouter: false, openai: false, anthropic: false })
+  const [keyStatus, setKeyStatus] = useState<AiKeyStatus>({ openrouter: false, openai: false, anthropic: false, junie: false })
   const [keyMessage, setKeyMessage] = useState('')
   const [testStatus, setTestStatus] = useState<{ state: 'idle' | 'testing' | 'ok' | 'error'; message: string }>({ state: 'idle', message: '' })
+  const [installedSkills, setInstalledSkills] = useState<AgentSkill[]>([])
+  const [skillsStatus, setSkillsStatus] = useState('')
+  const [newSkillName, setNewSkillName] = useState('')
+  const [newSkillDesc, setNewSkillDesc] = useState('')
+  const [newSkillBody, setNewSkillBody] = useState('')
+  const [installingUpstreamSkillId, setInstallingUpstreamSkillId] = useState<string | null>(null)
   const [updateState, setUpdateState] = useState<{
     status: 'idle' | 'checking' | 'installing' | 'done' | 'error'
     message: string
@@ -106,6 +118,9 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     void window.frontwork?.ai?.getKeyStatus().then((status) => {
       if (active && status) setKeyStatus(status)
     }).catch(() => undefined)
+    void window.frontwork?.skills?.list().then((res) => {
+      if (active && res.ok) setInstalledSkills(res.skills)
+    }).catch(() => undefined)
     const unsubscribeProgress = window.frontwork?.updates?.onProgress?.((progress) => {
       if (!active) return
       setUpdateState((current) => ({ ...current, status: 'installing', message: progress.status }))
@@ -113,6 +128,10 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     return () => {
       active = false
       unsubscribeProgress?.()
+      if (copiedMcpTimerRef.current) {
+        window.clearTimeout(copiedMcpTimerRef.current)
+        copiedMcpTimerRef.current = null
+      }
     }
   }, [])
 
@@ -163,25 +182,35 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       setKeyMessage('OS-encrypted key storage is available in the desktop app.')
       return
     }
-    const result = await aiBridge.setKey(provider, apiKeyInput.trim())
-    if (result.ok) {
-      setApiKeyInput('')
-      setKeyMessage(apiKeyInput.trim() ? `Saved ${preset.label} API key in OS keychain.` : `Cleared ${preset.label} API key.`)
-      const status = await aiBridge.getKeyStatus()
-      setKeyStatus(status)
-    } else {
-      setKeyMessage(result.error ?? 'Could not save API key.')
+    try {
+      const result = await aiBridge.setKey(provider, apiKeyInput.trim())
+      if (result.ok) {
+        setApiKeyInput('')
+        setKeyMessage(apiKeyInput.trim() ? `Saved ${preset.label} API key in OS keychain.` : `Cleared ${preset.label} API key.`)
+        const status = await aiBridge.getKeyStatus()
+        setKeyStatus(status)
+      } else {
+        setKeyMessage(result.error ?? 'Could not save API key.')
+      }
+    } catch (error) {
+      setKeyMessage(error instanceof Error ? error.message : 'Could not save API key.')
     }
   }
 
   async function handleClearKey() {
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) return
-    const result = await aiBridge.setKey(provider, '')
-    if (result.ok) {
-      setKeyMessage(`Cleared ${preset.label} API key.`)
-      const status = await aiBridge.getKeyStatus()
-      setKeyStatus(status)
+    try {
+      const result = await aiBridge.setKey(provider, '')
+      if (result.ok) {
+        setKeyMessage(`Cleared ${preset.label} API key.`)
+        const status = await aiBridge.getKeyStatus()
+        setKeyStatus(status)
+      } else {
+        setKeyMessage(result.error ?? 'Could not clear API key.')
+      }
+    } catch (error) {
+      setKeyMessage(error instanceof Error ? error.message : 'Could not clear API key.')
     }
   }
 
@@ -192,15 +221,115 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       return
     }
     setTestStatus({ state: 'testing', message: `Testing ${preset.label}…` })
-    const result = await aiBridge.testConnection({
-      provider,
-      baseUrl: assistant.endpointUrl,
-      model: assistant.model
-    })
-    if (result.ok) {
-      setTestStatus({ state: 'ok', message: result.data.message })
-    } else {
-      setTestStatus({ state: 'error', message: result.error })
+    try {
+      const result = await aiBridge.testConnection({
+        provider,
+        baseUrl: assistant.endpointUrl,
+        model: assistant.model
+      })
+      if (result.ok) {
+        setTestStatus({ state: 'ok', message: result.data.message })
+      } else {
+        setTestStatus({ state: 'error', message: result.error })
+      }
+    } catch (error) {
+      setTestStatus({ state: 'error', message: error instanceof Error ? error.message : 'Connection test failed.' })
+    }
+  }
+
+  async function handleRefreshSkills() {
+    const skillsBridge = window.frontwork?.skills
+    if (!skillsBridge) {
+      setSkillsStatus('Skill scanning runs in the Orthese Design desktop app.')
+      return
+    }
+    try {
+      const res = await skillsBridge.list()
+      if (res.ok) {
+        setInstalledSkills(res.skills)
+        setSkillsStatus(`Loaded ${res.skills.length} skill${res.skills.length === 1 ? '' : 's'}.`)
+      } else {
+        setSkillsStatus(res.error ?? 'Could not scan skills.')
+      }
+    } catch (error) {
+      setSkillsStatus(error instanceof Error ? error.message : 'Could not scan skills.')
+    }
+  }
+
+  function handleToggleSkill(skillId: string, enabled: boolean) {
+    const current = new Set(assistant.disabledSkillIds)
+    if (enabled) current.delete(skillId)
+    else current.add(skillId)
+    updateAssistant({ disabledSkillIds: Array.from(current) })
+  }
+
+  async function handleSaveCustomSkill() {
+    const skillsBridge = window.frontwork?.skills
+    if (!skillsBridge) {
+      setSkillsStatus('Saving custom SKILL.md files requires the Orthese Design desktop app.')
+      return
+    }
+    try {
+      const res = await skillsBridge.save({
+        name: newSkillName.trim(),
+        description: newSkillDesc.trim(),
+        body: newSkillBody.trim()
+      })
+      if (res.ok) {
+        setNewSkillName('')
+        setNewSkillDesc('')
+        setNewSkillBody('')
+        setSkillsStatus(`Saved custom skill "${res.skill?.name ?? 'skill'}".`)
+        await handleRefreshSkills()
+      } else {
+        setSkillsStatus(res.error ?? 'Could not save custom skill.')
+      }
+    } catch (error) {
+      setSkillsStatus(error instanceof Error ? error.message : 'Could not save custom skill.')
+    }
+  }
+
+  async function handleDeleteCustomSkill(skill: AgentSkill) {
+    const skillsBridge = window.frontwork?.skills
+    if (!skillsBridge) return
+    try {
+      const res = await skillsBridge.delete(skill.id)
+      if (res.ok) {
+        setSkillsStatus(`Deleted custom skill "${skill.name}".`)
+        await handleRefreshSkills()
+      } else {
+        setSkillsStatus(res.error ?? 'Could not delete skill.')
+      }
+    } catch (error) {
+      setSkillsStatus(error instanceof Error ? error.message : 'Could not delete skill.')
+    }
+  }
+
+  async function handleInstallUpstreamSkill(id: string, name: string, command: string) {
+    const installFn = window.frontwork?.kits?.installInProject
+    if (!installFn) {
+      try {
+        await navigator.clipboard.writeText(command)
+        setSkillsStatus(`Copied install command for ${name}: ${command}`)
+      } catch {
+        setSkillsStatus(`Run in your terminal: ${command}`)
+      }
+      return
+    }
+    setInstallingUpstreamSkillId(id)
+    setSkillsStatus(`Installing ${name} skill…`)
+    try {
+      const res = await installFn(command)
+      if (res.ok) {
+        setSkillsStatus(`Installed ${name} skill in ${res.projectName ?? 'project'}.`)
+        await handleRefreshSkills()
+      } else {
+        setSkillsStatus(res.error ?? `Failed to install ${name} skill.`)
+      }
+    } catch (error) {
+      setSkillsStatus(error instanceof Error ? error.message : `Failed to install ${name} skill.`)
+    } finally {
+      setInstallingUpstreamSkillId(null)
     }
   }
 
@@ -208,7 +337,11 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     try {
       await navigator.clipboard.writeText(MCP_CONFIG_SNIPPET)
       setCopiedMcp(true)
-      window.setTimeout(() => setCopiedMcp(false), 1800)
+      if (copiedMcpTimerRef.current) window.clearTimeout(copiedMcpTimerRef.current)
+      copiedMcpTimerRef.current = window.setTimeout(() => {
+        setCopiedMcp(false)
+        copiedMcpTimerRef.current = null
+      }, 1800)
     } catch {
       // Clipboard may be unavailable.
     }
@@ -220,10 +353,10 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     const url = URL.createObjectURL(blob)
     const link = window.document.createElement('a')
     link.href = url
-    link.download = 'frontwork-settings.json'
+    link.download = 'orthese-design-settings.json'
     link.click()
     URL.revokeObjectURL(url)
-    setDataMessage('Exported frontwork-settings.json (API keys are excluded for security).')
+    setDataMessage('Exported orthese-design-settings.json (API keys are excluded for security).')
   }
 
   async function handleImportSettings(event: ChangeEvent<HTMLInputElement>) {
@@ -242,7 +375,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   }
 
   function handleResetDefaults() {
-    if (!window.confirm('Reset all Frontwork settings to their default values? (Your saved projects and OS-keychain API keys will not be deleted.)')) return
+    if (!window.confirm('Reset all Orthese Design settings to their default values? (Your saved projects and OS-keychain API keys will not be deleted.)')) return
     onChange({ ...defaultSettings })
     setDataMessage('Settings reset to defaults.')
   }
@@ -276,7 +409,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
           hasUpdate: false,
           latestVersion: result.latestVersion,
           releaseUrl: result.releaseUrl,
-          message: `You're up to date on Frontwork v${result.currentVersion}.`
+          message: `You're up to date on Orthese Design v${result.currentVersion}.`
         })
       }
     } catch {
@@ -288,14 +421,18 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     const updatesBridge = window.frontwork?.updates
     if (!updatesBridge?.downloadAndRestart || !updateState.downloadUrl || !updateState.assetName) {
       if (updateState.releaseUrl) {
-        void updatesBridge?.openRelease(updateState.releaseUrl)
+        void updatesBridge?.openRelease(updateState.releaseUrl).catch(() => undefined)
       }
       return
     }
     setUpdateState((current) => ({ ...current, status: 'installing', message: `Downloading v${current.latestVersion} in the background…` }))
-    const result = await updatesBridge.downloadAndRestart(updateState.downloadUrl, updateState.assetName)
-    if (!result.ok) {
-      setUpdateState((current) => ({ ...current, status: 'error', message: result.error ?? 'Background update failed.' }))
+    try {
+      const result = await updatesBridge.downloadAndRestart(updateState.downloadUrl, updateState.assetName)
+      if (!result.ok) {
+        setUpdateState((current) => ({ ...current, status: 'error', message: result.error ?? 'Background update failed.' }))
+      }
+    } catch (error) {
+      setUpdateState((current) => ({ ...current, status: 'error', message: error instanceof Error ? error.message : 'Background update failed.' }))
     }
   }
 
@@ -348,21 +485,9 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Appearance</h2>
-                  <p>Choose light/dark mode, UI density, and any of Meta&apos;s 7 official Astryx design system themes.</p>
+                  <p>Obsidian dark studio appearance, UI density, and Meta&apos;s 7 official Astryx design system themes.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 10 }}>
-                  <label className="settings-field">
-                    <span>Color theme</span>
-                    <select
-                      aria-label="Color theme"
-                      value={settings.theme}
-                      onChange={(event) => onChange({ ...settings, theme: event.target.value as WorkspaceSettings['theme'] })}
-                    >
-                      <option value="system">System</option>
-                      <option value="light">Light</option>
-                      <option value="dark">Dark</option>
-                    </select>
-                  </label>
                   <label className="settings-field">
                     <span>Astryx design system theme</span>
                     <select
@@ -424,7 +549,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Software Updates</h2>
-                  <p>Check GitHub Releases for newer Frontwork desktop installers.</p>
+                  <p>Check GitHub Releases for newer Orthese Design desktop installers.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <div className="settings-key-row">
@@ -470,7 +595,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Security &amp; Sandbox</h2>
-                  <p>Active desktop isolation and local-first privacy protections enforced by Frontwork.</p>
+                  <p>Active desktop isolation and local-first privacy protections enforced by Orthese Design.</p>
                 </div>
                 <div className="security-badge-grid" role="list" aria-label="Active security protections">
                   <span className="security-pill" role="listitem">✓ Context Isolation &amp; Sandbox</span>
@@ -561,7 +686,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Autosave</h2>
-                  <p>How quickly Frontwork writes canvas edits to local atomic storage after you stop editing.</p>
+                  <p>How quickly Orthese Design writes canvas edits to local atomic storage after you stop editing.</p>
                 </div>
                 <label className="settings-field">
                   <span>Autosave debounce</span>
@@ -580,107 +705,266 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
           )}
 
           {activeSection === 'ai' && (
-            <div className="settings-group">
-              <div>
-                <h2>AI Providers (BYOK)</h2>
-                <p>Connect OpenRouter, OpenAI, or Anthropic Claude for AI canvas generation, critique &amp; auto-polish, theme tokens, and diff-gated live code edits. Keys are encrypted via your OS keychain and never stored in project files.</p>
-              </div>
-              <div style={{ display: 'grid', gap: 12 }}>
-                <label className="settings-field">
-                  <span>Provider</span>
-                  <select
-                    aria-label="AI provider"
-                    value={provider}
-                    onChange={(event) => handleProviderChange(event.target.value as AiProviderId)}
-                  >
-                    <option value="openrouter">OpenRouter (100+ models)</option>
-                    <option value="openai">OpenAI</option>
-                    <option value="anthropic">Anthropic Claude</option>
-                  </select>
-                </label>
+            <>
+              <div className="settings-group">
+                <div>
+                  <h2>AI Providers (BYOK &amp; Local CLI)</h2>
+                  <p>Connect OpenRouter, OpenAI, Anthropic Claude, or JetBrains Junie CLI (Junie Lite) for AI canvas generation, critique &amp; auto-polish, theme tokens, and diff-gated live code edits. Keys are encrypted via your OS keychain and never stored in project files.</p>
+                </div>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <label className="settings-field">
+                    <span>Provider</span>
+                    <select
+                      aria-label="AI provider"
+                      value={provider}
+                      onChange={(event) => handleProviderChange(event.target.value as AiProviderId)}
+                    >
+                      <option value="openrouter">OpenRouter (100+ models)</option>
+                      <option value="openai">OpenAI</option>
+                      <option value="anthropic">Anthropic Claude</option>
+                      <option value="junie">Junie CLI / Junie Lite (JetBrains)</option>
+                    </select>
+                  </label>
 
-                <label className="settings-field">
-                  <span>Model</span>
-                  <input
-                    aria-label="AI model"
-                    placeholder={preset.defaultModel}
-                    value={assistant.model}
-                    onChange={(event) => updateAssistant({ model: event.target.value })}
-                  />
-                </label>
-
-                <label className="settings-field">
-                  <span>Base URL</span>
-                  <input
-                    aria-label="AI base URL"
-                    placeholder={preset.defaultBaseUrl}
-                    value={assistant.endpointUrl}
-                    onChange={(event) => updateAssistant({ endpointUrl: event.target.value })}
-                  />
-                </label>
-
-                <div className="settings-field">
-                  <span>
-                    API Key {keyStatus[provider] ? <em className="key-saved-badge">Saved in OS keychain</em> : <em className="key-missing-badge">Not set</em>}
-                  </span>
-                  <div className="settings-key-row">
+                  <label className="settings-field">
+                    <span>{provider === 'junie' ? 'Model (leave "auto" for Junie Lite)' : 'Model'}</span>
                     <input
-                      aria-label="AI API key"
-                      type="password"
-                      placeholder={keyStatus[provider] ? '•••••••••••• (enter new key to replace)' : preset.placeholderKey}
-                      value={apiKeyInput}
-                      onChange={(event) => setApiKeyInput(event.target.value)}
+                      aria-label="AI model"
+                      placeholder={preset.defaultModel}
+                      value={assistant.model}
+                      onChange={(event) => updateAssistant({ model: event.target.value })}
                     />
-                    <button type="button" className="secondary-button" style={{ marginTop: 0 }} disabled={!apiKeyInput.trim()} onClick={() => void handleSaveKey()}>
-                      Save key
-                    </button>
-                    {keyStatus[provider] && (
-                      <button type="button" className="icon-text-button" onClick={() => void handleClearKey()}>
-                        Clear
+                  </label>
+
+                  <label className="settings-field">
+                    <span>{provider === 'junie' ? 'Junie CLI Binary' : 'Base URL'}</span>
+                    <input
+                      aria-label="AI base URL"
+                      placeholder={preset.defaultBaseUrl}
+                      value={assistant.endpointUrl}
+                      onChange={(event) => updateAssistant({ endpointUrl: event.target.value })}
+                    />
+                  </label>
+
+                  <div className="settings-field">
+                    <span>
+                      {provider === 'junie' ? 'Junie API Key (optional for Junie Lite)' : 'API Key'}{' '}
+                      {keyStatus[provider]
+                        ? <em className="key-saved-badge">Saved in OS keychain</em>
+                        : <em className="key-missing-badge">{provider === 'junie' ? 'Using JetBrains Account (Junie Lite)' : 'Not set'}</em>}
+                    </span>
+                    <div className="settings-key-row">
+                      <input
+                        aria-label="AI API key"
+                        type="password"
+                        placeholder={keyStatus[provider] ? '•••••••••••• (enter new key to replace)' : preset.placeholderKey}
+                        value={apiKeyInput}
+                        onChange={(event) => setApiKeyInput(event.target.value)}
+                      />
+                      <button type="button" className="secondary-button" style={{ marginTop: 0 }} disabled={!apiKeyInput.trim()} onClick={() => void handleSaveKey()}>
+                        Save key
                       </button>
+                      {keyStatus[provider] && (
+                        <button type="button" className="icon-text-button" onClick={() => void handleClearKey()}>
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    {provider === 'junie' && (
+                      <span className="settings-inline-note">
+                        Junie Lite uses your JetBrains Account sign-in (leave API key blank &amp; model as <code>auto</code>). Install via <code>npm install -g @jetbrains/junie-cli</code> or <code>curl -fsSL https://junie.jetbrains.com/install.sh | bash</code>, then run <code>junie</code> once to sign in. Orthese Design MCP also works in <code>~/.junie/mcp/mcp.json</code>.
+                      </span>
+                    )}
+                    {keyMessage && <span className="settings-inline-note" role="status">{keyMessage}</span>}
+                  </div>
+
+                  <div className="settings-key-row">
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      style={{ marginTop: 0 }}
+                      disabled={testStatus.state === 'testing'}
+                      onClick={() => void handleTestConnection()}
+                    >
+                      {testStatus.state === 'testing' ? 'Testing…' : 'Test connection'}
+                    </button>
+                    {testStatus.message && (
+                      <span className={`settings-inline-note${testStatus.state === 'error' ? ' is-error' : ''}`} role="status">
+                        {testStatus.message}
+                      </span>
                     )}
                   </div>
-                  {keyMessage && <span className="settings-inline-note" role="status">{keyMessage}</span>}
-                </div>
 
-                <div className="settings-key-row">
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    style={{ marginTop: 0 }}
-                    disabled={testStatus.state === 'testing'}
-                    onClick={() => void handleTestConnection()}
-                  >
-                    {testStatus.state === 'testing' ? 'Testing…' : 'Test connection'}
-                  </button>
-                  {testStatus.message && (
-                    <span className={`settings-inline-note${testStatus.state === 'error' ? ' is-error' : ''}`} role="status">
-                      {testStatus.message}
+                  <label className="settings-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={assistant.animateCursors}
+                      aria-label="Animate multiplayer AI agent cursors"
+                      onChange={(event) => updateAssistant({ animateCursors: event.target.checked })}
+                    />
+                    <span>Animate multiplayer AI agent cursors while generating</span>
+                  </label>
+
+                  <label className="settings-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={assistant.defaultUseAstryx}
+                      aria-label="Default AI generation to Astryx UI components"
+                      onChange={(event) => updateAssistant({ defaultUseAstryx: event.target.checked })}
+                    />
+                    <span>Default AI Canvas Generator to Meta Astryx UI components</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <div>
+                  <h2>Agent Skills (SKILL.md)</h2>
+                  <p>
+                    Active skills are automatically injected into AI canvas generation, critique, themes, live code edits, and Junie CLI (<code>--skill-location</code>). Discovers skills in Orthese Design, <code>~/.junie/skills</code>, and your project&apos;s <code>skills/</code>, <code>.junie/skills/</code>, or <code>.claude/skills/</code> folders.
+                  </p>
+                </div>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div className="settings-key-row">
+                    <button type="button" className="secondary-button" style={{ marginTop: 0 }} onClick={() => void handleRefreshSkills()}>
+                      ↻ Scan Skills
+                    </button>
+                    {skillsStatus && <span className="settings-inline-note" role="status">{skillsStatus}</span>}
+                  </div>
+
+                  {installedSkills.length > 0 ? (
+                    <div style={{ display: 'grid', gap: 8 }} role="list" aria-label="Discovered agent skills">
+                      {installedSkills.map((skill) => {
+                        const enabled = !assistant.disabledSkillIds.includes(skill.id)
+                        return (
+                          <div
+                            key={skill.id}
+                            role="listitem"
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 10,
+                              padding: '10px 12px',
+                              borderRadius: 10,
+                              border: '1px solid rgba(255,255,255,0.08)',
+                              background: 'rgba(255,255,255,0.02)'
+                            }}
+                          >
+                            <label className="settings-checkbox" style={{ flex: 1, alignItems: 'flex-start' }}>
+                              <input
+                                type="checkbox"
+                                checked={enabled}
+                                aria-label={`Enable skill ${skill.name}`}
+                                onChange={(event) => handleToggleSkill(skill.id, event.target.checked)}
+                              />
+                              <span style={{ display: 'grid', gap: 2 }}>
+                                <strong>{skill.name}</strong>
+                                <span style={{ fontSize: 12, opacity: 0.72 }}>{skill.description}</span>
+                              </span>
+                            </label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <Badge label={skill.source} variant="neutral" />
+                              {skill.source === 'custom' && (
+                                <button
+                                  type="button"
+                                  className="icon-text-button"
+                                  onClick={() => void handleDeleteCustomSkill(skill)}
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <span className="settings-inline-note">
+                      Built-in, project, and <code>~/.junie/skills</code> entries appear here in the desktop app. Create a custom skill or install an upstream skill below.
                     </span>
                   )}
+
+                  <div style={{ display: 'grid', gap: 8, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                    <strong style={{ fontSize: 13 }}>Create Custom Skill (SKILL.md)</strong>
+                    <input
+                      aria-label="Custom skill name"
+                      placeholder="Skill name (e.g. Brand Motion Rules)"
+                      value={newSkillName}
+                      onChange={(event) => setNewSkillName(event.target.value)}
+                    />
+                    <input
+                      aria-label="Custom skill description"
+                      placeholder="Short description"
+                      value={newSkillDesc}
+                      onChange={(event) => setNewSkillDesc(event.target.value)}
+                    />
+                    <textarea
+                      aria-label="Custom skill instructions"
+                      rows={3}
+                      placeholder="Markdown instructions for the AI agent (e.g. Always use 8px spacing, high-contrast typography, and BoardUI components)…"
+                      value={newSkillBody}
+                      onChange={(event) => setNewSkillBody(event.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '8px 10px',
+                        borderRadius: 8,
+                        border: '1px solid rgba(255,255,255,0.12)',
+                        background: 'transparent',
+                        color: 'inherit',
+                        fontFamily: 'inherit',
+                        fontSize: 12.5,
+                        resize: 'vertical'
+                      }}
+                    />
+                    <div>
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        style={{ marginTop: 0 }}
+                        disabled={!newSkillName.trim() || !newSkillBody.trim()}
+                        onClick={() => void handleSaveCustomSkill()}
+                      >
+                        Save SKILL.md
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gap: 8, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                    <strong style={{ fontSize: 13 }}>Install Upstream Agent Skills</strong>
+                    {CURATED_UPSTREAM_SKILLS.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          padding: '8px 10px',
+                          borderRadius: 8,
+                          border: '1px solid rgba(255,255,255,0.08)'
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 12.5, fontWeight: 600 }}>{item.name}</div>
+                          <div style={{ fontSize: 11.5, opacity: 0.72 }}>{item.description}</div>
+                          <code style={{ fontSize: 11, opacity: 0.65 }}>{item.installCommand}</code>
+                        </div>
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          style={{ marginTop: 0, flexShrink: 0 }}
+                          disabled={installingUpstreamSkillId === item.id}
+                          onClick={() => void handleInstallUpstreamSkill(item.id, item.name, item.installCommand)}
+                        >
+                          {installingUpstreamSkillId === item.id ? 'Installing…' : 'Install'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-
-                <label className="settings-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={assistant.animateCursors}
-                    aria-label="Animate multiplayer AI agent cursors"
-                    onChange={(event) => updateAssistant({ animateCursors: event.target.checked })}
-                  />
-                  <span>Animate multiplayer AI agent cursors while generating</span>
-                </label>
-
-                <label className="settings-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={assistant.defaultUseAstryx}
-                    aria-label="Default AI generation to Astryx UI components"
-                    onChange={(event) => updateAssistant({ defaultUseAstryx: event.target.checked })}
-                  />
-                  <span>Default AI Canvas Generator to Meta Astryx UI components</span>
-                </label>
               </div>
-            </div>
+            </>
           )}
 
           {activeSection === 'export' && (
@@ -719,7 +1003,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>MCP Server (t3code &amp; coding agents)</h2>
-                  <p>Connect Frontwork directly to t3code or any MCP client to read projects, insert UI Kit components, export React + Tailwind code, and preview JSX diffs locally.</p>
+                  <p>Connect Orthese Design directly to t3code or any MCP client to read projects, insert UI Kit components, export React + Tailwind code, and preview JSX diffs locally.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <pre className="mcp-config-block"><code>{MCP_CONFIG_SNIPPET}</code></pre>

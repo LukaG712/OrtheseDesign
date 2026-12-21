@@ -70,4 +70,33 @@ describe('patchJsxElement', () => {
     if (result.ok) return
     expect(result.error).toContain('dynamic JSX expression')
   })
+
+  it('inserts className after type arguments on generic JSX components and patches last cn() string argument', () => {
+    const genericTsx = `export function Grid() {\n  return (\n    <div>\n      <Table<Row> />\n      <Box className={cn('p-2', styles.box, 'bg-slate-100 text-sm')} />\n    </div>\n  )\n}\n`
+    const res1 = patchJsxElement(genericTsx, { line: 4, column: 6, classChanges: ['w-full'] })
+    expect(res1.ok).toBe(true)
+    if (res1.ok) {
+      expect(res1.code).toContain('<Table<Row> className="w-full" />')
+    }
+
+    const res2 = patchJsxElement(genericTsx, { line: 5, column: 6, classChanges: ['bg-blue-600'] })
+    expect(res2.ok).toBe(true)
+    if (res2.ok) {
+      expect(res2.code).toContain("cn('p-2', styles.box, 'text-sm bg-blue-600')")
+    }
+  })
+
+  it('escapes quotes/backslashes in attributes and metacharacters in JSX text content', () => {
+    const res = patchJsxElement(SAMPLE_TSX, {
+      line: 5,
+      column: 6,
+      classChanges: ['content-["x"]', '[--sep:a\\b]'],
+      textContent: 'A & <B> {C}'
+    })
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    expect(res.code).toContain('content-[\\"x\\"]')
+    expect(res.code).toContain('[--sep:a\\\\b]')
+    expect(res.code).toContain('>A &amp; &lt;B&gt; &#123;C&#125;</h1>')
+  })
 })

@@ -1,4 +1,4 @@
-name: Frontwork Release
+name: Orthese Design Release
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   package:
@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Speed up Windows I/O (Defender exclusion)
         if: matrix.os == 'windows-latest'
@@ -63,29 +65,12 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: frontwork-${{ matrix.os }}
+          name: orthese-design-${{ matrix.os }}
           path: |
             dist/*.exe
             dist/*.AppImage
             dist/*.deb
           if-no-files-found: ignore
-
-  publish-release:
-    needs: package
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Windows & Linux artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: release-artifacts
-          merge-multiple: true
-
-      - name: Create GitHub Release (Windows & Linux)
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: release-artifacts/*
 
   package-mac:
     runs-on: macos-15
@@ -93,6 +78,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
@@ -113,11 +100,34 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify typecheck and unit tests
+        run: npm run typecheck && npm test
+
       - name: Package macOS DMG
         run: npm run package:mac
 
-      - name: Attach macOS DMG to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload macOS build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: orthese-design-macos-15
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  publish-release:
+    needs: [package, package-mac]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release (All Platforms)
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.dmg
+          generate_release_notes: true
+          files: release-artifacts/*

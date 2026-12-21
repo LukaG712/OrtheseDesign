@@ -1,6 +1,15 @@
 import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { createVendorAliasPlugin } from './viteVendorPlugin'
+
+const vendorPlugin = createVendorAliasPlugin({
+  boarduiDir: resolve('vendor/boardui'),
+  beautifulUiDir: resolve('vendor/beautiful-ui'),
+  appSrcDir: resolve('src/renderer/src'),
+  shimsDir: resolve('src/renderer/src/shims')
+})
 
 export default defineConfig({
   main: {
@@ -35,6 +44,6 @@ export default defineConfig({
         '@renderer': resolve('src/renderer/src')
       }
     },
-    plugins: [react()]
+    plugins: [vendorPlugin, tailwindcss(), react()]
   }
 })

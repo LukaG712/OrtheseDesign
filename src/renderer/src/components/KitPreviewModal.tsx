@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ensureDisplayFontsLoaded } from '../../../shared/fontCatalog'
-import type { FrontworkKitPack } from '../../../shared/kitPack'
+import type { OrtheseDesignKitPack } from '../../../shared/kitPack'
 import { resolveStudioComponent } from '../../../shared/studioCatalog'
+import { isExternalLibraryItem } from '../canvas/ExternalLibraryRenderer'
 import { StudioElementRenderer } from '../canvas/StudioElementRenderer'
 
 type KitPreviewModalProps = {
-  pack: FrontworkKitPack
+  pack: OrtheseDesignKitPack
   installed: boolean
   onInstall: () => void
   onClose: () => void
@@ -62,7 +63,7 @@ export function KitPreviewModal({ pack, installed, onInstall, onClose }: KitPrev
               <h2 style={{ margin: 0, fontSize: 18 }}>{pack.name}</h2>
               <span className="kit-version-badge">v{pack.version}</span>
             </div>
-            <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>{pack.description}</p>
+            <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--text-muted)' }}>{pack.description}</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <button
@@ -125,7 +126,7 @@ export function KitPreviewModal({ pack, installed, onInstall, onClose }: KitPrev
 
         <div className="kit-preview-grid">
           {filteredComponents.map((component, idx) => {
-            const isStudio = Boolean(resolveStudioComponent(component))
+            const isStudio = Boolean(resolveStudioComponent(component)) || isExternalLibraryItem(component) || Boolean(component.astryxComponent)
             return (
               <article className="library-component-card" key={`${component.name}-${idx}`}>
                 <div className={`library-component-preview${isStudio ? ' has-studio-preview' : ''}`}>

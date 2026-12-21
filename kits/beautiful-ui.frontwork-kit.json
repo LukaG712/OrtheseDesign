@@ -1,0 +1,39 @@
+{
+  "format": "frontwork-kit-v1",
+  "id": "beautiful-ui",
+  "name": "Beautiful UI",
+  "description": "19 genuine upstream AI-native React interface primitives from slev12397/beautiful-ui — thinking traces, streaming answers, approvals, tool chips & diff tables.",
+  "author": "Beautiful UI (MIT)",
+  "version": "0.1.0",
+  "category": "AI-Native Interfaces",
+  "accent": "#60a5fa",
+  "tokens": [
+    { "name": "Beautiful Canvas", "value": "#f4f5f7" },
+    { "name": "Beautiful Surface", "value": "#ffffff" },
+    { "name": "Beautiful Ink", "value": "#1e2028" },
+    { "name": "Beautiful Accent", "value": "#3b82f6" },
+    { "name": "Semantic Green", "value": "#16a34a" },
+    { "name": "Semantic Orange", "value": "#ea580c" }
+  ],
+  "components": [
+    { "name": "Beautiful UI · Thinking State", "type": "rectangle", "text": "Agent reasoning trace", "width": 440, "height": 220, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Agent States", "externalLibrary": "beautiful-ui", "externalComponent": "thinking-state" },
+    { "name": "Beautiful UI · Streaming Text", "type": "rectangle", "text": "Streaming response with citations", "width": 460, "height": 240, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Agent States", "externalLibrary": "beautiful-ui", "externalComponent": "streaming-text" },
+    { "name": "Beautiful UI · Loading State", "type": "rectangle", "text": "Pixel-grid wavefront loader", "width": 340, "height": 120, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Agent States", "externalLibrary": "beautiful-ui", "externalComponent": "loading-state" },
+    { "name": "Beautiful UI · Approval Card", "type": "rectangle", "text": "Human-in-the-loop approval prompt", "width": 440, "height": 260, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Human-in-the-Loop", "externalLibrary": "beautiful-ui", "externalComponent": "approval-card" },
+    { "name": "Beautiful UI · Recommendation Card", "type": "rectangle", "text": "Agent option recommendation", "width": 440, "height": 240, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Human-in-the-Loop", "externalLibrary": "beautiful-ui", "externalComponent": "recommendation-card" },
+    { "name": "Beautiful UI · Fine-Tune Card", "type": "rectangle", "text": "Interactive parameter tuning", "width": 440, "height": 250, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Human-in-the-Loop", "externalLibrary": "beautiful-ui", "externalComponent": "fine-tune-card" },
+    { "name": "Beautiful UI · Selection Actions", "type": "rectangle", "text": "Inline text selection toolbar", "width": 440, "height": 180, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Human-in-the-Loop", "externalLibrary": "beautiful-ui", "externalComponent": "selection-actions" },
+    { "name": "Beautiful UI · Tool Chips", "type": "rectangle", "text": "Expandable tool-call & diff trace", "width": 460, "height": 230, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Tool Execution", "externalLibrary": "beautiful-ui", "externalComponent": "tool-chips" },
+    { "name": "Beautiful UI · Task Rows", "type": "rectangle", "text": "Multi-step agent task progress", "width": 440, "height": 230, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Tool Execution", "externalLibrary": "beautiful-ui", "externalComponent": "task-rows" },
+    { "name": "Beautiful UI · Flowchart", "type": "rectangle", "text": "Directed agent execution graph", "width": 480, "height": 260, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Tool Execution", "externalLibrary": "beautiful-ui", "externalComponent": "flowchart" },
+    { "name": "Beautiful UI · Prompt Bar", "type": "rectangle", "text": "Composer with @ mentions & / commands", "width": 480, "height": 160, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Composers", "externalLibrary": "beautiful-ui", "externalComponent": "prompt-bar" },
+    { "name": "Beautiful UI · Chat Composer", "type": "rectangle", "text": "Threaded AI chat with suggestions", "width": 480, "height": 280, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Composers", "externalLibrary": "beautiful-ui", "externalComponent": "chat-composer" },
+    { "name": "Beautiful UI · Context Cards", "type": "rectangle", "text": "Retrieved RAG context chunks", "width": 460, "height": 220, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Data & Diffs", "externalLibrary": "beautiful-ui", "externalComponent": "context-cards" },
+    { "name": "Beautiful UI · Insight Cards", "type": "rectangle", "text": "Paginated telemetry insight deck", "width": 460, "height": 250, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Data & Diffs", "externalLibrary": "beautiful-ui", "externalComponent": "insight-cards" },
+    { "name": "Beautiful UI · Diff Table", "type": "rectangle", "text": "Row-selectable structured diff", "width": 480, "height": 250, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Data & Diffs", "externalLibrary": "beautiful-ui", "externalComponent": "diff-table" },
+    { "name": "Beautiful UI · Filter Table", "type": "rectangle", "text": "Interactive filterable dataset", "width": 480, "height": 250, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Data & Diffs", "externalLibrary": "beautiful-ui", "externalComponent": "filter-table" },
+    { "name": "Beautiful UI · Records Table", "type": "rectangle", "text": "Resizable sortable CRM/records grid", "width": 520, "height": 270, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Data & Diffs", "externalLibrary": "beautiful-ui", "externalComponent": "records-table" },
+    { "name": "Beautiful UI · Code Block", "type": "rectangle", "text": "Code & unified diff viewer", "width": 460, "height": 230, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Data & Diffs", "externalLibrary": "beautiful-ui", "externalComponent": "code-block" },
+    { "name": "Beautiful UI · Search List", "type": "rectangle", "text": "Instant command & entity search", "width": 420, "height": 230, "color": "#e4e4e7", "background": "#16161b", "borderRadius": 14, "category": "Composers", "externalLibrary": "beautiful-ui", "externalComponent": "search-list" }
+  ]
+}

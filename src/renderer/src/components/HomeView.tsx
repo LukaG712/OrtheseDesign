@@ -1,7 +1,6 @@
 import type { SidebarView } from './DashboardSidebar'
+import { OrtheseEmptyEmblem, OrtheseHeroEmblem } from './OrtheseBrandMark'
 import { StudioComposer } from './StudioComposer'
-import mascotLeap from '../assets/mascot-leap.png'
-import mascotSleep from '../assets/mascot-sleep.png'
 import type { Project } from '../workspace'
 
 type HomeViewProps = {
@@ -33,28 +32,11 @@ export function HomeView({
         <div className="welcome-copy">
           <div className="launchpad-hero-row">
             <div>
-              <div className="eyebrow"><span className="eyebrow-line" /> FRONTWORK STUDIO · LOCAL-FIRST</div>
-              <h1>Design, preview, and ship<br />interfaces at full speed.</h1>
-              <p>Visual canvas, Meta Astryx components, live code inspection, and multi-agent AI cursors — in one obsidian workspace.</p>
+              <div className="eyebrow"><span className="eyebrow-line" /> ORTHESE DESIGN · YOUR STUDIO</div>
+              <h1>Make interfaces<br />your way.</h1>
+              <p>Start by hand, bring a real project into your workspace, and use AI only when it helps. Your design decisions stay yours.</p>
             </div>
-            <img src={mascotLeap} alt="Frontwork tiger mascot" className="launchpad-mascot-img" />
-          </div>
-          <StudioComposer
-            providerLabel={providerLabel}
-            modelLabel={modelLabel}
-            activeAstryxName={activeAstryxName}
-            useAstryx={useAstryx}
-            onToggleUseAstryx={onToggleUseAstryx}
-            onSubmitPrompt={(promptText, astryxFlag) => onStartAi(promptText, astryxFlag)}
-            onOpenSettings={() => onNavigate('Settings')}
-          />
-          <div className="launchpad-actions">
-            <button className="primary-button" onClick={() => onNavigate('Canvas')}>
-              <span aria-hidden="true">＋</span> Start with a canvas <span className="button-arrow" aria-hidden="true">↗</span>
-            </button>
-            <button className="secondary-button" style={{ marginTop: 0 }} onClick={() => onNavigate('Libraries')}>
-              Browse Astryx &amp; Templates
-            </button>
+            <OrtheseHeroEmblem />
           </div>
         </div>
       </section>
@@ -62,28 +44,47 @@ export function HomeView({
       <section className="section-block">
         <div className="section-heading">
           <div>
-            <div className="eyebrow muted-eyebrow">A PLACE TO BEGIN</div>
-            <h2>Make something new</h2>
+            <div className="eyebrow muted-eyebrow">CHOOSE YOUR WORKFLOW</div>
+            <h2>Start with the way you want to work</h2>
           </div>
-          <span className="section-note">Choose a starting point</span>
+          <span className="section-note">Manual design comes first. AI is optional.</span>
         </div>
         <div className="start-grid">
-          <button className="start-card" onClick={() => onNavigate('Canvas')}>
+          <button className="start-card start-card-primary" onClick={() => onNavigate('Canvas')}>
             <span className="start-icon canvas-icon">▧</span>
-            <span className="start-card-copy"><strong>Blank canvas</strong><small>Explore an idea from scratch</small></span>
+            <span className="start-card-copy"><strong>Start with a blank canvas</strong><small>Shape an idea by hand, from the first move</small></span>
             <span className="card-arrow">↗</span>
           </button>
           <button className="start-card" onClick={() => onNavigate('Projects')}>
             <span className="start-icon project-icon">▤</span>
-            <span className="start-card-copy"><strong>Web project</strong><small>Bring a real project into your space</small></span>
+            <span className="start-card-copy"><strong>Open a project</strong><small>Continue or organize your design work</small></span>
             <span className="card-arrow">↗</span>
           </button>
           <button className="start-card" onClick={() => onNavigate('Libraries')}>
             <span className="start-icon library-icon">◫</span>
-            <span className="start-card-copy"><strong>UI library</strong><small>Astryx themes, templates &amp; tokens</small></span>
+            <span className="start-card-copy"><strong>Explore design materials</strong><small>Browse kits, themes, components and tokens</small></span>
             <span className="card-arrow">↗</span>
           </button>
         </div>
+      </section>
+
+      <section className="optional-ai-section" aria-label="Optional AI assistance">
+        <div className="section-heading">
+          <div>
+            <div className="eyebrow muted-eyebrow">WHEN IT HELPS</div>
+            <h2>Bring AI into your process</h2>
+            <p className="optional-ai-description">Start with a prompt or a quick direction, then keep shaping the result manually.</p>
+          </div>
+        </div>
+        <StudioComposer
+          providerLabel={providerLabel}
+          modelLabel={modelLabel}
+          activeAstryxName={activeAstryxName}
+          useAstryx={useAstryx}
+          onToggleUseAstryx={onToggleUseAstryx}
+          onSubmitPrompt={(promptText, astryxFlag) => onStartAi(promptText, astryxFlag)}
+          onOpenSettings={() => onNavigate('Settings')}
+        />
       </section>
 
       <section className="recent-section">
@@ -102,7 +103,7 @@ export function HomeView({
           </div>
         ) : (
           <div className="empty-recent">
-            <img src={mascotSleep} alt="Sleeping Frontwork tiger mascot" className="empty-mascot-img" />
+            <OrtheseEmptyEmblem />
             <div><strong>Your next project starts here</strong><p>Create a project or canvas to wake up your workspace.</p></div>
             <button className="text-button" onClick={() => onNavigate('Projects')}>Create a project <span aria-hidden="true">→</span></button>
           </div>

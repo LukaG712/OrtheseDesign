@@ -25,6 +25,11 @@ export function LiveWebsiteViewport({
   onElementSelected
 }: LiveWebsiteViewportProps) {
   const webviewRef = useRef<ElectronWebviewElement | null>(null)
+  const selectModeRef = useRef(selectMode)
+  selectModeRef.current = selectMode
+  const onElementSelectedRef = useRef(onElementSelected)
+  onElementSelectedRef.current = onElementSelected
+
   const useElectronWebview = typeof window !== 'undefined' &&
     window.frontwork?.platform !== 'test' &&
     Boolean(window.frontwork?.liveCode)
@@ -36,12 +41,12 @@ export function LiveWebsiteViewport({
     const handleIpcMessage = (event: Event) => {
       const ipcEvent = event as Event & { channel?: string; args?: unknown[] }
       if (ipcEvent.channel === 'frontwork:element-selected' && ipcEvent.args?.[0]) {
-        onElementSelected(ipcEvent.args[0] as SelectedLiveElement)
+        onElementSelectedRef.current(ipcEvent.args[0] as SelectedLiveElement)
       }
     }
 
     const handleDomReady = () => {
-      view.send?.('frontwork:set-select-mode', selectMode)
+      view.send?.('frontwork:set-select-mode', selectModeRef.current)
     }
 
     view.addEventListener('ipc-message', handleIpcMessage)
@@ -50,7 +55,7 @@ export function LiveWebsiteViewport({
       view.removeEventListener('ipc-message', handleIpcMessage)
       view.removeEventListener('dom-ready', handleDomReady)
     }
-  }, [useElectronWebview, onElementSelected, selectMode, reloadKey])
+  }, [useElectronWebview, reloadKey])
 
   useEffect(() => {
     const view = webviewRef.current

@@ -1,0 +1,28 @@
+{
+  "format": "frontwork-kit-v1",
+  "id": "astryx-design-system",
+  "name": "Astryx Design System",
+  "description": "Meta's official React 19 & StyleX component library (@astryxdesign/core) rendered directly from npm with 7 switchable themes.",
+  "author": "Meta Platforms (MIT)",
+  "version": "0.7.19",
+  "category": "Design Systems",
+  "accent": "#10b981",
+  "tokens": [
+    { "name": "Astryx Ink", "value": "#18181b" },
+    { "name": "Astryx Surface", "value": "#ffffff" },
+    { "name": "Astryx Matcha", "value": "#4a7c59" },
+    { "name": "Astryx Butter", "value": "#c98a14" },
+    { "name": "Astryx Chocolate", "value": "#c07a4b" },
+    { "name": "Astryx Y2K Blue", "value": "#2563eb" }
+  ],
+  "components": [
+    { "name": "Astryx · Primary Button", "type": "button", "text": "Continue", "width": 156, "height": 42, "color": "#ffffff", "background": "#18181b", "borderRadius": 8, "category": "Actions", "astryxComponent": "Button", "astryxVariant": "primary" },
+    { "name": "Astryx · Secondary Button", "type": "button", "text": "Learn more", "width": 156, "height": 42, "color": "#18181b", "background": "#f4f4f5", "borderRadius": 8, "category": "Actions", "astryxComponent": "Button", "astryxVariant": "secondary" },
+    { "name": "Astryx · Status Badge", "type": "button", "text": "@astryxdesign/core", "width": 148, "height": 32, "color": "#18181b", "background": "#f4f4f5", "borderRadius": 999, "category": "Feedback", "astryxComponent": "Badge" },
+    { "name": "Astryx · Info Banner", "type": "rectangle", "text": "Zero-runtime StyleX tokens active", "width": 320, "height": 64, "color": "#18181b", "background": "#eff6ff", "borderRadius": 10, "category": "Feedback", "astryxComponent": "Banner" },
+    { "name": "Astryx · Surface Card", "type": "rectangle", "text": "Composable Meta Astryx surface container", "width": 280, "height": 120, "color": "#18181b", "background": "#ffffff", "borderRadius": 12, "category": "Layout", "astryxComponent": "Card" },
+    { "name": "Astryx · Text Input", "type": "button", "text": "design@meta.com", "width": 260, "height": 44, "color": "#71717a", "background": "#ffffff", "borderRadius": 8, "category": "Inputs", "astryxComponent": "TextInput" },
+    { "name": "Astryx · Toggle Switch", "type": "button", "text": "Enable StyleX themes", "width": 220, "height": 38, "color": "#18181b", "background": "transparent", "borderRadius": 8, "category": "Inputs", "astryxComponent": "Switch" },
+    { "name": "Astryx · Avatar", "type": "button", "text": "Meta Design", "width": 64, "height": 64, "color": "#ffffff", "background": "#18181b", "borderRadius": 999, "category": "Data Display", "astryxComponent": "Avatar" }
+  ]
+}

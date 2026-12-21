@@ -1,5 +1,7 @@
-import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { basename, extname, join, resolve } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { existsSync, readdirSync } from 'node:fs'
+import { access, copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { basename, extname, join, resolve, sep } from 'node:path'
 import {
   normalizeCanvasDocument,
   normalizeLibraryData,
@@ -19,13 +21,38 @@ export type ImportedImageAsset = {
 }
 
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'])
+const writeQueues = new Map<string, Promise<void>>()
+
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  let attempt = 0
+  while (true) {
+    try {
+      await rename(from, to)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code
+      if ((code === 'EPERM' || code === 'EBUSY' || code === 'EACCES') && attempt < 3) {
+        attempt += 1
+        await new Promise((r) => setTimeout(r, 25 * attempt))
+        continue
+      }
+      throw error
+    }
+  }
+}
 
 export function isValidProjectId(projectId: string): boolean {
-  return SAFE_ID_PATTERN.test(projectId)
+  return typeof projectId === 'string' && SAFE_ID_PATTERN.test(projectId)
 }
 
 export function isValidAssetFilename(filename: string): boolean {
-  return SAFE_ASSET_FILENAME_PATTERN.test(filename) && !filename.includes('..')
+  return (
+    typeof filename === 'string' &&
+    SAFE_ASSET_FILENAME_PATTERN.test(filename) &&
+    filename !== '.' &&
+    filename !== '..' &&
+    !filename.includes('..')
+  )
 }
 
 export class FileStorageService {
@@ -63,10 +90,26 @@ export class FileStorageService {
   }
 
   private async writeJsonAtomic(filePath: string, data: unknown): Promise<void> {
-    await mkdir(resolve(filePath, '..'), { recursive: true })
-    const tempPath = `${filePath}.${Date.now()}-${Math.random().toString(36).slice(2, 8)}.tmp`
-    await writeFile(tempPath, JSON.stringify(data, null, 2), 'utf8')
-    await rename(tempPath, filePath)
+    const key = resolve(filePath)
+    const previous = writeQueues.get(key) ?? Promise.resolve()
+    const run = previous.then(async () => {
+      await mkdir(resolve(filePath, '..'), { recursive: true })
+      const tempPath = `${filePath}.${randomUUID()}.tmp`
+      try {
+        await writeFile(tempPath, JSON.stringify(data, null, 2), 'utf8')
+        await renameWithRetry(tempPath, filePath)
+      } catch (error) {
+        await rm(tempPath, { force: true }).catch(() => undefined)
+        throw error
+      }
+    })
+    const safeTail = run.catch(() => undefined).finally(() => {
+      if (writeQueues.get(key) === safeTail) {
+        writeQueues.delete(key)
+      }
+    })
+    writeQueues.set(key, safeTail)
+    await run
   }
 
   private async readJson(filePath: string): Promise<unknown | null> {
@@ -75,12 +118,23 @@ export class FileStorageService {
       return JSON.parse(content) as unknown
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return null
-      return null
+      if (error instanceof SyntaxError) {
+        const backupPath = `${filePath}.corrupt-${Date.now()}`
+        await rename(filePath, backupPath).catch(() => copyFile(filePath, backupPath).catch(() => undefined))
+        return null
+      }
+      throw error
     }
   }
 
   async hasWorkspaceFile(): Promise<boolean> {
-    return (await this.readJson(this.workspacePath)) !== null
+    try {
+      await access(this.workspacePath)
+      return true
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return false
+      throw error
+    }
   }
 
   async loadWorkspace(): Promise<WorkspaceData> {
@@ -164,9 +218,22 @@ export class FileStorageService {
 
   resolveAssetPath(projectId: string, filename: string): string | null {
     if (!isValidProjectId(projectId) || !isValidAssetFilename(filename)) return null
-    const assetsRoot = resolve(this.assetsDir(projectId))
+    const projectsRoot = join(this.baseDir, 'projects')
+    let effectiveProjectId = projectId
+    if (existsSync(projectsRoot)) {
+      const targetLower = projectId.toLowerCase()
+      const entries = readdirSync(projectsRoot, { withFileTypes: true })
+      const matched =
+        entries.find((entry) => entry.isDirectory() && entry.name === projectId) ??
+        entries.find(
+          (entry) => entry.isDirectory() && isValidProjectId(entry.name) && entry.name.toLowerCase() === targetLower
+        )
+      if (matched) effectiveProjectId = matched.name
+    }
+    const assetsRoot = resolve(this.assetsDir(effectiveProjectId))
+    const assetsRootWithSep = assetsRoot.endsWith(sep) ? assetsRoot : `${assetsRoot}${sep}`
     const resolvedPath = resolve(assetsRoot, filename)
-    if (!resolvedPath.startsWith(assetsRoot)) return null
+    if (!resolvedPath.startsWith(assetsRootWithSep)) return null
     return resolvedPath
   }
 }

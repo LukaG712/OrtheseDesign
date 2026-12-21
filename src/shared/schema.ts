@@ -5,7 +5,7 @@ export type ImageFit = 'cover' | 'contain'
 export type LayoutMode = 'free' | 'flex-row' | 'flex-col'
 export type AlignItems = 'flex-start' | 'center' | 'flex-end' | 'stretch'
 export type JustifyContent = 'flex-start' | 'center' | 'flex-end' | 'space-between'
-export type FontWeight = '400' | '500' | '600' | '700'
+export type FontWeight = '400' | '500' | '600' | '700' | '800' | '900'
 export type TextAlign = 'left' | 'center' | 'right'
 export type ShadowSize = 'none' | 'sm' | 'md' | 'lg'
 export type HoverEffect = 'none' | 'lift' | 'glow' | 'fade'
@@ -52,6 +52,9 @@ export type LibraryComponent = {
   astryxVariant?: string
   studioComponent?: string
   studioVariant?: string
+  externalLibrary?: string
+  externalComponent?: string
+  externalVariant?: string
 }
 
 export type ColorToken = {
@@ -77,11 +80,12 @@ export type AstryxThemeId = 'neutral' | 'matcha' | 'butter' | 'chocolate' | 'sto
 
 export type AssistantSettings = {
   enabled: boolean
-  provider?: 'openai' | 'anthropic' | 'openrouter'
+  provider?: 'openai' | 'anthropic' | 'openrouter' | 'junie'
   endpointUrl: string
   model: string
   animateCursors?: boolean
   defaultUseAstryx?: boolean
+  disabledSkillIds?: string[]
 }
 
 export type CanvasPreferences = {
@@ -100,7 +104,7 @@ export type ExportPreferences = {
 
 export type WorkspaceSettings = {
   workspaceName: string
-  theme: 'system' | 'light' | 'dark'
+  theme: 'dark'
   astryxTheme?: AstryxThemeId
   uiDensity?: 'comfortable' | 'compact'
   defaultSidebarCollapsed?: boolean
@@ -179,6 +183,9 @@ export type CanvasElement = {
   astryxVariant?: string
   studioComponent?: string
   studioVariant?: string
+  externalLibrary?: string
+  externalComponent?: string
+  externalVariant?: string
 }
 
 export type CanvasComment = {
@@ -352,10 +359,37 @@ export function createDefaultDocument(title = 'Untitled design'): CanvasDocument
   }
 }
 
+const VALID_FONT_WEIGHTS = new Set(['400', '500', '600', '700', '800', '900'])
+
+function isSafeEndpointSetting(provider: AssistantSettings['provider'], endpointUrl: string): boolean {
+  const trimmed = endpointUrl.trim()
+  if (!trimmed) return true
+  if (provider === 'junie') {
+    if (trimmed.length > 260 || /[;&|`$<>^%!()\r\n\0]/.test(trimmed)) return false
+    const lower = trimmed.toLowerCase()
+    if (lower === 'junie' || lower === 'junie.exe' || lower === 'junie.cmd') return true
+    if (trimmed.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(trimmed)) {
+      const base = trimmed.split(/[\\/]/).pop()?.toLowerCase() ?? ''
+      return base === 'junie' || base === 'junie.exe' || base === 'junie.cmd'
+    }
+    return false
+  }
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.username || parsed.password) return false
+    if (['localhost', '127.0.0.1', '::1', '[::1]'].includes(parsed.hostname)) {
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+    }
+    return parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 export function isTypographyToken(value: unknown): value is TypographyToken {
   return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string' &&
     typeof value.fontSize === 'number' && Number.isFinite(value.fontSize) && value.fontSize > 0 &&
-    (value.fontWeight === '400' || value.fontWeight === '500' || value.fontWeight === '600' || value.fontWeight === '700')
+    typeof value.fontWeight === 'string' && VALID_FONT_WEIGHTS.has(value.fontWeight)
 }
 
 export function isCanvasComment(value: unknown): value is CanvasComment {
@@ -384,7 +418,7 @@ export function normalizeCanvasDocument(saved: unknown, fallbackTitle?: string):
     return createDefaultDocument(fallbackTitle ?? 'Untitled design')
   }
 
-  const title = fallbackTitle ?? saved.title
+  const title = saved.title.trim() || fallbackTitle || 'Untitled design'
 
   if (Array.isArray(saved.pages)) {
     const pages = saved.pages.map(sanitizePage).filter((page): page is CanvasPage => page !== null)
@@ -414,17 +448,25 @@ export function normalizeCanvasDocument(saved: unknown, fallbackTitle?: string):
 export function normalizeSettings(saved: unknown): WorkspaceSettings {
   if (!isRecord(saved)) return defaultSettings
   const rawAssistant = isRecord(saved.assistant) ? saved.assistant : null
-  const provider = rawAssistant?.provider === 'openai' || rawAssistant?.provider === 'anthropic' || rawAssistant?.provider === 'openrouter'
-    ? rawAssistant.provider
-    : 'openrouter'
+  const provider =
+    rawAssistant?.provider === 'openai' ||
+    rawAssistant?.provider === 'anthropic' ||
+    rawAssistant?.provider === 'openrouter' ||
+    rawAssistant?.provider === 'junie'
+      ? rawAssistant.provider
+      : 'openrouter'
+  const rawEndpoint = typeof rawAssistant?.endpointUrl === 'string' ? rawAssistant.endpointUrl.trim() : ''
   const assistant: AssistantSettings | undefined = rawAssistant
     ? {
         enabled: typeof rawAssistant.enabled === 'boolean' ? rawAssistant.enabled : false,
         provider,
-        endpointUrl: typeof rawAssistant.endpointUrl === 'string' ? rawAssistant.endpointUrl.trim() : '',
+        endpointUrl: isSafeEndpointSetting(provider, rawEndpoint) ? rawEndpoint : '',
         model: typeof rawAssistant.model === 'string' ? rawAssistant.model.trim() : '',
         animateCursors: typeof rawAssistant.animateCursors === 'boolean' ? rawAssistant.animateCursors : true,
-        defaultUseAstryx: typeof rawAssistant.defaultUseAstryx === 'boolean' ? rawAssistant.defaultUseAstryx : true
+        defaultUseAstryx: typeof rawAssistant.defaultUseAstryx === 'boolean' ? rawAssistant.defaultUseAstryx : true,
+        disabledSkillIds: Array.isArray(rawAssistant.disabledSkillIds)
+          ? rawAssistant.disabledSkillIds.filter((id): id is string => typeof id === 'string')
+          : []
       }
     : undefined
 
@@ -466,7 +508,7 @@ export function normalizeSettings(saved: unknown): WorkspaceSettings {
     : 'neutral'
   return {
     workspaceName: typeof saved.workspaceName === 'string' && saved.workspaceName.trim() ? saved.workspaceName : defaultSettings.workspaceName,
-    theme: saved.theme === 'light' || saved.theme === 'dark' || saved.theme === 'system' ? saved.theme : 'dark',
+    theme: 'dark',
     astryxTheme,
     uiDensity: saved.uiDensity === 'compact' ? 'compact' : 'comfortable',
     defaultSidebarCollapsed: typeof saved.defaultSidebarCollapsed === 'boolean' ? saved.defaultSidebarCollapsed : false,

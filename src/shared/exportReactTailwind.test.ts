@@ -156,4 +156,83 @@ describe('exportFrameToSvg', () => {
     expect(svg).toContain('stroke="#27272a" stroke-width="1"')
     expect(svg).toContain('>Launch</text>')
   })
+
+  it('neutralizes JS/HTML/CSS injection in exports, emits flex SVG coords and images, and exports full Astryx widget set', async () => {
+    const { exportFrameToAstryxReact, exportFrameToSvg } = await import('./exportReactTailwind')
+    const dangerousFrame: CanvasFrame = {
+      id: 'f-sec',
+      name: 'Evil"); alert(1); //',
+      x: 0,
+      y: 0,
+      width: 600,
+      height: 400,
+      background: '#ffffff; }</style><script>alert(1)</script>'
+    }
+    const reactOut = exportFrameToReactTailwind(dangerousFrame, [
+      {
+        id: 'b1',
+        frameId: 'f-sec',
+        type: 'button',
+        name: 'CTA',
+        x: 10,
+        y: 10,
+        width: 120,
+        height: 40,
+        text: 'Click',
+        color: '#ffffff',
+        background: '#18181b',
+        linkFrameId: "f');alert(1)//"
+      },
+      {
+        id: 'img1',
+        frameId: 'f-sec',
+        type: 'image',
+        name: 'BadImg',
+        x: 20,
+        y: 60,
+        width: 100,
+        height: 100,
+        text: '',
+        color: '#000000',
+        background: '#ffffff',
+        imageUrl: 'javascript:alert(1)'
+      }
+    ])
+    expect(reactOut).not.toContain('<script>')
+    expect(reactOut).toContain("onNavigate?.('f\\');alert(1)//')")
+    expect(reactOut).toContain('src="/placeholder.png"')
+
+    const htmlOut = exportFrameToHtmlCss(dangerousFrame, [])
+    expect(htmlOut).not.toContain('</style><script>')
+
+    const astryxCode = exportFrameToAstryxReact(
+      { id: 'f2', name: 'Suite', x: 0, y: 0, width: 800, height: 600, background: '#ffffff' },
+      [
+        { id: 'a1', frameId: 'f2', type: 'button', name: 'Tog', x: 0, y: 0, width: 140, height: 36, text: 'Sync', color: '#000', background: 'transparent', astryxComponent: 'Switch' },
+        { id: 'a2', frameId: 'f2', type: 'button', name: 'Ava', x: 0, y: 40, width: 48, height: 48, text: 'AB', color: '#fff', background: '#000', astryxComponent: 'Avatar' },
+        { id: 'a3', frameId: 'f2', type: 'button', name: 'NavTabs', x: 0, y: 100, width: 320, height: 40, text: 'One · Two', color: '#000', background: 'transparent', astryxComponent: 'Tabs' },
+        { id: 'a4', frameId: 'f2', type: 'button', name: 'Grp', x: 0, y: 160, width: 200, height: 40, text: 'Cancel · Confirm', color: '#000', background: 'transparent', astryxComponent: 'ButtonGroup' },
+        { id: 'a5', frameId: 'f2', type: 'button', name: 'Alert', x: 0, y: 220, width: 320, height: 140, text: 'Proceed?', color: '#000', background: '#fff', astryxComponent: 'AlertDialog' },
+        { id: 'a6', frameId: 'f2', type: 'button', name: 'Crumbs', x: 0, y: 380, width: 300, height: 28, text: 'Home / Docs', color: '#000', background: 'transparent', astryxComponent: 'Breadcrumbs' },
+        { id: 'a7', frameId: 'f2', type: 'button', name: 'Top', x: 0, y: 420, width: 600, height: 52, text: 'Overview', color: '#000', background: '#fff', astryxComponent: 'TopNav' }
+      ]
+    )
+    expect(astryxCode).toContain("import { Switch } from '@astryxdesign/core/Switch'")
+    expect(astryxCode).toContain("import { Avatar } from '@astryxdesign/core/Avatar'")
+    expect(astryxCode).toContain("import { Tab, TabList } from '@astryxdesign/core/TabList'")
+    expect(astryxCode).toContain("import { ButtonGroup } from '@astryxdesign/core/ButtonGroup'")
+    expect(astryxCode).toContain("import { AlertDialog } from '@astryxdesign/core/AlertDialog'")
+    expect(astryxCode).toContain("import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs'")
+    expect(astryxCode).toContain("import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav'")
+
+    const flexSvg = exportFrameToSvg(
+      { id: 'fs', name: 'FlexSvg', x: 0, y: 0, width: 400, height: 200, background: '#ffffff', layoutMode: 'flex-col', padding: 20, gap: 12 },
+      [
+        { id: 's1', frameId: 'fs', type: 'image', name: 'Pic', x: 0, y: 0, width: 80, height: 40, text: '', color: '#000', background: '#eee', imageUrl: 'data:image/png;base64,AAAA' },
+        { id: 's2', frameId: 'fs', type: 'text', name: 'Lbl', x: 0, y: 0, width: 100, height: 20, text: 'Hello', color: '#111', background: 'transparent' }
+      ]
+    )
+    expect(flexSvg).toContain('<image href="data:image/png;base64,AAAA" x="20" y="20"')
+    expect(flexSvg).toContain('<text x="20" y="88"')
+  })
 })

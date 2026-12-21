@@ -1,65 +1,149 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "kits": [
     {
       "id": "frontwork-studio",
-      "name": "Frontwork Studio Kit",
-      "description": "Our flagship 93-component obsidian dashboard & agentic design system: Foundations, 50 Base primitives, 19 Agentic & Studio Blocks, 19 Data Charts, and 16 semantic tokens.",
-      "author": "Frontwork",
-      "version": "1.2.0",
+      "name": "BoardUI (Orthese Design Studio)",
+      "description": "Powered directly by upstream BoardUI/boardui (MIT): React Aria + Tailwind v4 base components, agentic blocks, Recharts cards, and semantic tokens.",
+      "author": "BoardUI (MIT Upstream)",
+      "version": "2.0.0",
       "category": "Dashboard & Agentic",
       "accent": "#3b82f6",
       "componentCount": 93,
       "tokenCount": 16,
-      "url": "https://raw.githubusercontent.com/LukaG712/Frontwork/main/kits/frontwork-studio.frontwork-kit.json"
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/frontwork-studio.frontwork-kit.json"
+    },
+    {
+      "id": "beautiful-ui",
+      "name": "Beautiful UI",
+      "description": "19 genuine upstream AI-native React primitives from slev12397/beautiful-ui — thinking traces, streaming text, approval cards, tool chips & diff tables.",
+      "author": "Beautiful UI (MIT Upstream)",
+      "version": "0.1.0",
+      "category": "AI-Native Interfaces",
+      "accent": "#60a5fa",
+      "componentCount": 19,
+      "tokenCount": 6,
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/beautiful-ui.frontwork-kit.json"
+    },
+    {
+      "id": "shadcn-ui",
+      "name": "shadcn/ui",
+      "description": "11 genuine upstream shadcn/ui primitives installed directly via the official shadcn CLI (Radix UI + Tailwind CSS v4).",
+      "author": "shadcn (MIT Upstream)",
+      "version": "4.0.0",
+      "category": "Design Systems",
+      "accent": "#e4e4e7",
+      "componentCount": 11,
+      "tokenCount": 6,
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/shadcn-ui.frontwork-kit.json"
+    },
+    {
+      "id": "astryx-design-system",
+      "name": "Astryx Design System",
+      "description": "Meta's official React 19 & StyleX component library (@astryxdesign/core) rendered directly from npm across 7 switchable themes.",
+      "author": "Meta Platforms (MIT)",
+      "version": "0.7.19",
+      "category": "Design Systems",
+      "accent": "#10b981",
+      "componentCount": 8,
+      "tokenCount": 6,
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/astryx-design-system.frontwork-kit.json"
+    },
+    {
+      "id": "radix-ui",
+      "name": "Radix UI Primitives",
+      "description": "9 unstyled, WAI-ARIA compliant React UI primitives rendered directly from @radix-ui/react-* packages.",
+      "author": "WorkOS / Radix (MIT)",
+      "version": "1.4.3",
+      "category": "Headless Primitives",
+      "accent": "#38bdf8",
+      "componentCount": 9,
+      "tokenCount": 5,
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/radix-ui.frontwork-kit.json"
+    },
+    {
+      "id": "base-ui",
+      "name": "Base UI",
+      "description": "8 unstyled React components for accessible design systems rendered directly from npm @base-ui/react.",
+      "author": "Base UI / MUI (MIT)",
+      "version": "1.9.0",
+      "category": "Headless Primitives",
+      "accent": "#f59e0b",
+      "componentCount": 8,
+      "tokenCount": 5,
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/base-ui.frontwork-kit.json"
+    },
+    {
+      "id": "magic-ui",
+      "name": "Magic UI",
+      "description": "7 genuine upstream animated React + Tailwind + Motion components installed straight from magicui.design/r registry.",
+      "author": "Magic UI (MIT Upstream)",
+      "version": "1.0.0",
+      "category": "Animated & Motion",
+      "accent": "#f43f5e",
+      "componentCount": 7,
+      "tokenCount": 5,
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/magic-ui.frontwork-kit.json"
+    },
+    {
+      "id": "emil-and-primitives",
+      "name": "Sonner · Vaul · cmdk · NumberFlow",
+      "description": "High-craft React packages rendered directly from npm: Emil Kowalski's Sonner & Vaul, dip/cmdk, and Barvian's NumberFlow.",
+      "author": "Emil Kowalski · Paco Coursey · Max Barvian",
+      "version": "2.0.0",
+      "category": "Micro-Interactions",
+      "accent": "#14b8a6",
+      "componentCount": 5,
+      "tokenCount": 5,
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/emil-and-primitives.frontwork-kit.json"
     },
     {
       "id": "frontwork-display-type",
-      "name": "Frontwork Display Type Pack",
-      "description": "12 commercial-free (SIL OFL / Apache 2.0) streetwear, condensed poster, brutalist, pixel, cyber, and rough handwritten display fonts + 6 poster accent tokens.",
-      "author": "Frontwork",
-      "version": "1.0.0",
+      "name": "Orthese Design Display Type Pack",
+      "description": "23 commercial-free (MIT, SIL OFL / Apache 2.0) modular wordmark (OpenCode), distressed grunge, streetwear, retro slanted, condensed poster, brutalist, pixel, cyber, and graffiti display fonts + 6 poster accent tokens.",
+      "author": "Orthese Design",
+      "version": "1.2.0",
       "category": "Display Typography",
       "accent": "#bef264",
-      "componentCount": 12,
+      "componentCount": 23,
       "tokenCount": 6,
-      "url": "https://raw.githubusercontent.com/LukaG712/Frontwork/main/kits/frontwork-display-type.frontwork-kit.json"
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/frontwork-display-type.frontwork-kit.json"
     },
     {
       "id": "obsidian-saas",
       "name": "Obsidian SaaS Pro",
       "description": "High-contrast dark studio components inspired by Linear, Raycast & Antigravity — command bars, KPI cards, status pills, and CTAs.",
-      "author": "Frontwork",
+      "author": "Orthese Design",
       "version": "1.0.0",
       "category": "SaaS",
       "accent": "#3b82f6",
       "componentCount": 6,
       "tokenCount": 5,
-      "url": "https://raw.githubusercontent.com/LukaG712/Frontwork/main/kits/obsidian-saas.frontwork-kit.json"
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/obsidian-saas.frontwork-kit.json"
     },
     {
       "id": "glass-commerce",
       "name": "Glass & Commerce",
       "description": "Modern storefront & checkout UI kit with product cards, promo banners, price tags, and high-conversion buttons.",
-      "author": "Frontwork",
+      "author": "Orthese Design",
       "version": "1.0.0",
       "category": "E-Commerce",
       "accent": "#10b981",
       "componentCount": 5,
       "tokenCount": 4,
-      "url": "https://raw.githubusercontent.com/LukaG712/Frontwork/main/kits/glass-commerce.frontwork-kit.json"
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/glass-commerce.frontwork-kit.json"
     },
     {
       "id": "minimal-editorial",
       "name": "Minimal Editorial",
       "description": "Warm paper-and-ink publishing components for blogs, portfolios, essays, and newsletter landing pages.",
-      "author": "Frontwork",
+      "author": "Orthese Design",
       "version": "1.0.0",
       "category": "Editorial",
       "accent": "#d97706",
       "componentCount": 5,
       "tokenCount": 4,
-      "url": "https://raw.githubusercontent.com/LukaG712/Frontwork/main/kits/minimal-editorial.frontwork-kit.json"
+      "url": "https://raw.githubusercontent.com/LukaG712/OrtheseDesign/main/kits/minimal-editorial.frontwork-kit.json"
     }
   ]
 }

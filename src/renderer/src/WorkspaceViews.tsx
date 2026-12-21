@@ -13,14 +13,34 @@ import {
   type AstryxPageTemplate
 } from '../../shared/astryxCatalog'
 import { parseW3cDesignTokens, type ImportedTokenSet } from '../../shared/designTokensCodec'
+import {
+  buildTransitionsDevAddCommand,
+  ECOSYSTEM_CATEGORIES,
+  ECOSYSTEM_LIBRARIES,
+  isAllowedLibraryInstallCommand,
+  TRANSITIONS_DEV_SLUGS,
+  type EcosystemLibraryEntry
+} from '../../shared/ecosystemLibraries'
 import { ensureDisplayFontsLoaded } from '../../shared/fontCatalog'
-import { buildKitPackFromLibrary, normalizeKitPack, type FrontworkKitPack, type KitRegistryEntry } from '../../shared/kitPack'
+import { buildKitPackFromLibrary, normalizeKitPack, type OrtheseDesignKitPack, type KitRegistryEntry } from '../../shared/kitPack'
 import { normalizeCanvasDocument, type AstryxThemeId, type CanvasDocument } from '../../shared/schema'
+import { createCanvasFromResearchHandoff, MAX_PROJECT_IMPORT_FILE_BYTES } from '../../shared/ortheseHandoff'
 import { resolveStudioComponent } from '../../shared/studioCatalog'
 import { BUILTIN_UI_LIBRARY, LIBRARY_CATEGORIES } from '../../shared/uiLibraryCatalog'
+import { isExternalLibraryItem } from './canvas/ExternalLibraryRenderer'
 import { StudioElementRenderer } from './canvas/StudioElementRenderer'
 import { KitPreviewModal } from './components/KitPreviewModal'
 import type { ColorToken, LibraryComponent, Project, ScaleToken } from './workspace'
+
+function readFileAsText(file: File): Promise<string> {
+  if (typeof file.text === 'function') return file.text()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('The selected file could not be read.'))
+    reader.onerror = () => reject(reader.error ?? new Error('The selected file could not be read.'))
+    reader.readAsText(file)
+  })
+}
 
 type ProjectsViewProps = {
   projects: Project[]
@@ -30,6 +50,49 @@ type ProjectsViewProps = {
   onDuplicate?: (project: Project) => void
   onImportProjectJson?: (name: string, doc: CanvasDocument) => void
   onDelete: (project: Project) => void
+}
+
+function ProjectRenameInput({
+  project,
+  onRename
+}: {
+  project: Project
+  onRename: (id: string, name: string) => void
+}) {
+  const [draft, setDraft] = useState(project.name)
+
+  useEffect(() => {
+    setDraft(project.name)
+  }, [project.name])
+
+  function commit() {
+    const nextName = draft.trim() || project.name
+    setDraft(nextName)
+    if (nextName !== project.name) onRename(project.id, nextName)
+  }
+
+  return (
+    <label className="project-name-label">
+      <span className="sr-only">Rename {project.name}</span>
+      <input
+        aria-label={`Rename ${project.name}`}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            commit()
+            event.currentTarget.blur()
+          } else if (event.key === 'Escape') {
+            event.preventDefault()
+            setDraft(project.name)
+            event.currentTarget.blur()
+          }
+        }}
+      />
+    </label>
+  )
 }
 
 export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate, onImportProjectJson, onDelete }: ProjectsViewProps) {
@@ -42,26 +105,35 @@ export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate
     event.target.value = ''
     if (!file || !onImportProjectJson) return
     try {
-      const text = await file.text()
+      const isHandoffFile = /\.orthese-handoff\.json$/i.test(file.name)
+      if (file.size > MAX_PROJECT_IMPORT_FILE_BYTES) throw new Error('This import file is too large (maximum 25 MiB).')
+      const text = await readFileAsText(file)
       const parsed: unknown = JSON.parse(text)
+      const isOrtheseHandoff = Boolean(parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'orthese-handoff')
+      if (isHandoffFile || isOrtheseHandoff) {
+        const imported = createCanvasFromResearchHandoff(parsed)
+        setImportError('')
+        onImportProjectJson(imported.name, imported.document)
+        return
+      }
       const fallbackName = file.name.replace(/\.frontwork\.json$|\.json$/i, '') || 'Imported project'
       const normalized = normalizeCanvasDocument(parsed, fallbackName)
       setImportError('')
       onImportProjectJson(normalized.title || fallbackName, normalized)
-    } catch {
-      setImportError('Could not import file: invalid .frontwork.json document.')
+    } catch (reason) {
+      setImportError(reason instanceof Error ? reason.message : 'Could not import this file. Use a valid .frontwork.json project or Orthese handoff.')
     }
   }
 
   return (
     <div className="page-content app-page">
       <header className="page-heading">
-        <div><div className="eyebrow"><span className="eyebrow-line" /> YOUR WORK</div><h1>Projects</h1><p>Keep your designs together, clone starting points, or import portable .frontwork.json files.</p></div>
+        <div><div className="eyebrow"><span className="eyebrow-line" /> YOUR WORK</div><h1>Projects</h1><p>Keep your designs together, clone starting points, or bring in a Research handoff.</p></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {onImportProjectJson && (
             <label className="secondary-button" style={{ marginTop: 0, cursor: 'pointer' }}>
-              Import .frontwork.json
-              <input type="file" accept=".json,.frontwork.json" className="sr-only" onChange={(event) => void handleImportJson(event)} />
+              Import project or research handoff
+              <input type="file" accept=".json,.frontwork.json,.orthese-handoff.json" className="sr-only" onChange={(event) => void handleImportJson(event)} />
             </label>
           )}
           <button className="primary-button page-primary-button" style={{ marginTop: 0 }} onClick={onCreate}><span aria-hidden="true">＋</span> New project</button>
@@ -75,7 +147,7 @@ export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate
             <article className="project-card" key={project.id}>
               <button className="project-preview" onClick={() => onOpen(project)} aria-label={`Preview project ${project.name}`}><span className="project-preview-frame"><i /><i /><i /></span><span className="project-preview-open">Open project ↗</span></button>
               <div className="project-card-details">
-                <label className="project-name-label"><span className="sr-only">Rename {project.name}</span><input aria-label={`Rename ${project.name}`} value={project.name} onChange={(event) => onRename(project.id, event.target.value)} /></label>
+                <ProjectRenameInput project={project} onRename={onRename} />
                 <div className="project-card-actions">
                   <span>Updated {new Date(project.updatedAt).toLocaleDateString()}</span>
                   <button aria-label={`Open ${project.name}`} onClick={() => onOpen(project)}>Open</button>
@@ -107,7 +179,7 @@ type LibrariesViewProps = {
   onCreateToken: (name: string, value: string) => void
   onUpdateToken?: (id: string, value: string) => void
   onImportW3cTokens?: (tokens: ImportedTokenSet) => void
-  onInstallKitPack?: (pack: FrontworkKitPack) => void
+  onInstallKitPack?: (pack: OrtheseDesignKitPack) => void
   onApplyAiTheme?: (theme: AiThemeResult) => void
   onSelectAstryxTheme?: (themeId: AstryxThemeId) => void
   onImportAstryxThemeTokens?: (themeId: AstryxThemeId) => void
@@ -136,7 +208,12 @@ export function LibrariesView({
   onDeleteToken,
   onOpenSettings
 }: LibrariesViewProps) {
-  const [activeTab, setActiveTab] = useState<'all' | 'registry' | 'saved' | 'astryx' | 'uikit' | 'tokens'>('all')
+  const [activeTab, setActiveTab] = useState<'all' | 'ecosystem' | 'registry' | 'saved' | 'astryx' | 'uikit' | 'tokens'>('all')
+  const [ecosystemCategory, setEcosystemCategory] = useState<string>('All')
+  const [ecosystemQuery, setEcosystemQuery] = useState('')
+  const [installingEcosystemId, setInstallingEcosystemId] = useState<string | null>(null)
+  const [copiedCommandId, setCopiedCommandId] = useState<string | null>(null)
+  const [selectedTransitionSlug, setSelectedTransitionSlug] = useState<string>(TRANSITIONS_DEV_SLUGS[0])
   const [savedQuery, setSavedQuery] = useState('')
   const [savedCategory, setSavedCategory] = useState('All')
   const [componentName, setComponentName] = useState('')
@@ -154,7 +231,7 @@ export function LibrariesView({
   const [registryMessage, setRegistryMessage] = useState('')
   const [installingKitId, setInstallingKitId] = useState<string | null>(null)
   const [previewingKitId, setPreviewingKitId] = useState<string | null>(null)
-  const [previewPack, setPreviewPack] = useState<FrontworkKitPack | null>(null)
+  const [previewPack, setPreviewPack] = useState<OrtheseDesignKitPack | null>(null)
   const [installedKitIds, setInstalledKitIds] = useState<Set<string>>(() => {
     try {
       const saved = window.localStorage.getItem('frontwork.installedKits.v1')
@@ -191,15 +268,21 @@ export function LibrariesView({
   const savedCategories = useMemo(() => {
     const cats = new Set<string>()
     for (const c of components) {
-      if (c.category) cats.add(c.category)
+      cats.add(c.category || 'Custom')
     }
     return ['All', ...Array.from(cats)]
   }, [components])
 
+  useEffect(() => {
+    if (!savedCategories.includes(savedCategory)) {
+      setSavedCategory('All')
+    }
+  }, [savedCategories, savedCategory])
+
   const filteredSavedComponents = useMemo(() => {
     const q = savedQuery.trim().toLowerCase()
     return components.filter((c) => {
-      if (savedCategory !== 'All' && (c.category ?? 'Custom') !== savedCategory) return false
+      if (savedCategory !== 'All' && (c.category || 'Custom') !== savedCategory) return false
       if (q && !`${c.name} ${c.type} ${c.category ?? ''} ${c.text}`.toLowerCase().includes(q)) return false
       return true
     })
@@ -254,7 +337,7 @@ export function LibrariesView({
     if (!prompt || !aiConfig) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setThemeError('AI theme generation requires the Frontwork desktop app.')
+      setThemeError('AI theme generation requires the Orthese Design desktop app.')
       return
     }
     setThemeBusy(true)
@@ -277,15 +360,22 @@ export function LibrariesView({
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || !onImportW3cTokens) return
-    const text = await file.text()
-    const parsed = parseW3cDesignTokens(text)
-    if (!parsed.ok) {
-      setImportStatus(parsed.error)
-      return
+    try {
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('This tokens file is too large (maximum 5 MiB).')
+      }
+      const text = await readFileAsText(file)
+      const parsed = parseW3cDesignTokens(text)
+      if (!parsed.ok) {
+        setImportStatus(parsed.error)
+        return
+      }
+      onImportW3cTokens(parsed.tokens)
+      const count = parsed.tokens.colorTokens.length + parsed.tokens.spacingTokens.length + parsed.tokens.radiusTokens.length
+      setImportStatus(`Imported ${count} token${count === 1 ? '' : 's'} from ${file.name}.`)
+    } catch (error) {
+      setImportStatus(error instanceof Error ? error.message : 'Could not import W3C tokens file.')
     }
-    onImportW3cTokens(parsed.tokens)
-    const count = parsed.tokens.colorTokens.length + parsed.tokens.spacingTokens.length + parsed.tokens.radiusTokens.length
-    setImportStatus(`Imported ${count} token${count === 1 ? '' : 's'} from ${file.name}.`)
   }
 
   async function handleKitFileImport(event: ChangeEvent<HTMLInputElement>) {
@@ -293,7 +383,10 @@ export function LibrariesView({
     event.target.value = ''
     if (!file || !onInstallKitPack) return
     try {
-      const text = await file.text()
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('This UI kit file is too large (maximum 5 MiB).')
+      }
+      const text = await readFileAsText(file)
       const pack = normalizeKitPack(JSON.parse(text))
       onInstallKitPack(pack)
       markKitInstalled(pack.id)
@@ -304,7 +397,7 @@ export function LibrariesView({
   }
 
   function handleExportMyKit() {
-    const pack = buildKitPackFromLibrary('My Frontwork Kit', components, tokens)
+    const pack = buildKitPackFromLibrary('My Orthese Design Kit', components, tokens)
     const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = window.document.createElement('a')
@@ -318,7 +411,7 @@ export function LibrariesView({
   async function handleLoadKitRegistry() {
     const kitsBridge = window.frontwork?.kits
     if (!kitsBridge) {
-      setRegistryMessage('Live GitHub Kit Registry is available in the Frontwork desktop app (or import a .frontwork-kit.json file locally).')
+      setRegistryMessage('Live GitHub Kit Registry is available in the Orthese Design desktop app (or import a .frontwork-kit.json file locally).')
       return
     }
     setRegistryLoading(true)
@@ -380,6 +473,60 @@ export function LibrariesView({
     }
   }
 
+  const filteredEcosystemLibraries = useMemo(() => {
+    const q = ecosystemQuery.trim().toLowerCase()
+    return ECOSYSTEM_LIBRARIES.filter((entry) => {
+      if (ecosystemCategory !== 'All' && entry.category !== ecosystemCategory) return false
+      if (q && !`${entry.name} ${entry.tagline} ${entry.category} ${entry.reuseBadge} ${entry.installCommand}`.toLowerCase().includes(q)) {
+        return false
+      }
+      return true
+    })
+  }, [ecosystemCategory, ecosystemQuery])
+
+  async function handleCopyLibraryCommand(entry: EcosystemLibraryEntry, command = entry.installCommand) {
+    try {
+      await navigator.clipboard.writeText(command)
+      setCopiedCommandId(entry.id)
+      window.setTimeout(() => setCopiedCommandId((cur) => (cur === entry.id ? null : cur)), 1800)
+    } catch {
+      setImportStatus(`Install command for ${entry.name}: ${command}`)
+    }
+  }
+
+  async function handleRunLibraryInstall(entry: EcosystemLibraryEntry, command = entry.installCommand) {
+    const installFn = window.frontwork?.kits?.installInProject
+    if (!installFn) {
+      await handleCopyLibraryCommand(entry, command)
+      setImportStatus(`Copied install command for ${entry.name}: ${command}`)
+      return
+    }
+    setInstallingEcosystemId(entry.id)
+    setImportStatus(`Running "${command}" in your React project…`)
+    try {
+      const result = await installFn(command)
+      if (result.ok) {
+        setImportStatus(`Installed ${entry.name} in ${result.projectName ?? 'your project'}.`)
+      } else {
+        setImportStatus(result.error ?? `Could not run install command for ${entry.name}.`)
+      }
+    } catch (error) {
+      setImportStatus(error instanceof Error ? error.message : `Failed to install ${entry.name}.`)
+    } finally {
+      setInstallingEcosystemId(null)
+    }
+  }
+
+  function handleOpenLibraryDocs(url: string) {
+    const openDocs = window.frontwork?.kits?.openDocs
+    if (openDocs) {
+      void openDocs(url)
+      return
+    }
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  const showEcosystem = activeTab === 'all' || activeTab === 'ecosystem'
   const showRegistry = activeTab === 'all' || activeTab === 'registry'
   const showSaved = activeTab === 'all' || activeTab === 'saved'
   const showAstryx = activeTab === 'all' || activeTab === 'astryx'
@@ -392,7 +539,7 @@ export function LibrariesView({
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> REUSABLE DESIGN</div>
           <h1>Libraries</h1>
-          <p>Install UI kit packs from GitHub without updating the app, browse built-in kits, and manage design tokens.</p>
+          <p>Reuse genuine upstream React UI libraries directly from npm, submodules &amp; shadcn registries — zero hand-remade clones.</p>
         </div>
         <div className="libraries-header-actions">
           {onInstallKitPack && (
@@ -416,10 +563,11 @@ export function LibrariesView({
       <nav className="libraries-tab-bar" role="tablist" aria-label="Library sections">
         {[
           { id: 'all', label: 'All Libraries' },
+          { id: 'ecosystem', label: 'Upstream Libraries', count: ECOSYSTEM_LIBRARIES.length },
           { id: 'registry', label: 'Kit Registry', count: registryKits.length || undefined },
           { id: 'saved', label: 'My Library', count: components.length },
           { id: 'astryx', label: 'Meta Astryx' },
-          { id: 'uikit', label: 'Frontwork UI Kit' },
+          { id: 'uikit', label: 'Orthese Design UI Kit' },
           { id: 'tokens', label: 'Tokens & AI', count: tokens.length }
         ].map((tab) => (
           <button
@@ -437,6 +585,140 @@ export function LibrariesView({
       </nav>
 
       {importStatus && <div className="libraries-status-banner" role="status">{importStatus}</div>}
+
+      {showEcosystem && (
+        <section className="workspace-section" aria-labelledby="ecosystem-libraries-heading">
+          <div className="workspace-section-heading">
+            <div>
+              <h2 id="ecosystem-libraries-heading">Upstream React UI Libraries &amp; Registries</h2>
+              <p>All 18 libraries reused directly via npm packages, upstream Git submodules, official shadcn registries, or agent skills.</p>
+            </div>
+            <label className="page-search libraries-filter-search" style={{ maxWidth: 260 }}>
+              <span aria-hidden="true">⌕</span>
+              <input
+                aria-label="Search upstream libraries"
+                placeholder={`Filter ${ECOSYSTEM_LIBRARIES.length} libraries…`}
+                value={ecosystemQuery}
+                onChange={(event) => setEcosystemQuery(event.target.value)}
+              />
+            </label>
+          </div>
+          <div className="category-pill-bar" role="toolbar" aria-label="Upstream library categories">
+            {ECOSYSTEM_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className="category-pill"
+                aria-pressed={ecosystemCategory === cat}
+                onClick={() => setEcosystemCategory(cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <div className="kit-registry-grid">
+            {filteredEcosystemLibraries.map((entry) => {
+              const linkedKit = entry.kitId ? registryKits.find((k) => k.id === entry.kitId) : undefined
+              const canRunCli = isAllowedLibraryInstallCommand(entry.installCommand)
+              const isInstalling = installingEcosystemId === entry.id
+              return (
+                <article
+                  className="kit-registry-card"
+                  key={entry.id}
+                  style={{ '--kit-accent': entry.accent } as Record<string, string>}
+                >
+                  <div className="kit-registry-card-top">
+                    <div className="kit-registry-title-wrap">
+                      <span className="kit-registry-dot" style={{ background: entry.accent }} aria-hidden="true" />
+                      <h3 className="kit-registry-title">{entry.name}</h3>
+                    </div>
+                    <div className="kit-registry-badges">
+                      {entry.liveInCanvas && <span className="kit-featured-badge">Live in Canvas</span>}
+                      <span className="kit-version-badge">{entry.reuseBadge}</span>
+                    </div>
+                  </div>
+                  <p className="kit-registry-desc">{entry.tagline}</p>
+                  {entry.attributionNote && (
+                    <p className="ecosystem-attribution-note">{entry.attributionNote}</p>
+                  )}
+                  <div className="ecosystem-command-row">
+                    <code className="ecosystem-command-code" title={entry.installCommand}>{entry.installCommand}</code>
+                    <button
+                      type="button"
+                      className="secondary-button kit-install-btn"
+                      onClick={() => void handleCopyLibraryCommand(entry)}
+                    >
+                      {copiedCommandId === entry.id ? 'Copied ✓' : 'Copy'}
+                    </button>
+                  </div>
+                  {entry.id === 'transitions-dev' && (
+                    <div className="ecosystem-transition-picker">
+                      <select
+                        aria-label="Choose a Transitions.dev recipe"
+                        className="ecosystem-transition-select"
+                        value={selectedTransitionSlug}
+                        onChange={(event) => setSelectedTransitionSlug(event.target.value)}
+                      >
+                        {TRANSITIONS_DEV_SLUGS.map((slug) => (
+                          <option key={slug} value={slug}>
+                            {slug}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="secondary-button kit-install-btn"
+                        disabled={isInstalling}
+                        onClick={() => {
+                          const cmd = buildTransitionsDevAddCommand(selectedTransitionSlug)
+                          if (cmd) void handleRunLibraryInstall(entry, cmd)
+                        }}
+                      >
+                        Add Recipe
+                      </button>
+                    </div>
+                  )}
+                  <div className="kit-registry-footer">
+                    <div className="kit-registry-meta">
+                      <span className="kit-meta-pill">{entry.category}</span>
+                      <span className="kit-meta-pill">{entry.license}</span>
+                    </div>
+                    <div className="kit-registry-card-actions">
+                      {linkedKit && (
+                        <button
+                          type="button"
+                          className="secondary-button kit-install-btn"
+                          disabled={previewingKitId === linkedKit.id}
+                          onClick={() => void handlePreviewRegistryKit(linkedKit)}
+                        >
+                          {previewingKitId === linkedKit.id ? 'Loading…' : 'Preview Kit'}
+                        </button>
+                      )}
+                      {canRunCli && (
+                        <button
+                          type="button"
+                          className="primary-button kit-install-btn"
+                          disabled={isInstalling}
+                          onClick={() => void handleRunLibraryInstall(entry)}
+                        >
+                          {isInstalling ? 'Installing…' : entry.id === 'transitions-dev' ? 'Add All Free' : 'Run in Project'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="secondary-button kit-install-btn"
+                        onClick={() => handleOpenLibraryDocs(entry.docsUrl ?? entry.url)}
+                      >
+                        {entry.id === 'transitions-dev' ? 'Library ↗' : 'Docs ↗'}
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       {onInstallKitPack && showRegistry && (
         <section className="workspace-section" aria-labelledby="kit-registry-heading">
@@ -580,7 +862,7 @@ export function LibrariesView({
         <div className="workspace-section-heading">
           <div>
             <h2 id="astryx-heading">Astryx Design System (Meta · MIT)</h2>
-            <p>Switch between all 7 official Astryx themes live across Frontwork, import their tokens, or insert @astryxdesign/core components that export cleanly to React 19.</p>
+            <p>Switch between all 7 official Astryx themes live across Orthese Design, import their tokens, or insert @astryxdesign/core components that export cleanly to React 19.</p>
           </div>
           <Badge label="@astryxdesign/core" variant="neutral" />
         </div>
@@ -637,7 +919,7 @@ export function LibrariesView({
         {onInsertTemplate && (
           <div style={{ marginTop: 22 }}>
             <h3 style={{ margin: '0 0 4px', fontSize: 14 }}>Astryx Page Templates</h3>
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>Drop a complete multi-component screen onto the canvas with live Astryx components and animated agents.</p>
+            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Drop a complete multi-component screen onto the canvas with live Astryx components and animated agents.</p>
             <div className="astryx-template-grid">
               {ASTRYX_PAGE_TEMPLATES.map((template) => (
                 <article className="astryx-template-card" key={template.id}>
@@ -762,7 +1044,7 @@ export function LibrariesView({
           </div>
         )}
         {filteredSavedComponents.length ? <div className="library-component-grid">{filteredSavedComponents.map((component) => {
-          const isStudio = Boolean(resolveStudioComponent(component))
+          const isStudio = Boolean(resolveStudioComponent(component)) || isExternalLibraryItem(component) || Boolean(component.astryxComponent)
           return (
           <article className="library-component-card" key={component.id}>
             <div className={`library-component-preview${isStudio ? ' has-studio-preview' : ''}`}>
@@ -807,7 +1089,7 @@ export function LibrariesView({
 
       {showUiKit && (
       <section className="workspace-section" aria-labelledby="uikit-heading">
-        <div className="workspace-section-heading"><div><h2 id="uikit-heading">Frontwork UI Kit</h2><p>Ready-to-use buttons, inputs, cards, navigation, feedback, and typography primitives.</p></div></div>
+        <div className="workspace-section-heading"><div><h2 id="uikit-heading">Orthese Design UI Kit</h2><p>Ready-to-use buttons, inputs, cards, navigation, feedback, and typography primitives.</p></div></div>
         <div className="category-pill-bar" role="toolbar" aria-label="UI kit categories">
           {['All', ...LIBRARY_CATEGORIES].map((category) => (
             <button

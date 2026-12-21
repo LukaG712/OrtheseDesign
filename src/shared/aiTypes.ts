@@ -1,6 +1,6 @@
 import type { CanvasElement, CanvasFrame, FontWeight, LayoutMode } from './schema'
 
-export type AiProviderId = 'openai' | 'anthropic' | 'openrouter'
+export type AiProviderId = 'openai' | 'anthropic' | 'openrouter' | 'junie'
 
 export type AiProviderPreset = {
   id: AiProviderId
@@ -8,6 +8,7 @@ export type AiProviderPreset = {
   defaultBaseUrl: string
   defaultModel: string
   placeholderKey: string
+  isCli?: boolean
 }
 
 export const AI_PROVIDER_PRESETS: Record<AiProviderId, AiProviderPreset> = {
@@ -31,6 +32,14 @@ export const AI_PROVIDER_PRESETS: Record<AiProviderId, AiProviderPreset> = {
     defaultBaseUrl: 'https://api.anthropic.com/v1',
     defaultModel: 'claude-3-5-sonnet-latest',
     placeholderKey: 'sk-ant-...'
+  },
+  junie: {
+    id: 'junie',
+    label: 'Junie CLI (Junie Lite)',
+    defaultBaseUrl: 'junie',
+    defaultModel: 'auto',
+    placeholderKey: 'Optional — leave blank for Junie Lite, or perm-...',
+    isCli: true
   }
 }
 
@@ -38,6 +47,8 @@ export type AiRequestConfig = {
   provider: AiProviderId
   baseUrl?: string
   model: string
+  skillInstructions?: string
+  skillLocations?: string[]
 }
 
 export type AiKeyStatus = Record<AiProviderId, boolean>

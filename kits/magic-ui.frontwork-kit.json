@@ -1,0 +1,26 @@
+{
+  "format": "frontwork-kit-v1",
+  "id": "magic-ui",
+  "name": "Magic UI",
+  "description": "Genuine upstream animated React, Tailwind CSS & Motion components installed straight from magicui.design/r registry.",
+  "author": "Magic UI (MIT)",
+  "version": "1.0.0",
+  "category": "Animated & Motion",
+  "accent": "#f43f5e",
+  "tokens": [
+    { "name": "Magic Obsidian", "value": "#09090b" },
+    { "name": "Beam Coral", "value": "#ffaa40" },
+    { "name": "Beam Rose", "value": "#f43f5e" },
+    { "name": "Shimmer White", "value": "#ffffff" },
+    { "name": "Meteor Slate", "value": "#64748b" }
+  ],
+  "components": [
+    { "name": "Magic UI · Shimmer Button", "type": "button", "text": "Launch Agent", "width": 188, "height": 52, "color": "#ffffff", "background": "#09090b", "borderRadius": 100, "category": "Animated Actions", "externalLibrary": "magic-ui", "externalComponent": "shimmer-button" },
+    { "name": "Magic UI · Animated Shiny Text", "type": "button", "text": "Introducing Magic UI Registry", "width": 248, "height": 42, "color": "#fafafa", "background": "#18181b", "borderRadius": 999, "category": "Typography", "externalLibrary": "magic-ui", "externalComponent": "animated-shiny-text" },
+    { "name": "Magic UI · Magic Spotlight Card", "type": "rectangle", "text": "Magic Spotlight Card", "width": 280, "height": 136, "color": "#fafafa", "background": "#18181b", "borderRadius": 14, "category": "Surfaces", "externalLibrary": "magic-ui", "externalComponent": "magic-card" },
+    { "name": "Magic UI · Border Beam", "type": "rectangle", "text": "Animated Border Beam", "width": 280, "height": 124, "color": "#fafafa", "background": "#18181b", "borderRadius": 14, "category": "Surfaces", "externalLibrary": "magic-ui", "externalComponent": "border-beam" },
+    { "name": "Magic UI · Infinite Marquee", "type": "rectangle", "text": "Infinite Marquee", "width": 320, "height": 76, "color": "#fafafa", "background": "#18181b", "borderRadius": 12, "category": "Motion", "externalLibrary": "magic-ui", "externalComponent": "marquee" },
+    { "name": "Magic UI · Concentric Ripple", "type": "rectangle", "text": "Concentric Ripple", "width": 280, "height": 152, "color": "#fafafa", "background": "#09090b", "borderRadius": 14, "category": "Backgrounds", "externalLibrary": "magic-ui", "externalComponent": "ripple" },
+    { "name": "Magic UI · Meteor Shower", "type": "rectangle", "text": "Meteor Shower Card", "width": 280, "height": 152, "color": "#ffffff", "background": "#09090b", "borderRadius": 14, "category": "Backgrounds", "externalLibrary": "magic-ui", "externalComponent": "meteors" }
+  ]
+}

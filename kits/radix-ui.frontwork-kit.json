@@ -1,0 +1,28 @@
+{
+  "format": "frontwork-kit-v1",
+  "id": "radix-ui",
+  "name": "Radix UI Primitives",
+  "description": "Unstyled, WAI-ARIA compliant React UI primitives rendered directly from @radix-ui/react-* packages.",
+  "author": "WorkOS / Radix (MIT)",
+  "version": "1.4.3",
+  "category": "Headless Primitives",
+  "accent": "#38bdf8",
+  "tokens": [
+    { "name": "Radix Sky", "value": "#0ea5e9" },
+    { "name": "Radix Slate 1", "value": "#111113" },
+    { "name": "Radix Slate 3", "value": "#212225" },
+    { "name": "Radix Slate 11", "value": "#b0b4ba" },
+    { "name": "Radix Slate 12", "value": "#edeef0" }
+  ],
+  "components": [
+    { "name": "Radix · Switch", "type": "button", "text": "Hardware Acceleration", "width": 220, "height": 42, "color": "#edeef0", "background": "transparent", "borderRadius": 999, "category": "Inputs", "externalLibrary": "radix-ui", "externalComponent": "switch" },
+    { "name": "Radix · Slider", "type": "rectangle", "text": "58", "width": 260, "height": 38, "color": "#edeef0", "background": "transparent", "borderRadius": 999, "category": "Inputs", "externalLibrary": "radix-ui", "externalComponent": "slider" },
+    { "name": "Radix · Tabs", "type": "rectangle", "text": "Account / Security", "width": 280, "height": 112, "color": "#edeef0", "background": "#18181b", "borderRadius": 12, "category": "Navigation", "externalLibrary": "radix-ui", "externalComponent": "tabs" },
+    { "name": "Radix · Accordion", "type": "rectangle", "text": "Is Radix UI unstyled?", "width": 280, "height": 104, "color": "#edeef0", "background": "#18181b", "borderRadius": 12, "category": "Disclosure", "externalLibrary": "radix-ui", "externalComponent": "accordion" },
+    { "name": "Radix · Progress", "type": "rectangle", "text": "Syncing tokens", "width": 260, "height": 48, "color": "#edeef0", "background": "transparent", "borderRadius": 999, "category": "Feedback", "externalLibrary": "radix-ui", "externalComponent": "progress" },
+    { "name": "Radix · Checkbox", "type": "button", "text": "Enable keyboard navigation", "width": 240, "height": 38, "color": "#edeef0", "background": "transparent", "borderRadius": 6, "category": "Inputs", "externalLibrary": "radix-ui", "externalComponent": "checkbox" },
+    { "name": "Radix · Avatar", "type": "button", "text": "Radix Primitive", "width": 180, "height": 52, "color": "#edeef0", "background": "transparent", "borderRadius": 999, "category": "Data Display", "externalLibrary": "radix-ui", "externalComponent": "avatar" },
+    { "name": "Radix · Radio Group", "type": "rectangle", "text": "View density", "width": 200, "height": 100, "color": "#edeef0", "background": "transparent", "borderRadius": 10, "category": "Inputs", "externalLibrary": "radix-ui", "externalComponent": "radio-group" },
+    { "name": "Radix · Toggle Group", "type": "button", "text": "Left / Center / Right", "width": 220, "height": 44, "color": "#edeef0", "background": "#18181b", "borderRadius": 10, "category": "Actions", "externalLibrary": "radix-ui", "externalComponent": "toggle-group" }
+  ]
+}

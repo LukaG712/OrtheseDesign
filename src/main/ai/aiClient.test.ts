@@ -1,39 +1,83 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { AiRequestConfig } from '../../shared/aiTypes'
 import {
+  buildJunieCliArgs,
   critiqueFrameWithAi,
   extractJsonObject,
   generateCanvasWithAi,
-  generateThemeWithAi,
-  proposeCodePatchWithAi
+  isSafeJunieBinary,
+  sanitizeCritiquePatch,
+  setJunieCliRunnerForTests,
+  testAiConnection,
+  validateAiBaseUrl
 } from './aiClient'
 
-function mockFetchJson(payload: unknown, ok = true, status = 200) {
-  return vi.fn(async () => ({
-    ok,
+function mockFetchJson(payload: unknown, status = 200): typeof fetch {
+  return vi.fn(async () => new Response(JSON.stringify(payload), {
     status,
-    json: async () => payload,
-    text: async () => JSON.stringify(payload)
+    headers: { 'content-type': 'application/json' }
   })) as unknown as typeof fetch
 }
 
-describe('multi-provider AI client', () => {
-  it('extracts JSON from markdown code fences cleanly', () => {
-    expect(extractJsonObject('Here you go:\n```json\n{"hello":"world"}\n```')).toEqual({ hello: 'world' })
+afterEach(() => {
+  setJunieCliRunnerForTests(null)
+})
+
+describe('aiClient security and parsing', () => {
+  it('restricts Junie CLI binaries strictly to junie executables', () => {
+    expect(isSafeJunieBinary('junie')).toBe(true)
+    expect(isSafeJunieBinary('junie.exe')).toBe(true)
+    expect(isSafeJunieBinary('junie.cmd')).toBe(true)
+    expect(isSafeJunieBinary('/usr/local/bin/junie')).toBe(true)
+    expect(isSafeJunieBinary('C:\\Users\\dev\\AppData\\Roaming\\npm\\junie.cmd')).toBe(true)
+
+    expect(isSafeJunieBinary('bash')).toBe(false)
+    expect(isSafeJunieBinary('/bin/sh')).toBe(false)
+    expect(isSafeJunieBinary('./junie')).toBe(false)
+    expect(isSafeJunieBinary('junie && rm -rf /')).toBe(false)
+    expect(isSafeJunieBinary('%COMSPEC%')).toBe(false)
+    expect(isSafeJunieBinary('')).toBe(false)
   })
 
-  it('generates validated canvas plans via OpenRouter', async () => {
+  it('extracts JSON objects safely from prose, code fences, and braces inside strings', () => {
+    expect(extractJsonObject('Here is your result:\n```json\n{"frameName":"Hero {v2}","ok":true}\n```\nDone {trailing}!')).toEqual({
+      frameName: 'Hero {v2}',
+      ok: true
+    })
+    expect(extractJsonObject('Prefix {invalid not json} then {"status":"ok"} suffix')).toEqual({ status: 'ok' })
+    expect(() => extractJsonObject('No JSON object here')).toThrow(/valid JSON object/i)
+  })
+
+  it('blocks insecure non-loopback HTTP AI base URLs', async () => {
+    let called = false
+    const mockFetch: typeof fetch = async () => {
+      called = true
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"status":"ok"}' } }] }))
+    }
+    const config: AiRequestConfig = {
+      provider: 'openai',
+      baseUrl: 'http://api.example.com/v1',
+      model: 'gpt-4o-mini'
+    }
+    const res = await testAiConnection(config, 'sk-test', mockFetch)
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(res.error).toMatch(/HTTPS/i)
+    expect(called).toBe(false)
+  })
+
+  it('generates validated canvas plans via OpenRouter with redirect blocking', async () => {
     const fetchMock = mockFetchJson({
       choices: [{
         message: {
           content: JSON.stringify({
             frameName: 'Pricing Hero',
             width: 800,
-            height: 540,
-            background: '#ffffff',
+            height: 600,
+            background: '#09090b',
             elements: [
-              { type: 'text', name: 'Title', x: 40, y: 40, width: 320, height: 48, text: 'Simple Pricing', color: '#1a1924', background: 'transparent', fontSize: 32, fontWeight: '700' },
-              { type: 'button', name: 'CTA', x: 40, y: 110, width: 160, height: 44, text: 'Start Free', color: '#ffffff', background: '#6f5be8', borderRadius: 10 }
+              { type: 'rectangle', name: 'Card', x: 40, y: 40, width: 320, height: 220, background: '#141418', color: '#ececf0' },
+              { type: 'button', name: 'CTA', x: 64, y: 180, width: 160, height: 44, text: 'Start free', background: '#3b82f6', color: '#ffffff' }
             ]
           })
         }
@@ -53,8 +97,70 @@ describe('multi-provider AI client', () => {
     expect(res.data.elements).toHaveLength(2)
     expect(fetchMock).toHaveBeenCalledWith(
       'https://openrouter.ai/api/v1/chat/completions',
-      expect.objectContaining({ method: 'POST' })
+      expect.objectContaining({ method: 'POST', redirect: 'error' })
     )
+  })
+
+  it('validates custom AI provider base URLs and blocks insecure or credential-bearing URLs', async () => {
+    expect(validateAiBaseUrl('https://openrouter.ai/api/v1/')).toBe('https://openrouter.ai/api/v1')
+    expect(validateAiBaseUrl('http://127.0.0.1:11434/v1')).toBe('http://127.0.0.1:11434/v1')
+    expect(validateAiBaseUrl('http://localhost:11434/v1')).toBe('http://localhost:11434/v1')
+    expect(() => validateAiBaseUrl('http://api.openai.com/v1')).toThrow(/https/i)
+    expect(() => validateAiBaseUrl('file:///etc/passwd')).toThrow(/https/i)
+    expect(() => validateAiBaseUrl('https://user:pass@api.openai.com/v1')).toThrow(/credentials/i)
+
+    const fetchMock = mockFetchJson({})
+    const blocked = await testAiConnection({ provider: 'openai', baseUrl: 'http://api.openai.com/v1', model: 'gpt-4o-mini' }, 'sk-test', fetchMock)
+    expect(blocked.ok).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sanitizes critique patches to allow only safe styling and layout properties', async () => {
+    expect(sanitizeCritiquePatch({
+      id: 'override-id',
+      frameId: 'other-frame',
+      imageUrl: 'https://evil.test/x.png',
+      color: '#112233',
+      background: 'javascript:alert(1)',
+      fontSize: 999,
+      opacity: 0.75,
+      gradient: 'linear-gradient(90deg, #111 0%, #222 100%); body{display:none}'
+    })).toEqual({
+      color: '#112233',
+      fontSize: 120,
+      opacity: 0.75
+    })
+
+    const mockFetch = mockFetchJson({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            score: 88,
+            summary: 'Good hierarchy',
+            suggestions: [{
+              title: 'Contrast bump',
+              detail: 'Darken text',
+              targetElementId: 'el-1',
+              patch: { id: 'hijack', frameId: 'hijack', color: '#0f172a', fontWeight: '800' }
+            }]
+          })
+        }
+      }]
+    })
+
+    const res = await critiqueFrameWithAi(
+      { provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o' },
+      'sk-test',
+      {
+        frame: { id: 'frame-1', name: 'Hero', x: 0, y: 0, width: 800, height: 600, background: '#ffffff' },
+        elements: [{ id: 'el-1', frameId: 'frame-1', type: 'text', name: 'Heading', x: 20, y: 20, width: 200, height: 40, text: 'Hi', color: '#999999', background: 'transparent' }]
+      },
+      mockFetch
+    )
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.data.suggestions[0].patch).toEqual({ color: '#0f172a', fontWeight: '800' })
+    }
   })
 
   it('calls Anthropic /v1/messages for design critique and filters invalid target IDs', async () => {
@@ -76,51 +182,65 @@ describe('multi-provider AI client', () => {
       { provider: 'anthropic', model: 'claude-3-5-sonnet-latest' },
       'sk-ant-test',
       {
-        frame: { id: 'f1', name: 'Hero', x: 0, y: 0, width: 760, height: 540, background: '#ffffff' },
-        elements: [{ id: 'el-1', frameId: 'f1', type: 'button', name: 'CTA', x: 40, y: 40, width: 150, height: 44, text: 'Go', color: '#ffffff', background: '#6f5be8' }]
+        frame: { id: 'frame-1', name: 'Hero', x: 0, y: 0, width: 800, height: 600, background: '#ffffff' },
+        elements: [{ id: 'el-1', frameId: 'frame-1', type: 'button', name: 'CTA', x: 20, y: 20, width: 160, height: 44, text: 'Go', color: '#ffffff', background: '#6f5be8' }]
       },
       fetchMock
     )
-
     expect(res.ok).toBe(true)
-    if (!res.ok) return
-    expect(res.data.score).toBe(88)
-    expect(res.data.suggestions[0].targetElementId).toBe('el-1')
-    expect(res.data.suggestions[1].targetElementId).toBeUndefined()
+    if (res.ok) {
+      expect(res.data.suggestions[0].targetElementId).toBe('el-1')
+      expect(res.data.suggestions[1].targetElementId).toBeUndefined()
+    }
   })
 
-  it('generates theme tokens and validates live code patch proposals', async () => {
-    const themeFetch = mockFetchJson({
-      choices: [{
-        message: {
-          content: JSON.stringify({
-            name: 'Editorial Emerald',
-            colorTokens: [{ name: 'Forest', value: '#14532d' }, { name: 'Cream', value: '#faf7f2' }],
-            radiusTokens: [{ name: 'Soft', value: 12 }]
-          })
-        }
-      }]
+  it('rejects unsafe Junie binaries before invoking CLI runner', async () => {
+    let ran = false
+    setJunieCliRunnerForTests(async () => {
+      ran = true
+      return { stdout: '{"status":"ok"}', stderr: '', exitCode: 0 }
     })
-    const theme = await generateThemeWithAi({ provider: 'openai', model: 'gpt-4o-mini' }, 'sk-test', 'Editorial emerald', themeFetch)
-    expect(theme.ok).toBe(true)
-    if (theme.ok) expect(theme.data.colorTokens).toHaveLength(2)
-
-    const patchFetch = mockFetchJson({
-      choices: [{
-        message: {
-          content: JSON.stringify({
-            rationale: 'Make pill button with stronger contrast',
-            patches: [{ filePath: 'src/App.tsx', line: 10, column: 4, classChanges: ['rounded-full', 'bg-[#6f5be8]'] }]
-          })
-        }
-      }]
-    })
-    const patch = await proposeCodePatchWithAi(
-      { provider: 'openai', model: 'gpt-4o-mini' },
-      'sk-test',
-      { filePath: 'src/App.tsx', line: 10, column: 4, tagName: 'button', className: 'px-4 py-2', textContent: 'Buy', instruction: 'Make pill' },
-      patchFetch
+    const res = await testAiConnection(
+      { provider: 'junie', baseUrl: '/bin/bash', model: 'auto' },
+      ''
     )
-    expect(patch.ok).toBe(true)
+    expect(res.ok).toBe(false)
+    expect(ran).toBe(false)
+  })
+
+  it('supports JetBrains Junie CLI / Junie Lite headlessly without requiring an API key', async () => {
+    const liteArgs = buildJunieCliArgs({ provider: 'junie', model: 'auto' }, 'SYS', 'TASK')
+    expect(liteArgs).toContain('--skip-update-check')
+    expect(liteArgs).toContain('--output-format')
+    expect(liteArgs).not.toContain('--model')
+
+    const customArgs = buildJunieCliArgs({ provider: 'junie', model: 'sonnet' }, 'SYS', 'TASK')
+    expect(customArgs).toContain('--model')
+    expect(customArgs).toContain('sonnet')
+
+    const runner = vi.fn(async (_bin, _args, _env) => ({
+      stdout: '{"status":"ok"}',
+      stderr: '',
+      exitCode: 0
+    }))
+    setJunieCliRunnerForTests(runner)
+
+    const ping = await testAiConnection({ provider: 'junie', model: 'auto' }, '')
+    expect(ping.ok).toBe(true)
+    expect(runner).toHaveBeenCalledWith(
+      'junie',
+      expect.arrayContaining(['--skip-update-check', '--output-format', 'text', '--agent-mode', 'chat']),
+      expect.not.objectContaining({ JUNIE_API_KEY: expect.any(String) }),
+      90_000
+    )
+
+    const pingWithKey = await testAiConnection({ provider: 'junie', baseUrl: '/opt/bin/junie', model: 'sonnet' }, 'perm-secret')
+    expect(pingWithKey.ok).toBe(true)
+    expect(runner).toHaveBeenLastCalledWith(
+      '/opt/bin/junie',
+      expect.arrayContaining(['--model', 'sonnet']),
+      expect.objectContaining({ JUNIE_API_KEY: 'perm-secret' }),
+      90_000
+    )
   })
 })

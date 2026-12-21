@@ -1,0 +1,27 @@
+{
+  "format": "frontwork-kit-v1",
+  "id": "base-ui",
+  "name": "Base UI",
+  "description": "Unstyled React components for accessible design systems rendered directly from npm @base-ui/react.",
+  "author": "Base UI / MUI (MIT)",
+  "version": "1.9.0",
+  "category": "Headless Primitives",
+  "accent": "#f59e0b",
+  "tokens": [
+    { "name": "Base Amber", "value": "#f59e0b" },
+    { "name": "Base Blue", "value": "#2563eb" },
+    { "name": "Base Surface", "value": "#18181b" },
+    { "name": "Base Ink", "value": "#f4f4f5" },
+    { "name": "Base Muted", "value": "#71717a" }
+  ],
+  "components": [
+    { "name": "Base UI · Switch", "type": "button", "text": "Strict Sandbox", "width": 200, "height": 42, "color": "#f4f4f5", "background": "transparent", "borderRadius": 999, "category": "Inputs", "externalLibrary": "base-ui", "externalComponent": "switch" },
+    { "name": "Base UI · Slider", "type": "rectangle", "text": "64", "width": 260, "height": 42, "color": "#f4f4f5", "background": "transparent", "borderRadius": 999, "category": "Inputs", "externalLibrary": "base-ui", "externalComponent": "slider" },
+    { "name": "Base UI · Tabs", "type": "rectangle", "text": "Overview / Tokens / Export", "width": 290, "height": 112, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 12, "category": "Navigation", "externalLibrary": "base-ui", "externalComponent": "tabs" },
+    { "name": "Base UI · Accordion", "type": "rectangle", "text": "Unstyled accessible primitives", "width": 290, "height": 100, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 12, "category": "Disclosure", "externalLibrary": "base-ui", "externalComponent": "accordion" },
+    { "name": "Base UI · Progress", "type": "rectangle", "text": "Build progress", "width": 260, "height": 48, "color": "#f4f4f5", "background": "transparent", "borderRadius": 999, "category": "Feedback", "externalLibrary": "base-ui", "externalComponent": "progress" },
+    { "name": "Base UI · Checkbox", "type": "button", "text": "Accept accessibility spec", "width": 236, "height": 38, "color": "#f4f4f5", "background": "transparent", "borderRadius": 6, "category": "Inputs", "externalLibrary": "base-ui", "externalComponent": "checkbox" },
+    { "name": "Base UI · Number Field", "type": "button", "text": "24", "width": 168, "height": 48, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 8, "category": "Inputs", "externalLibrary": "base-ui", "externalComponent": "number-field" },
+    { "name": "Base UI · Meter", "type": "rectangle", "text": "Context window", "width": 260, "height": 48, "color": "#f4f4f5", "background": "transparent", "borderRadius": 999, "category": "Feedback", "externalLibrary": "base-ui", "externalComponent": "meter" }
+  ]
+}

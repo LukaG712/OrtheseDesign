@@ -180,7 +180,7 @@ describe('CanvasEditor interactions', () => {
     await user.clear(urlInput)
     await user.type(urlInput, window.location.origin)
     await user.click(screen.getByRole('button', { name: 'Load website' }))
-    expect(screen.getByRole('alert').textContent).toContain('different from Frontwork')
+    expect(screen.getByRole('alert').textContent).toContain('different from Orthese Design')
     expect(screen.queryByTitle('Local website live preview')).toBeNull()
 
     await user.clear(urlInput)

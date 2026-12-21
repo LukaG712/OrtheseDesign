@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AiCritiqueResult, AiCritiqueSuggestion } from '../../../shared/aiTypes'
-import { ensureDisplayFontsLoaded, FRONTWORK_DISPLAY_FONTS } from '../../../shared/fontCatalog'
+import { ensureDisplayFontsLoaded, ORTHESE_DESIGN_DISPLAY_FONTS } from '../../../shared/fontCatalog'
 import {
   defaultTypographyTokens,
   FRAME_PRESETS,
@@ -43,11 +43,23 @@ type InspectorPanelProps = {
   onOpenSettings?: () => void
 }
 
-function updateDimension(value: string, update: (value: number) => void, allowZero = false) {
+function updateDimension(value: string, update: (value: number) => void, allowZero = false, min?: number, max?: number) {
   const dimension = Number(value)
   if (Number.isFinite(dimension) && (allowZero ? dimension >= 0 : dimension > 0)) {
-    update(Math.round(dimension))
+    let next = Math.round(dimension)
+    if (min !== undefined) next = Math.max(min, next)
+    if (max !== undefined) next = Math.min(max, next)
+    update(next)
   }
+}
+
+function toSafeHexColor(value: string | undefined, fallback = '#000000'): string {
+  if (!value) return fallback
+  const trimmed = value.trim()
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toLowerCase()
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(trimmed)
+  if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toLowerCase()
+  return fallback
 }
 
 function getElementIcon(type: CanvasElement['type']) {
@@ -231,12 +243,17 @@ export function InspectorPanel({
                   >
                     <option value="">Plain layer</option>
                     <option value="Button">Button</option>
+                    <option value="ButtonGroup">ButtonGroup</option>
                     <option value="Badge">Badge</option>
                     <option value="Banner">Banner</option>
                     <option value="Card">Card</option>
+                    <option value="AlertDialog">AlertDialog</option>
                     <option value="TextInput">TextInput</option>
                     <option value="Switch">Switch</option>
                     <option value="Avatar">Avatar</option>
+                    <option value="Tabs">Tabs</option>
+                    <option value="Breadcrumbs">Breadcrumbs</option>
+                    <option value="TopNav">TopNav</option>
                     <option value="Text">Text</option>
                   </select>
                 </label>
@@ -255,7 +272,7 @@ export function InspectorPanel({
                 )}
               </div>
 
-              {selectedElement.type !== 'rectangle' && selectedElement.type !== 'image' && (
+              {selectedElement.type !== 'image' && (
                 <label className="canvas-field canvas-field-stack">
                   <span>Text</span>
                   <textarea
@@ -355,7 +372,7 @@ export function InspectorPanel({
                       }}
                     >
                       <option value="">System UI (Default)</option>
-                      {FRONTWORK_DISPLAY_FONTS.map((font) => (
+                      {ORTHESE_DESIGN_DISPLAY_FONTS.map((font) => (
                         <option key={font.id} value={font.family}>{font.name} — {font.style}</option>
                       ))}
                     </select>
@@ -367,9 +384,9 @@ export function InspectorPanel({
                         aria-label="Font size"
                         type="number"
                         min="8"
-                        max="120"
+                        max="200"
                         value={selectedElement.fontSize ?? (selectedElement.type === 'button' ? 13 : 15)}
-                        onChange={(event) => updateDimension(event.target.value, (fontSize) => onUpdateElement(selectedElement.id, { fontSize, typographyTokenId: undefined }))}
+                        onChange={(event) => updateDimension(event.target.value, (fontSize) => onUpdateElement(selectedElement.id, { fontSize, typographyTokenId: undefined }), false, 8, 200)}
                       />
                     </label>
                     <label className="canvas-field">
@@ -383,6 +400,8 @@ export function InspectorPanel({
                         <option value="500">Medium</option>
                         <option value="600">Semibold</option>
                         <option value="700">Bold</option>
+                        <option value="800">ExtraBold</option>
+                        <option value="900">Black</option>
                       </select>
                     </label>
                   </div>
@@ -464,7 +483,7 @@ export function InspectorPanel({
                   <span>Text color</span>
                   <input
                     type="color"
-                    value={resolvedElementColor}
+                    value={toSafeHexColor(resolvedElementColor, '#000000')}
                     onChange={(event) => onUpdateElement(selectedElement.id, { color: event.target.value, colorTokenId: undefined })}
                   />
                 </label>
@@ -476,7 +495,7 @@ export function InspectorPanel({
                     <span>Fill</span>
                     <input
                       type="color"
-                      value={resolvedElementFill === 'transparent' ? '#ffffff' : resolvedElementFill}
+                      value={toSafeHexColor(resolvedElementFill === 'transparent' ? '#ffffff' : resolvedElementFill, '#ffffff')}
                       onChange={(event) => onUpdateElement(selectedElement.id, { background: event.target.value, fillTokenId: undefined, gradient: undefined })}
                     />
                   </label>
@@ -502,9 +521,9 @@ export function InspectorPanel({
                         aria-label="Border width"
                         type="number"
                         min="0"
-                        max="20"
+                        max="40"
                         value={selectedElement.borderWidth ?? 0}
-                        onChange={(event) => updateDimension(event.target.value, (borderWidth) => onUpdateElement(selectedElement.id, { borderWidth }), true)}
+                        onChange={(event) => updateDimension(event.target.value, (borderWidth) => onUpdateElement(selectedElement.id, { borderWidth }), true, 0, 40)}
                       />
                     </label>
                     <label className="canvas-field canvas-color-field">
@@ -512,7 +531,7 @@ export function InspectorPanel({
                       <input
                         aria-label="Border color"
                         type="color"
-                        value={selectedElement.borderColor ?? '#3f3f46'}
+                        value={toSafeHexColor(selectedElement.borderColor, '#3f3f46')}
                         onChange={(event) => onUpdateElement(selectedElement.id, { borderColor: event.target.value, borderWidth: selectedElement.borderWidth || 1 })}
                       />
                     </label>
@@ -533,11 +552,19 @@ export function InspectorPanel({
                     height: selectedElement.height,
                     color: resolvedElementColor,
                     background: resolvedElementFill,
+                    fontFamily: selectedElement.fontFamily,
                     imageUrl: selectedElement.imageUrl,
                     imageFit: selectedElement.imageFit,
                     fontSize: selectedElement.fontSize,
                     fontWeight: selectedElement.fontWeight,
-                    borderRadius: selectedElement.borderRadius
+                    borderRadius: selectedElement.borderRadius,
+                    astryxComponent: selectedElement.astryxComponent,
+                    astryxVariant: selectedElement.astryxVariant,
+                    studioComponent: selectedElement.studioComponent,
+                    studioVariant: selectedElement.studioVariant,
+                    externalLibrary: selectedElement.externalLibrary,
+                    externalComponent: selectedElement.externalComponent,
+                    externalVariant: selectedElement.externalVariant
                   })}
                 >
                   Save as library component
@@ -689,7 +716,7 @@ export function InspectorPanel({
                 <span>Background</span>
                 <input
                   type="color"
-                  value={resolvedFrameBg}
+                  value={toSafeHexColor(resolvedFrameBg, '#ffffff')}
                   onChange={(event) => onUpdateFrame(selectedFrame.id, { background: event.target.value, backgroundTokenId: undefined })}
                 />
               </label>

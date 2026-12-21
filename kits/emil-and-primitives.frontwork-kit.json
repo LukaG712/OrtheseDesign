@@ -1,0 +1,24 @@
+{
+  "format": "frontwork-kit-v1",
+  "id": "emil-and-primitives",
+  "name": "Sonner · Vaul · cmdk · NumberFlow",
+  "description": "High-craft React micro-interaction packages rendered directly from npm: Emil Kowalski's Sonner & Vaul, dip/cmdk, and Barvian's NumberFlow.",
+  "author": "Emil Kowalski · Paco Coursey · Max Barvian (MIT)",
+  "version": "2.0.0",
+  "category": "Micro-Interactions",
+  "accent": "#14b8a6",
+  "tokens": [
+    { "name": "Craft Obsidian", "value": "#09090b" },
+    { "name": "Craft Surface", "value": "#18181b" },
+    { "name": "Craft Teal", "value": "#14b8a6" },
+    { "name": "Number Emerald", "value": "#22c55e" },
+    { "name": "Sonner Gold", "value": "#eab308" }
+  ],
+  "components": [
+    { "name": "cmdk · Command Menu", "type": "rectangle", "text": "Type a command or search…", "width": 310, "height": 196, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 12, "category": "Command", "externalLibrary": "cmdk", "externalComponent": "command-menu" },
+    { "name": "NumberFlow · Rolling Counter", "type": "rectangle", "text": "Active Subscribers", "width": 280, "height": 84, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 12, "category": "Telemetry", "externalLibrary": "number-flow", "externalComponent": "animated-counter" },
+    { "name": "NumberFlow · Currency Ticker", "type": "rectangle", "text": "Monthly Recurring Revenue", "width": 290, "height": 84, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 12, "category": "Telemetry", "externalLibrary": "number-flow", "externalComponent": "currency-ticker" },
+    { "name": "Sonner · Spring Toast", "type": "rectangle", "text": "Changes deployed to production", "width": 300, "height": 76, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 12, "category": "Feedback", "externalLibrary": "sonner", "externalComponent": "toast-trigger" },
+    { "name": "Vaul · Gesture Drawer", "type": "rectangle", "text": "Open Sheet", "width": 300, "height": 76, "color": "#f4f4f5", "background": "#18181b", "borderRadius": 12, "category": "Overlays", "externalLibrary": "vaul", "externalComponent": "drawer" }
+  ]
+}

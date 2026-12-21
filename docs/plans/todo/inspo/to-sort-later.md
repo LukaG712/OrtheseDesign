@@ -1,0 +1,24 @@
+# To Sort Later
+
+- https://factory.com/
+- https://amie.so/
+- https://chroniclehq.com/
+- https://cognition.com/
+- https://daylightcomputer.com/
+- https://dimension.dev/
+- https://linear.app/homepage
+- https://mobbin.com/discover/sites/latest
+- https://www.raycast.com/
+- https://refero.design/
+- https://resend.com/home
+- https://vercel.com/ship
+- https://www.blackbox.ai/
+- https://www.google.com/search?q=ryzen+ai+max%2B+395+gkmtech&client=firefox-b-e&hs=tXmB&sca_esv=f6a9eb4a6e7c3ca8&udm=2&biw=1565&bih=789&sxsrf=AKL5yDgG2sRhVvr82n2H9CqGi1ro_D3lWw%3A1796311737447&ei=uYoRa4viGvXtkdUPl4SM2QU&ved=2ahUKEwjLopDYxreYAxX1dqQEHRcCI1sQ4dUDegQIBxAN&uact=5&oq=ryzen+ai+max%2B+395+gkmtech&gs_lp=Egtnd3Mtd2l6LWltZyIZcnl6ZW4gYWkgbWF4KyAzOTUgZ2ttdGVjaEi-EVCWAViyDXABeACQAQCYAUagAcgDqgEBOLgBA8gBAPgBAZgCA6ACd8ICChAAGIAEGIoFGEPCAgYQABgHGB7CAgUQABiABMICCBAAGAcYHhgKwgIEEAAYHpgDAIgGAZIHATOgB40LsgcBMrgHb8IHAzItM8gHEIAIAQ&sclient=gws-wiz-img
+- https://www.google.com/search?client=firefox-b-e&hs=ID7q&sca_esv=dba91d472376d80f&sxsrf=AKL5yDi2CJt7qIyUj9AU0jBinn1kykTPCg:1796312104557&udm=2&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8wM7GsPLGa6p4LR4mlD9bJzTrGcn9Rcjiz8ZjkqqssEgebzSpLSou2vw05zib_FL9OxX_lMpfNM_a0ADFv4Vfqx9nkgMHvU4IEUgyS7ZTG2BAg-eNnbGK907hPjq9aNoIyxdJGZWj41ciDOkRoXwVkdrFtu_svH4vrvUIlmONeV3QTBfR&q=agentic+cursor+swarm&sa=X&ved=2ahUKEwjUjZeHyLeYAxUnNPsDHRUgD-oQtKgLegQIGBAB&biw=1565&bih=789&dpr=1.2#ip=1&sv=CAMSUxoyKhBlLWdENGxiRHd6RFZDVk1NMg5nRDRsYkR3ekRWQ1ZNTToOdGNCSjJqOXZHakhZUk0gBCoXCgFzEhBlLWdENGxiRHd6RFZDVk1NGAEwAVACGAcg5bO0gw9KCBACGAEgAigB
+- https://www.google.com/search?client=firefox-b-e&q=linuxpilled
+- https://frame.work/be/en/marketplace/mainboards?sort=price_low_to_high
+- https://www.google.com/search?client=firefox-b-e&hs=rYmB&sca_esv=83ebfa3433c1a336&sxsrf=AKL5yDhHbfPVQri7HKbTbUfTgBe9xCTCCQ:1796315297203&q=itx+motherboard+with+integrated+cpu&source=lnms&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8wM7GsPLGa6p4LR4mlD9bJzTrGcn9Rcjiz8ZjkqqssEiFnC8os4vmwCIq5kZIje9kaeNEBNsqu_004FV28E9f-Ygysd8K0kJsamXmvZyLUKMD9HuSftOyiEPLMWlzQ1oCxre6Z2W4hP19lxdhInAGS73gi179a43mdNMxrr7HqGFAHvoX&sa=X&ved=2ahUKEwiG1Mb507eYAxUEUaQEHW7KDkAQ0pQJegQIDhAB&biw=1565&bih=789&dpr=1.2
+- https://www.google.com/search?client=firefox-b-e&q=nas+pc+case
+- https://yfcomputing.be/gb/desktop/534-lenovo-thinkcentre-neo-50q-qc-13c9-0198157440692.html
+- https://www.coolblue.be/en/laptops/windows/filter/processor-laptops:amd-ryzen-ai-7,amd-ryzen-ai-9,snapdragon-x,snapdragon-x-elite,snapdragon-x-plus,amd-ryzen-ai-7-pro,amd-ryzen-ai-max+-pro,intel-core-ultra-x7,intel-core-ultra-x9,nvidia-rtx-spark-n1x,snapdragon-x2-elite,snapdragon-x2-plus,amd-ryzen-ai-5
+- https://www.google.com/search?client=firefox-b-e&hs=gF7q&sca_esv=07fdf34ac10a732f&sxsrf=AKL5yDiUrHjxMJJkfmWI0QsKE-Mmv2m1Jg:1796321002917&udm=2&fbs=ACAhTvx0CAPB6TRWsNnItqaR7Zg8wM7GsPLGa6p4LR4mlD9bJzTrGcn9Rcjiz8ZjkqqssEiFnC8os4vmwCIq5kZIje9k2nm2RxrGnCWfEYDBhxbNCdquDdFFiatUoMZwau8_hZJA12ABQQuyJ2ZEeGd3pWcvIRBThLYzEO5R23dVnReLtgCFMiqbuyoe6K_4yikxsFCz0JIS&q=itx+rack+mount&sa=X&ved=2ahUKEwi9vJ-a6beYAxXnTaQEHdxLB8UQtKgLegQIGxAB&biw=1565&bih=789&dpr=1.2#sv=CAMSVRoyKhBlLWFiYTFMLXB0YUg1ZmlNMg5hYmExTC1wdGFINWZpTToObzlKNnl3VWo2bjgzUk0gBCoXCgFzEhBlLWFiYTFMLXB0YUg1ZmlNGAEwATgAUAIYByCo6OCCDUoIEAIYASACKAE

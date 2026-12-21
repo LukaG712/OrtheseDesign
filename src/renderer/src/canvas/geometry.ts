@@ -25,6 +25,52 @@ export function computeResizedBounds(
   const minHeight = options.minHeight ?? 20
   let { x, y, width, height } = origin
 
+  if (options.preserveAspect && origin.width > 0 && origin.height > 0) {
+    const aspect = origin.width / origin.height
+    const sx = handle.includes('e') ? 1 : handle.includes('w') ? -1 : 0
+    const sy = handle.includes('s') ? 1 : handle.includes('n') ? -1 : 0
+
+    const rawW = Math.max(minWidth, Math.round(origin.width + sx * dx))
+    const rawH = Math.max(minHeight, Math.round(origin.height + sy * dy))
+    const driveWidth =
+      sy === 0 || (sx !== 0 && Math.abs(dx) / origin.width >= Math.abs(dy) / origin.height)
+
+    if (driveWidth) {
+      width = rawW
+      height = Math.max(minHeight, Math.round(width / aspect))
+      if (height === minHeight && Math.round(minHeight * aspect) > width) {
+        width = Math.max(minWidth, Math.round(height * aspect))
+      }
+    } else {
+      height = rawH
+      width = Math.max(minWidth, Math.round(height * aspect))
+      if (width === minWidth && Math.round(minWidth / aspect) > height) {
+        height = Math.max(minHeight, Math.round(width / aspect))
+      }
+    }
+
+    if (handle.includes('w')) {
+      x = origin.x + origin.width - width
+      if (x < 0) {
+        x = 0
+        width = Math.max(minWidth, origin.x + origin.width)
+        height = Math.max(minHeight, Math.round(width / aspect))
+      }
+    }
+    if (handle.includes('n')) {
+      y = origin.y + origin.height - height
+      if (y < 0) {
+        y = 0
+        height = Math.max(minHeight, origin.y + origin.height)
+        width = Math.max(minWidth, Math.round(height * aspect))
+        if (handle.includes('w')) {
+          x = Math.max(0, origin.x + origin.width - width)
+        }
+      }
+    }
+    return { x, y, width, height }
+  }
+
   if (handle.includes('e')) {
     width = Math.max(minWidth, Math.round(origin.width + dx))
   }
@@ -40,15 +86,6 @@ export function computeResizedBounds(
     const nextHeight = Math.max(minHeight, Math.round(origin.height - dy))
     y = Math.max(0, Math.round(origin.y + (origin.height - nextHeight)))
     height = Math.max(minHeight, origin.y + origin.height - y)
-  }
-
-  if (options.preserveAspect && origin.width > 0 && origin.height > 0 && handle.length === 2) {
-    const aspect = origin.width / origin.height
-    const scaledHeight = Math.max(minHeight, Math.round(width / aspect))
-    if (handle.includes('n')) {
-      y = Math.max(0, origin.y + origin.height - scaledHeight)
-    }
-    height = scaledHeight
   }
 
   return { x, y, width, height }

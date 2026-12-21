@@ -111,7 +111,7 @@ const STUDIO_BLOCK_SET = new Set<string>(STUDIO_BLOCK_COMPONENTS)
 const STUDIO_CHART_SET = new Set<string>(STUDIO_CHART_COMPONENTS)
 
 /**
- * Maps Frontwork Studio Kit component names to their structured
+ * Maps Orthese Design Studio Kit component names to their structured
  * StudioComponentKind so previously-installed library items automatically
  * render with upgraded BoardUI-faithful visuals.
  */

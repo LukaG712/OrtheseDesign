@@ -85,6 +85,16 @@ contextBridge.exposeInMainWorld('frontwork', {
   },
   kits: {
     fetchRegistry: (): Promise<{ ok: boolean; kits?: unknown[]; error?: string }> => ipcRenderer.invoke('kits:fetch-registry'),
-    fetchPack: (url: string): Promise<{ ok: boolean; pack?: unknown; error?: string }> => ipcRenderer.invoke('kits:fetch-pack', url)
-  }
+    fetchPack: (url: string): Promise<{ ok: boolean; pack?: unknown; error?: string }> => ipcRenderer.invoke('kits:fetch-pack', url),
+    installInProject: (command: string): Promise<{ ok: boolean; output?: string; projectName?: string; error?: string }> =>
+      ipcRenderer.invoke('kits:install-in-project', command),
+    openDocs: (url: string): Promise<boolean> => ipcRenderer.invoke('kits:open-docs', url)
+  },
+  skills: {
+    list: (): Promise<{ ok: boolean; skills: unknown[]; error?: string }> => ipcRenderer.invoke('skills:list'),
+    save: (input: { name: string; description: string; body: string }): Promise<{ ok: boolean; skill?: unknown; error?: string }> =>
+      ipcRenderer.invoke('skills:save', input),
+    delete: (skillId: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('skills:delete', skillId)
+  },
+  openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke('shell:open-external', url)
 })

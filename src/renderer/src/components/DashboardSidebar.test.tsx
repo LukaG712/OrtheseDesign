@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DashboardSidebar } from './DashboardSidebar'
+
+afterEach(() => {
+  cleanup()
+})
 
 const sampleProjects = [
   { id: 'p1', name: 'Marketing Site', createdAt: Date.now() - 120000, updatedAt: Date.now() - 60000 },
@@ -23,7 +27,7 @@ describe('DashboardSidebar', () => {
         projects={sampleProjects}
         activeProjectId="p1"
         componentsCount={93}
-        workspaceName="Frontwork Studio"
+        workspaceName="Orthese Design Studio"
         activeThemeName="Neutral"
         collapsed={false}
         onToggleCollapse={vi.fn()}

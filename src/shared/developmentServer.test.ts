@@ -21,6 +21,8 @@ describe('development server helpers', () => {
   it('detects only loopback preview addresses from server output', () => {
     expect(findLoopbackServerUrl('Local: http://localhost:5173/')).toBe('http://localhost:5173/')
     expect(findLoopbackServerUrl('ready at https://127.0.0.1:3000/app.')).toBe('https://127.0.0.1:3000/app')
+    expect(findLoopbackServerUrl('\u001b]8;;https://evil.com\u0007http://localhost:4173/\u001b]8;;\u0007')).toBe('http://localhost:4173/')
+    expect(findLoopbackServerUrl('http://localhost.evil.com:5173/')).toBeUndefined()
     expect(findLoopbackServerUrl('Network: http://192.168.1.5:5173/')).toBeUndefined()
   })
 })
