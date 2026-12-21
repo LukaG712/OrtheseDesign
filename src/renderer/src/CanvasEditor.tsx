@@ -41,6 +41,7 @@ import {
 import { AgentCursorLayer } from './canvas/AgentCursorLayer'
 import { AiPromptBar, type AiPromptOptions } from './canvas/AiPromptBar'
 import { alignElements, distributeElements, type AlignMode, type DistributeAxis } from './canvas/alignment'
+import { CanvasEditorToolbar } from './canvas/CanvasEditorToolbar'
 import { AstryxElementRenderer } from './canvas/AstryxElementRenderer'
 import { isExternalLibraryItem } from './canvas/ExternalLibraryRenderer'
 import { StudioElementRenderer } from './canvas/StudioElementRenderer'
@@ -1624,68 +1625,26 @@ function CanvasEditor({
 
   return (
     <section className="canvas-editor" aria-label="Canvas editor">
-      <header className="canvas-toolbar">
-        <div className="canvas-title-group">
-          <input
-            className="canvas-title-input"
-            aria-label="Design name"
-            value={document.title}
-            onChange={(event) => {
-              const title = event.target.value
-              commitDocument((current) => ({ ...current, title }))
-              onTitleChange?.(title)
-            }}
-          />
-          <span className={`canvas-save-status${saveStatus === 'error' ? ' save-error' : ''}`}>
-            <span className="status-dot" />
-            {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'error' ? 'Save failed' : 'Saved locally'}
-          </span>
-        </div>
-
-        <div className="canvas-toolbar-right">
-          <button
-            type="button"
-            className="canvas-action-button"
-            aria-pressed={showGrid}
-            title="Toggle canvas dot grid"
-            onClick={() => setShowGrid((g) => !g)}
-          >
-            <span aria-hidden="true">∷</span> Grid
-          </button>
-          <button
-            type="button"
-            className="canvas-action-button"
-            aria-pressed={snapToGrid}
-            title={`Snap layers to ${gridSize}px grid`}
-            onClick={() => setSnapToGrid((s) => !s)}
-          >
-            <span aria-hidden="true">⊞</span> {gridSize}px
-          </button>
-          <button
-            className="canvas-action-button"
-            aria-label="Export code"
-            title="Export React + Tailwind or Astryx React code"
-            onClick={() => setExportOpen(true)}
-          >
-            <span aria-hidden="true">⇪</span> Export
-          </button>
-          <button
-            className="canvas-action-button preview-mode-button"
-            aria-label={previewMode ? 'Edit design' : 'Preview design'}
-            aria-pressed={previewMode}
-            onClick={() => setPreviewMode((current) => !current)}
-          >
-            <span aria-hidden="true">{previewMode ? '▧' : '▶'}</span>{previewMode ? 'Edit design' : 'Preview'}
-          </button>
-        </div>
-
-        <div className="canvas-zoom-controls" aria-label="Canvas zoom controls">
-          <button aria-label="Zoom out" onClick={() => setZoom((current) => Math.max(0.3, Math.round((current - 0.1) * 10) / 10))}>−</button>
-          <span>{Math.round(zoom * 100)}%</span>
-          <button aria-label="Zoom in" onClick={() => setZoom((current) => Math.min(2, Math.round((current + 0.1) * 10) / 10))}>＋</button>
-          <button aria-label="Zoom to fit" title="Zoom to fit (Shift+1)" onClick={zoomToFit}>Fit</button>
-        </div>
-      </header>
+      <CanvasEditorToolbar
+        title={document.title}
+        saveStatus={saveStatus}
+        showGrid={showGrid}
+        snapToGrid={snapToGrid}
+        gridSize={gridSize}
+        previewMode={previewMode}
+        zoom={zoom}
+        onTitleChange={(title) => {
+          commitDocument((current) => ({ ...current, title }))
+          onTitleChange?.(title)
+        }}
+        onToggleGrid={() => setShowGrid((current) => !current)}
+        onToggleSnapToGrid={() => setSnapToGrid((current) => !current)}
+        onExport={() => setExportOpen(true)}
+        onTogglePreview={() => setPreviewMode((current) => !current)}
+        onZoomOut={() => setZoom((current) => Math.max(0.3, Math.round((current - 0.1) * 10) / 10))}
+        onZoomIn={() => setZoom((current) => Math.min(2, Math.round((current + 0.1) * 10) / 10))}
+        onZoomToFit={zoomToFit}
+      />
 
       {multiSelectedIds.size >= 2 && !previewMode && (
         <div className="align-toolbar" role="toolbar" aria-label="Align and distribute selected layers">
