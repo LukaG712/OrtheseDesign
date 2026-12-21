@@ -8,3 +8,10 @@
   - [ ] Define connection and compatibility handling for ComfyUI's HTTP and WebSocket API.
   - [ ] Choose supported workflow templates and make submission and any required input uploads explicit to the user.
   - [ ] Show generation progress and let users bring completed assets into Orthese Design without installing arbitrary custom nodes.
+
+## Inspiration to evaluate (not commitments)
+
+These are workflow ideas inspired by other products, not plans to copy or integrate those products. Evaluate them against Orthese Design's app-building loop and current priorities before committing to implementation.
+
+- [ ] **Brand-aware visual assets (Limora-inspired):** Explore reusable brand context—such as logos, colors, fonts, and visual references—for creating or importing consistent assets. Prefer connecting this to optional image-generation providers already under consideration; keep asset creation user-controlled and make any external data sharing clear.
+- [ ] **Mobile app flows (Stage-inspired):** Explore mobile-focused starter patterns and a clear way to preview and test connected screen flows on a phone. Build on Orthese Design's existing mobile frames, canvas, and kits rather than creating a separate no-code app builder; verify the current Stage product and workflow before treating it as a reference.
