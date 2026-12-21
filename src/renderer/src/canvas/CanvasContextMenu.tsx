@@ -38,7 +38,10 @@ export function CanvasContextMenu({ x, y, title, actions, onClose }: CanvasConte
       className="canvas-context-menu"
       role="menu"
       aria-label={`Actions for ${title}`}
-      style={{ left: Math.min(x, window.innerWidth - 220), top: Math.min(y, window.innerHeight - 320) }}
+      style={{
+        left: Math.max(8, Math.min(x, window.innerWidth - 220)),
+        top: Math.max(8, Math.min(y, window.innerHeight - 320))
+      }}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <div className="canvas-context-menu-title">{title}</div>

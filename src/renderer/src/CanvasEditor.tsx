@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import {
   AI_PROVIDER_PRESETS,
   type AiCritiqueResult,
@@ -153,6 +153,7 @@ type CanvasEditorProps = {
   defaultUseAstryx?: boolean
   openAiPromptSignal?: number
   initialAiPrompt?: string
+  onConsumeInitialAiPrompt?: () => void
   onComponentInserted?: () => void
   onTemplateInserted?: () => void
   onTitleChange?: (title: string) => void
@@ -176,6 +177,7 @@ function CanvasEditor({
   defaultUseAstryx = true,
   openAiPromptSignal = 0,
   initialAiPrompt,
+  onConsumeInitialAiPrompt,
   onComponentInserted,
   onTemplateInserted,
   onTitleChange,
@@ -225,6 +227,7 @@ function CanvasEditor({
   const [websitePreviewReload, setWebsitePreviewReload] = useState(0)
   const [websiteCompareMode, setWebsiteCompareMode] = useState<'single' | 'split'>('single')
   const [websiteRoute, setWebsiteRoute] = useState('/')
+  const [websiteRouteInput, setWebsiteRouteInput] = useState('/')
   const [liveSelectMode, setLiveSelectMode] = useState(false)
   const [selectedLiveElement, setSelectedLiveElement] = useState<SelectedLiveElement | null>(null)
   const [stagingPatch, setStagingPatch] = useState(false)
@@ -253,11 +256,22 @@ function CanvasEditor({
   const [critiqueError, setCritiqueError] = useState('')
   const choreographyTimersRef = useRef<number[]>([])
   const clipboardRef = useRef<CanvasElement | null>(null)
+  const pasteCountRef = useRef(0)
   const [editingElementId, setEditingElementId] = useState<string | null>(null)
   const [editingText, setEditingText] = useState('')
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; title: string; actions: ContextMenuAction[] } | null>(null)
 
   const viewportRef = useRef<HTMLDivElement | null>(null)
+  const hydratedRef = useRef(!window.frontwork?.storage)
+  const hasUserEditedRef = useRef(false)
+  const consumedInsertComponentRef = useRef<LibraryComponent | null>(null)
+  const consumedInsertTemplateRef = useRef<AstryxPageTemplate | null>(null)
+  const dragHasMovedRef = useRef(false)
+  const shortcutsRef = useRef<{ handleKeyDown: (event: KeyboardEvent) => void; clearSpace: () => void }>({
+    handleKeyDown: () => undefined,
+    clearSpace: () => undefined
+  })
+
   const document = history.present
   const activePage = getActivePage(document)
   const { frames, elements } = activePage
@@ -284,10 +298,32 @@ function CanvasEditor({
     }
   })()
 
+  useEffect(() => {
+    const trimmed = websiteRouteInput.trim() || '/'
+    if (trimmed === websiteRoute) return
+    const timer = window.setTimeout(() => {
+      setWebsiteRoute(trimmed)
+      setSelectedLiveElement(null)
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [websiteRouteInput, websiteRoute])
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current)
+      toastTimerRef.current = null
+    }
+  }, [])
+
   // Hydrate document and check for crash recovery snapshot from filesystem storage when running in Electron.
   useEffect(() => {
     const storageBridge = window.frontwork?.storage
-    if (!storageBridge) return
+    hasUserEditedRef.current = false
+    if (!storageBridge) {
+      hydratedRef.current = true
+      return
+    }
+    hydratedRef.current = false
     let active = true
     void Promise.all([
       storageBridge.loadDocument(storageProjectId, projectTitle),
@@ -302,7 +338,9 @@ function CanvasEditor({
       } else {
         setRecoverySnapshot(null)
       }
-    }).catch(() => undefined)
+    }).catch(() => undefined).finally(() => {
+      if (active) hydratedRef.current = true
+    })
     return () => { active = false }
   }, [storageProjectId])
 
@@ -319,6 +357,7 @@ function CanvasEditor({
           setWebsitePreviewUrl(url)
           setWebsitePreviewInput(url)
           setWebsitePreviewError('')
+          setSelectedLiveElement(null)
           try {
             window.localStorage.setItem(websitePreviewStorageKey, url)
           } catch {
@@ -354,11 +393,22 @@ function CanvasEditor({
     }
   }, [websitePreviewStorageKey])
 
-  // Debounced autosave to localStorage + Electron filesystem storage (and clear recovery on clean save).
+  // Debounced recovery + autosave to localStorage & Electron storage (gated on hydration and real edits).
   useEffect(() => {
+    if (!hydratedRef.current || !hasUserEditedRef.current) return
+    let effectActive = true
     setSaveStatus('saving')
     const storageBridge = window.frontwork?.storage
+    const recoveryDelay = Math.min(250, Math.max(40, Math.floor(resolvedCanvasPrefs.autosaveDelayMs / 2)))
+    const recoveryTimeout = storageBridge
+      ? window.setTimeout(() => {
+          if (!effectActive) return
+          void storageBridge.saveRecovery(storageProjectId, document).catch(() => undefined)
+        }, recoveryDelay)
+      : undefined
+
     const timeout = window.setTimeout(() => {
+      if (recoveryTimeout !== undefined) window.clearTimeout(recoveryTimeout)
       let localOk = true
       try {
         window.localStorage.setItem(documentStorageKey, JSON.stringify(document))
@@ -368,18 +418,27 @@ function CanvasEditor({
       if (storageBridge) {
         void storageBridge.saveDocument(storageProjectId, document)
           .then(() => storageBridge.clearRecovery(storageProjectId))
-          .then(() => setSaveStatus(localOk ? 'saved' : 'saved'))
-          .catch(() => setSaveStatus(localOk ? 'saved' : 'error'))
+          .then(() => {
+            if (effectActive) setSaveStatus(localOk ? 'saved' : 'error')
+          })
+          .catch(() => {
+            if (effectActive) setSaveStatus('error')
+          })
       } else {
-        setSaveStatus(localOk ? 'saved' : 'error')
+        if (effectActive) setSaveStatus(localOk ? 'saved' : 'error')
       }
     }, resolvedCanvasPrefs.autosaveDelayMs)
 
-    return () => window.clearTimeout(timeout)
+    return () => {
+      effectActive = false
+      if (recoveryTimeout !== undefined) window.clearTimeout(recoveryTimeout)
+      window.clearTimeout(timeout)
+    }
   }, [document, documentStorageKey, storageProjectId, resolvedCanvasPrefs.autosaveDelayMs])
 
-  // Flush document on unmount.
+  // Flush document on unmount only when hydrated and modified.
   useEffect(() => () => {
+    if (!hydratedRef.current || !hasUserEditedRef.current) return
     try {
       window.localStorage.setItem(documentStorageKey, JSON.stringify(documentRef.current))
     } catch {
@@ -392,6 +451,7 @@ function CanvasEditor({
   }, [documentStorageKey, storageProjectId])
 
   function commitDocument(updater: (current: CanvasDocument) => CanvasDocument) {
+    hasUserEditedRef.current = true
     setHistory((current) => pushHistory(current, updater(current.present)))
   }
 
@@ -401,10 +461,13 @@ function CanvasEditor({
 
   function updateActivePage(updater: (page: CanvasPage) => CanvasPage, commit = true) {
     const fn = commit ? commitDocument : liveUpdateDocument
-    fn((current) => ({
-      ...current,
-      pages: current.pages.map((page) => page.id === activePage.id ? updater(page) : page)
-    }))
+    fn((current) => {
+      const targetPageId = getActivePage(current).id
+      return {
+        ...current,
+        pages: current.pages.map((page) => page.id === targetPageId ? updater(page) : page)
+      }
+    })
   }
 
   function select(next: Selection | null, additive = false, ignoreGroup = false) {
@@ -463,13 +526,14 @@ function CanvasEditor({
     showToast(`Grouped ${count} layers`)
   }
 
-  function ungroupSelectedElements() {
+  function ungroupSelectedElements(groupIdOverride?: string) {
+    const groupIdsToClear = new Set<string>()
+    if (groupIdOverride) groupIdsToClear.add(groupIdOverride)
     const targetIds = new Set(multiSelectedIds)
     if (selection?.type === 'element') targetIds.add(selection.id)
-    if (targetIds.size === 0) return
-    const groupIdsToClear = new Set(
-      elements.filter((el) => targetIds.has(el.id) && el.groupId).map((el) => el.groupId!)
-    )
+    for (const el of elements) {
+      if (targetIds.has(el.id) && el.groupId) groupIdsToClear.add(el.groupId)
+    }
     if (groupIdsToClear.size === 0) return
     updateActivePage((page) => ({
       ...page,
@@ -512,10 +576,12 @@ function CanvasEditor({
   }
 
   function undo() {
+    hasUserEditedRef.current = true
     setHistory((current) => undoHistory(current))
   }
 
   function redo() {
+    hasUserEditedRef.current = true
     setHistory((current) => redoHistory(current))
   }
 
@@ -612,7 +678,12 @@ function CanvasEditor({
   }
 
   useEffect(() => {
-    if (!insertComponent) return
+    if (!insertComponent) {
+      consumedInsertComponentRef.current = null
+      return
+    }
+    if (consumedInsertComponentRef.current === insertComponent) return
+    consumedInsertComponentRef.current = insertComponent
     const frame = selectedFrame ?? frames[0]
     if (!frame) return
     const count = elements.filter((element) => element.frameId === frame.id).length
@@ -640,10 +711,29 @@ function CanvasEditor({
   }, [elements])
 
   function duplicateSelection() {
-    if (!selection || selection.type !== 'element' || !selectedElement) return
+    if (!selection || selection.type !== 'element') return
+    if (multiSelectedIds.size >= 2) {
+      const targets = elements.filter((el) => multiSelectedIds.has(el.id))
+      if (targets.length === 0) return
+      const copies: CanvasElement[] = targets.map((el) => ({
+        ...el,
+        id: createId(el.type),
+        groupId: undefined,
+        name: `${el.name} copy`,
+        x: el.x + 20,
+        y: el.y + 20
+      }))
+      updateActivePage((page) => ({ ...page, elements: [...page.elements, ...copies] }))
+      setMultiSelectedIds(new Set(copies.map((c) => c.id)))
+      setSelection({ type: 'element', id: copies[0].id })
+      showToast(`Duplicated ${copies.length} layers`)
+      return
+    }
+    if (!selectedElement) return
     const copy: CanvasElement = {
       ...selectedElement,
       id: createId(selectedElement.type),
+      groupId: undefined,
       name: `${selectedElement.name} copy`,
       x: selectedElement.x + 20,
       y: selectedElement.y + 20
@@ -663,11 +753,18 @@ function CanvasEditor({
     }
     if (frames.length <= 1) return
 
-    const remainingFrame = frames.find((frame) => frame.id !== selection.id)
+    const deletedFrameId = selection.id
+    const remainingFrame = frames.find((frame) => frame.id !== deletedFrameId)
+    if (activeCommentId && (activePage.comments ?? []).some((c) => c.id === activeCommentId && c.frameId === deletedFrameId)) {
+      setActiveCommentId(null)
+    }
     updateActivePage((page) => ({
       ...page,
-      frames: page.frames.filter((frame) => frame.id !== selection.id),
-      elements: page.elements.filter((element) => element.frameId !== selection.id)
+      frames: page.frames.filter((frame) => frame.id !== deletedFrameId),
+      elements: page.elements
+        .filter((element) => element.frameId !== deletedFrameId)
+        .map((element) => element.linkFrameId === deletedFrameId ? { ...element, linkFrameId: undefined } : element),
+      comments: (page.comments ?? []).filter((comment) => comment.frameId !== deletedFrameId)
     }))
     select(remainingFrame ? { type: 'frame', id: remainingFrame.id } : null)
   }
@@ -703,14 +800,22 @@ function CanvasEditor({
     setZoom(fitted)
   }
 
-  // Keyboard shortcuts: Undo/Redo, Copy/Paste, Duplicate, Nudge, Layer Order, Delete, Space-pan, Zoom.
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
+  shortcutsRef.current = {
+    handleKeyDown: (event: KeyboardEvent) => {
       const target = event.target
       const isEditingText = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
       if (isEditingText) return
+      if (exportOpen || diffModalOpen || contextMenu || editingElementId) return
 
       const mod = event.ctrlKey || event.metaKey
+      if (mod && event.key.toLowerCase() === 'j') {
+        event.preventDefault()
+        setPreviewMode(false)
+        setAiPromptOpen((open) => !open)
+        return
+      }
+      if (previewMode) return
+
       if (mod && event.key.toLowerCase() === 'z') {
         event.preventDefault()
         if (event.shiftKey) redo()
@@ -725,21 +830,24 @@ function CanvasEditor({
       if (mod && event.key.toLowerCase() === 'c' && selectedElement) {
         event.preventDefault()
         clipboardRef.current = { ...selectedElement }
+        pasteCountRef.current = 0
         return
       }
       if (mod && event.key.toLowerCase() === 'v' && clipboardRef.current) {
         event.preventDefault()
         const frame = selectedFrame ?? frames[0]
         if (!frame) return
+        pasteCountRef.current += 1
+        const offset = 24 * pasteCountRef.current
         const pasted: CanvasElement = {
           ...clipboardRef.current,
           id: createId(clipboardRef.current.type),
           frameId: frame.id,
+          groupId: undefined,
           name: `${clipboardRef.current.name} copy`,
-          x: clipboardRef.current.x + 24,
-          y: clipboardRef.current.y + 24
+          x: clipboardRef.current.x + offset,
+          y: clipboardRef.current.y + offset
         }
-        clipboardRef.current = pasted
         updateActivePage((page) => ({ ...page, elements: [...page.elements, pasted] }))
         select({ type: 'element', id: pasted.id })
         return
@@ -755,18 +863,12 @@ function CanvasEditor({
         else groupSelectedElements()
         return
       }
-      if (mod && event.key.toLowerCase() === 'j') {
-        event.preventDefault()
-        setPreviewMode(false)
-        setAiPromptOpen((open) => !open)
-        return
-      }
       if (mod && event.key === '0') {
         event.preventDefault()
         setZoom(1)
         return
       }
-      if (event.shiftKey && event.key === '!') {
+      if (event.shiftKey && (event.key === '!' || event.code === 'Digit1')) {
         event.preventDefault()
         zoomToFit()
         return
@@ -781,8 +883,9 @@ function CanvasEditor({
         moveElementOrder(selectedElement.id, 'up')
         return
       }
-      if (event.code === 'Space' && !event.repeat) {
-        setSpacePressed(true)
+      if (event.code === 'Space') {
+        event.preventDefault()
+        if (!event.repeat) setSpacePressed(true)
         return
       }
       if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -811,19 +914,41 @@ function CanvasEditor({
           })
         }
       }
-    }
+    },
+    clearSpace: () => setSpacePressed(false)
+  }
 
-    function handleKeyUp(event: KeyboardEvent) {
-      if (event.code === 'Space') setSpacePressed(false)
+  // Keyboard shortcuts: Undo/Redo, Copy/Paste, Duplicate, Nudge, Layer Order, Delete, Space-pan, Zoom.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => shortcutsRef.current.handleKeyDown(event)
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code === 'Space') shortcutsRef.current.clearSpace()
     }
+    const onBlur = () => shortcutsRef.current.clearSpace()
 
-    window.addEventListener('keydown', handleKeyDown)
-    window.addEventListener('keyup', handleKeyUp)
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
-      window.removeEventListener('keyup', handleKeyUp)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
     }
-  })
+  }, [])
+
+  // Native non-passive wheel listener for pinch/ctrl-wheel zoom without scroll console warnings.
+  useEffect(() => {
+    const vp = viewportRef.current
+    if (!vp) return
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return
+      event.preventDefault()
+      const delta = event.deltaY < 0 ? 0.1 : -0.1
+      setZoom((current) => Math.min(2, Math.max(0.3, Math.round((current + delta) * 10) / 10)))
+    }
+    vp.addEventListener('wheel', onWheel, { passive: false })
+    return () => vp.removeEventListener('wheel', onWheel)
+  }, [])
 
   function startMoveDrag(event: ReactPointerEvent<HTMLElement>, target: Selection, x: number, y: number) {
     if (event.button !== 0 || spacePressed || commentMode) return
@@ -836,7 +961,9 @@ function CanvasEditor({
     let activeDragIds: Set<string> | null = null
     if (target.type === 'element') {
       const el = elements.find((item) => item.id === target.id)
-      if (el?.locked) {
+      const parentFrame = el ? frames.find((f) => f.id === el.frameId) : undefined
+      const isInFlexFrame = parentFrame?.layoutMode === 'flex-row' || parentFrame?.layoutMode === 'flex-col'
+      if (el?.locked || isInFlexFrame) {
         select(target, false, event.altKey)
         return
       }
@@ -848,7 +975,7 @@ function CanvasEditor({
     }
     event.preventDefault()
     event.stopPropagation()
-    event.currentTarget.setPointerCapture(event.pointerId)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
     if (activeDragIds && activeDragIds.size >= 2) {
       setMultiSelectedIds(activeDragIds)
       setSelection(target)
@@ -863,8 +990,7 @@ function CanvasEditor({
               .map((item) => [item.id, { x: item.x, y: item.y }])
           )
         : undefined
-    // Snapshot the pre-drag document once so pointermove updates live without flooding undo history.
-    setHistory((current) => pushHistory(current, { ...current.present }))
+    dragHasMovedRef.current = false
     setDrag({ mode: 'move', ...target, pointerX: event.clientX, pointerY: event.clientY, originX: x, originY: y, multiOrigins })
   }
 
@@ -872,16 +998,16 @@ function CanvasEditor({
     if (event.button !== 0) return
     event.preventDefault()
     event.stopPropagation()
-    event.currentTarget.setPointerCapture(event.pointerId)
+    event.currentTarget.setPointerCapture?.(event.pointerId)
     select(target)
-    setHistory((current) => pushHistory(current, { ...current.present }))
+    dragHasMovedRef.current = false
     setDrag({ mode: 'resize', handle, ...target, pointerX: event.clientX, pointerY: event.clientY, origin })
   }
 
   function startViewportPan(event: ReactPointerEvent<HTMLDivElement>) {
     if ((event.button === 1 || (event.button === 0 && spacePressed)) && viewportRef.current) {
       event.preventDefault()
-      event.currentTarget.setPointerCapture(event.pointerId)
+      event.currentTarget.setPointerCapture?.(event.pointerId)
       setDrag({
         mode: 'pan',
         pointerX: event.clientX,
@@ -910,8 +1036,11 @@ function CanvasEditor({
 
     const dx = (event.clientX - drag.pointerX) / zoom
     const dy = (event.clientY - drag.pointerY) / zoom
+    if (dx === 0 && dy === 0) return
 
     if (drag.mode === 'move') {
+      const shouldCommit = !dragHasMovedRef.current
+      if (shouldCommit) dragHasMovedRef.current = true
       const snapVal = (v: number) => snapToGrid ? Math.round(v / gridSize) * gridSize : Math.round(v)
       const rawX = Math.max(0, snapVal(drag.originX + dx))
       const rawY = Math.max(0, snapVal(drag.originY + dy))
@@ -919,7 +1048,7 @@ function CanvasEditor({
         updateActivePage((page) => ({
           ...page,
           frames: page.frames.map((frame) => frame.id === drag.id ? { ...frame, x: rawX, y: rawY } : frame)
-        }), false)
+        }), shouldCommit)
       } else {
         const currentEl = elements.find((el) => el.id === drag.id)
         if (!currentEl) return
@@ -943,12 +1072,14 @@ function CanvasEditor({
             }
             return element.id === drag.id ? { ...element, x: snapped.x, y: snapped.y } : element
           })
-        }), false)
+        }), shouldCommit)
       }
       return
     }
 
     if (drag.mode === 'resize') {
+      const shouldCommit = !dragHasMovedRef.current
+      if (shouldCommit) dragHasMovedRef.current = true
       const resized = computeResizedBounds(drag.origin, drag.handle, dx, dy, {
         minWidth: drag.type === 'frame' ? 160 : 24,
         minHeight: drag.type === 'frame' ? 120 : 20,
@@ -958,17 +1089,18 @@ function CanvasEditor({
         updateActivePage((page) => ({
           ...page,
           frames: page.frames.map((frame) => frame.id === drag.id ? { ...frame, ...resized } : frame)
-        }), false)
+        }), shouldCommit)
       } else {
         updateActivePage((page) => ({
           ...page,
           elements: page.elements.map((element) => element.id === drag.id ? { ...element, ...resized } : element)
-        }), false)
+        }), shouldCommit)
       }
     }
   }
 
   function endPointerInteraction() {
+    dragHasMovedRef.current = false
     if (drag?.mode === 'marquee') {
       const minX = Math.min(drag.startX, drag.currentX)
       const maxX = Math.max(drag.startX, drag.currentX)
@@ -999,13 +1131,6 @@ function CanvasEditor({
     }
   }
 
-  function handleWheelZoom(event: ReactWheelEvent<HTMLDivElement>) {
-    if (!event.ctrlKey && !event.metaKey) return
-    event.preventDefault()
-    const delta = event.deltaY < 0 ? 0.1 : -0.1
-    setZoom((current) => Math.min(2, Math.max(0.3, Math.round((current + delta) * 10) / 10)))
-  }
-
   function updateFrame(id: string, changes: Partial<CanvasFrame>) {
     updateActivePage((page) => ({
       ...page,
@@ -1022,6 +1147,7 @@ function CanvasEditor({
 
   function restoreRecoverySnapshot() {
     if (!recoverySnapshot) return
+    hasUserEditedRef.current = true
     setHistory(createHistory(recoverySnapshot.document))
     const firstFrame = getActivePage(recoverySnapshot.document).frames[0]
     select(firstFrame ? { type: 'frame', id: firstFrame.id } : null)
@@ -1045,6 +1171,7 @@ function CanvasEditor({
     setWebsitePreviewInput(url)
     setWebsitePreviewError('')
     setWebsitePreviewReload(0)
+    setSelectedLiveElement(null)
     try {
       window.localStorage.setItem(websitePreviewStorageKey, url)
     } catch {
@@ -1053,9 +1180,14 @@ function CanvasEditor({
   }
 
   async function chooseDevelopmentProject() {
+    const bridge = window.frontwork
+    if (!bridge?.selectDevelopmentProject) {
+      setDevelopmentServerStatus({ state: 'error', message: 'Project selection requires the Orthese Design desktop app.' })
+      return
+    }
     setChoosingProject(true)
     try {
-      const project = await window.frontwork.selectDevelopmentProject()
+      const project = await bridge.selectDevelopmentProject()
       if (project) {
         setDevelopmentProject(project)
         if (project.hasDevScript && !developmentServerCommand.trim()) updateDevelopmentServerCommand(defaultDevelopmentCommand)
@@ -1082,11 +1214,16 @@ function CanvasEditor({
   async function startDevelopmentServer() {
     const command = developmentServerCommand.trim()
     if (!developmentProject || !command) return
+    const bridge = window.frontwork
+    if (!bridge?.startDevelopmentServer) {
+      setDevelopmentServerStatus({ state: 'error', message: 'Starting a dev server requires the Orthese Design desktop app.' })
+      return
+    }
     if (!window.confirm(`Run “${command}” in “${developmentProject.name}”? This command is executed by your system shell with your user permissions. Only run commands from projects you trust.`)) return
     setStartingServer(true)
     setDevelopmentServerStatus({ state: 'starting', message: `Starting ${command} in ${developmentProject.name}…` })
     try {
-      const result = await window.frontwork.startDevelopmentServer(command)
+      const result = await bridge.startDevelopmentServer(command)
       if (!result.ok) setDevelopmentServerStatus({ state: 'error', message: result.message })
     } catch (error) {
       setDevelopmentServerStatus({ state: 'error', message: error instanceof Error ? error.message : 'Could not start the development server.' })
@@ -1096,8 +1233,13 @@ function CanvasEditor({
   }
 
   async function stopDevelopmentServer() {
+    const bridge = window.frontwork
+    if (!bridge?.stopDevelopmentServer) {
+      setDevelopmentServerStatus({ state: 'error', message: 'Stopping the dev server requires the Orthese Design desktop app.' })
+      return
+    }
     try {
-      const result = await window.frontwork.stopDevelopmentServer()
+      const result = await bridge.stopDevelopmentServer()
       setDevelopmentServerStatus({ state: result.ok ? 'stopped' : 'error', message: result.message })
     } catch (error) {
       setDevelopmentServerStatus({ state: 'error', message: error instanceof Error ? error.message : 'Could not stop the development server.' })
@@ -1117,6 +1259,8 @@ function CanvasEditor({
         setChangeSet(result.summary)
         setDiffModalOpen(true)
       }
+    } catch (error) {
+      setLiveStageError(error instanceof Error ? error.message : 'Failed to stage patch.')
     } finally {
       setStagingPatch(false)
     }
@@ -1133,6 +1277,8 @@ function CanvasEditor({
       const updated = await liveCode.getChangeSet()
       setChangeSet(updated)
       if (result.ok) setWebsitePreviewReload((current) => current + 1)
+    } catch (error) {
+      setDiffFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Failed to apply diff changes.' })
     } finally {
       setApplyingDiff(false)
     }
@@ -1141,9 +1287,13 @@ function CanvasEditor({
   async function handleDiscardDiffs() {
     const liveCode = window.frontwork?.liveCode
     if (!liveCode) return
-    const updated = await liveCode.discardChangeSet()
-    setChangeSet(updated)
-    setDiffFeedback(null)
+    try {
+      const updated = await liveCode.discardChangeSet()
+      setChangeSet(updated)
+      setDiffFeedback(null)
+    } catch (error) {
+      setDiffFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Failed to discard changeset.' })
+    }
   }
 
   async function handleRevertLastApply() {
@@ -1156,6 +1306,8 @@ function CanvasEditor({
       const updated = await liveCode.getChangeSet()
       setChangeSet(updated)
       if (result.ok) setWebsitePreviewReload((current) => current + 1)
+    } catch (error) {
+      setDiffFeedback({ type: 'error', message: error instanceof Error ? error.message : 'Failed to revert changes.' })
     } finally {
       setApplyingDiff(false)
     }
@@ -1233,7 +1385,12 @@ function CanvasEditor({
   }
 
   useEffect(() => {
-    if (!insertTemplate) return
+    if (!insertTemplate) {
+      consumedInsertTemplateRef.current = null
+      return
+    }
+    if (consumedInsertTemplateRef.current === insertTemplate) return
+    consumedInsertTemplateRef.current = insertTemplate
     const x = Math.max(80, ...frames.map((frame) => frame.x + frame.width + 120))
     const frameId = createId('frame')
     const newFrame: CanvasFrame = {
@@ -1446,20 +1603,21 @@ function CanvasEditor({
     }
     if (patchMap.size === 0) return
 
-    const touched: CanvasElement[] = []
+    const touched = elements
+      .filter((el) => patchMap.has(el.id))
+      .map((el) => ({ ...el, ...patchMap.get(el.id)! }))
+    if (touched.length === 0) return
+
     updateActivePage((page) => ({
       ...page,
       elements: page.elements.map((el) => {
         const patch = patchMap.get(el.id)
-        if (!patch) return el
-        const updated = { ...el, ...patch }
-        touched.push(updated)
-        return updated
+        return patch ? { ...el, ...patch } : el
       })
     }))
 
     const targetFrame = selectedFrame ?? frames[0]
-    if (targetFrame && touched.length > 0) {
+    if (targetFrame) {
       playChoreography(buildCritiqueChoreography(targetFrame, touched))
     }
   }
@@ -1544,7 +1702,7 @@ function CanvasEditor({
           <button
             type="button"
             disabled={!elements.some((el) => multiSelectedIds.has(el.id) && el.groupId)}
-            onClick={ungroupSelectedElements}
+            onClick={() => ungroupSelectedElements()}
             title="Ungroup selected layers (Ctrl+Shift+G)"
           >
             Ungroup
@@ -1588,13 +1746,12 @@ function CanvasEditor({
         <div className="canvas-stage-column">
           <div
             ref={viewportRef}
-            className={`canvas-viewport${spacePressed ? ' is-panning' : ''}${showGrid ? '' : ' is-grid-hidden'}`}
-          onWheel={handleWheelZoom}
-          onPointerDown={startViewportPan}
-          onPointerMove={drag?.mode === 'pan' ? handlePointerMove : undefined}
-          onPointerUp={drag?.mode === 'pan' ? endPointerInteraction : undefined}
-          onPointerCancel={drag?.mode === 'pan' ? endPointerInteraction : undefined}
-        >
+            className={`canvas-viewport${spacePressed ? ' is-panning' : ''}${showGrid ? '' : ' is-grid-hidden'}${commentMode ? ' is-commenting' : ''}`}
+            onPointerDown={startViewportPan}
+            onPointerMove={drag?.mode === 'pan' ? handlePointerMove : undefined}
+            onPointerUp={drag?.mode === 'pan' ? endPointerInteraction : undefined}
+            onPointerCancel={drag?.mode === 'pan' ? endPointerInteraction : undefined}
+          >
           {previewMode ? (
             <section className={`preview-workspace${previewSource === 'website' ? ' website-preview-workspace' : ''}`} aria-label={previewSource === 'design' ? 'Live design preview' : 'Local website preview'}>
               <div className="preview-controls">
@@ -1743,10 +1900,10 @@ function CanvasEditor({
                             className={`preview-layer preview-${element.type}${hoverClass}`}
                             key={element.id}
                             style={layerStyle}
-                            aria-hidden={element.type === 'rectangle' && !element.linkFrameId}
+                            aria-hidden={element.type === 'rectangle' && !element.linkFrameId && !element.text}
                             onClick={handlePrototypeClick}
                           >
-                            {element.type === 'text' ? element.text : null}
+                            {element.type === 'text' || element.type === 'rectangle' ? element.text : null}
                           </div>
                         })}
                       </article>
@@ -1760,8 +1917,23 @@ function CanvasEditor({
                         <span>Route</span>
                         <input
                           aria-label="Preview route"
-                          value={websiteRoute}
-                          onChange={(event) => setWebsiteRoute(event.target.value)}
+                          value={websiteRouteInput}
+                          onChange={(event) => setWebsiteRouteInput(event.target.value)}
+                          onBlur={() => {
+                            const nextRoute = websiteRouteInput.trim() || '/'
+                            if (nextRoute !== websiteRoute) {
+                              setWebsiteRoute(nextRoute)
+                              setSelectedLiveElement(null)
+                            }
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              event.preventDefault()
+                              const nextRoute = websiteRouteInput.trim() || '/'
+                              setWebsiteRoute(nextRoute)
+                              setSelectedLiveElement(null)
+                            }
+                          }}
                           placeholder="/"
                         />
                       </label>
@@ -1891,6 +2063,7 @@ function CanvasEditor({
                           }
                           select({ type: 'frame', id: frame.id })
                           if (event.button === 0 && !spacePressed && event.target === event.currentTarget) {
+                            event.currentTarget.setPointerCapture?.(event.pointerId)
                             const rect = event.currentTarget.getBoundingClientRect()
                             const startX = (event.clientX - rect.left) / zoom
                             const startY = (event.clientY - rect.top) / zoom
@@ -1948,7 +2121,7 @@ function CanvasEditor({
                                 startMoveDrag(event, { type: 'element', id: element.id }, element.x, element.y)
                               }}
                               onDoubleClick={(event) => {
-                                if (element.locked || element.type === 'rectangle' || element.type === 'image') return
+                                if (element.locked || element.type === 'image' || isCustomWidget) return
                                 event.stopPropagation()
                                 select({ type: 'element', id: element.id })
                                 setEditingElementId(element.id)
@@ -1965,15 +2138,33 @@ function CanvasEditor({
                                   y: event.clientY,
                                   title: keepMulti ? `${multiSelectedIds.size} selected layers` : element.name,
                                   actions: [
-                                    { id: 'dup', label: 'Duplicate', shortcut: 'Ctrl+D', onRun: () => {
-                                      const copy: CanvasElement = { ...element, id: createId(element.type), name: `${element.name} copy`, x: element.x + 20, y: element.y + 20 }
+                                    { id: 'dup', label: keepMulti ? `Duplicate (${multiSelectedIds.size})` : 'Duplicate', shortcut: 'Ctrl+D', onRun: () => {
+                                      if (keepMulti) {
+                                        const targets = elements.filter((el) => multiSelectedIds.has(el.id))
+                                        const copies = targets.map((el) => ({
+                                          ...el,
+                                          id: createId(el.type),
+                                          groupId: undefined,
+                                          name: `${el.name} copy`,
+                                          x: el.x + 20,
+                                          y: el.y + 20
+                                        }))
+                                        if (copies.length > 0) {
+                                          updateActivePage((page) => ({ ...page, elements: [...page.elements, ...copies] }))
+                                          setMultiSelectedIds(new Set(copies.map((c) => c.id)))
+                                          setSelection({ type: 'element', id: copies[0].id })
+                                          showToast(`Duplicated ${copies.length} layers`)
+                                        }
+                                        return
+                                      }
+                                      const copy: CanvasElement = { ...element, id: createId(element.type), groupId: undefined, name: `${element.name} copy`, x: element.x + 20, y: element.y + 20 }
                                       updateActivePage((page) => ({ ...page, elements: [...page.elements, copy] }))
                                       select({ type: 'element', id: copy.id })
                                       showToast(`Duplicated ${element.name}`)
                                     } },
-                                    { id: 'copy', label: 'Copy', shortcut: 'Ctrl+C', onRun: () => { clipboardRef.current = { ...element }; showToast(`Copied ${element.name}`) } },
+                                    { id: 'copy', label: 'Copy', shortcut: 'Ctrl+C', onRun: () => { clipboardRef.current = { ...element }; pasteCountRef.current = 0; showToast(`Copied ${element.name}`) } },
                                     ...(keepMulti ? [{ id: 'group', label: 'Group layers', shortcut: 'Ctrl+G', onRun: groupSelectedElements }] : []),
-                                    ...(isMultiNow && element.groupId ? [{ id: 'ungroup', label: 'Ungroup layers', shortcut: 'Ctrl+Shift+G', onRun: ungroupSelectedElements }] : []),
+                                    ...(isMultiNow && element.groupId ? [{ id: 'ungroup', label: 'Ungroup layers', shortcut: 'Ctrl+Shift+G', onRun: () => ungroupSelectedElements(element.groupId) }] : []),
                                     { id: 'fwd', label: 'Bring forward', shortcut: ']', onRun: () => moveElementOrder(element.id, 'up') },
                                     { id: 'back', label: 'Send backward', shortcut: '[', onRun: () => moveElementOrder(element.id, 'down') },
                                     { id: 'lock', label: element.locked ? 'Unlock layer' : 'Lock layer', onRun: () => updateElement(element.id, { locked: !element.locked }) },
@@ -1990,6 +2181,7 @@ function CanvasEditor({
                                         height: element.height,
                                         color: resolvedColor,
                                         background: resolvedFill,
+                                        fontFamily: element.fontFamily,
                                         imageUrl: element.imageUrl,
                                         imageFit: element.imageFit,
                                         fontSize: element.fontSize,
@@ -2004,9 +2196,11 @@ function CanvasEditor({
                                         externalVariant: element.externalVariant
                                       })
                                     }] : []),
-                                    { id: 'del', label: 'Delete layer', shortcut: 'Del', danger: true, onRun: () => {
-                                      updateActivePage((page) => ({ ...page, elements: page.elements.filter((item) => item.id !== element.id) }))
+                                    { id: 'del', label: keepMulti ? `Delete ${multiSelectedIds.size} layers` : 'Delete layer', shortcut: 'Del', danger: true, onRun: () => {
+                                      const idsToDelete = keepMulti ? new Set(multiSelectedIds) : new Set([element.id])
+                                      updateActivePage((page) => ({ ...page, elements: page.elements.filter((item) => !idsToDelete.has(item.id)) }))
                                       select({ type: 'frame', id: frame.id })
+                                      if (idsToDelete.size > 1) showToast(`Deleted ${idsToDelete.size} layers`)
                                     } }
                                   ]
                                 })
@@ -2055,7 +2249,7 @@ function CanvasEditor({
                                 ) : (
                                   <span className="canvas-image-placeholder">◪ Image</span>
                                 )
-                              ) : element.type === 'rectangle' ? null : element.text}
+                              ) : element.text}
 
                               {isElSelected && !element.locked && RESIZE_HANDLES.map((handle) => (
                                 <span
@@ -2144,6 +2338,7 @@ function CanvasEditor({
                 providerLabel={providerLabel}
                 activeFrameName={selectedFrame?.name}
                 initialPrompt={initialAiPrompt}
+                onConsumeInitialPrompt={onConsumeInitialAiPrompt}
                 recentPrompts={recentPrompts}
                 defaultUseAstryx={defaultUseAstryx}
                 onSubmit={(prompt, options) => void handleGenerateCanvas(prompt, options)}

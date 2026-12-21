@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Badge } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
 import {
@@ -74,8 +74,8 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   const assistant = {
     enabled: settings.assistant?.enabled ?? true,
     provider,
-    endpointUrl: settings.assistant?.endpointUrl || preset.defaultBaseUrl,
-    model: settings.assistant?.model || preset.defaultModel,
+    endpointUrl: settings.assistant?.endpointUrl ?? preset.defaultBaseUrl,
+    model: settings.assistant?.model ?? preset.defaultModel,
     animateCursors: settings.assistant?.animateCursors ?? true,
     defaultUseAstryx: settings.assistant?.defaultUseAstryx ?? true,
     disabledSkillIds: settings.assistant?.disabledSkillIds ?? []
@@ -92,6 +92,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   }
 
   const [copiedMcp, setCopiedMcp] = useState(false)
+  const copiedMcpTimerRef = useRef<number | null>(null)
   const [apiKeyInput, setApiKeyInput] = useState('')
   const [keyStatus, setKeyStatus] = useState<AiKeyStatus>({ openrouter: false, openai: false, anthropic: false, junie: false })
   const [keyMessage, setKeyMessage] = useState('')
@@ -127,6 +128,10 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     return () => {
       active = false
       unsubscribeProgress?.()
+      if (copiedMcpTimerRef.current) {
+        window.clearTimeout(copiedMcpTimerRef.current)
+        copiedMcpTimerRef.current = null
+      }
     }
   }, [])
 
@@ -177,25 +182,35 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       setKeyMessage('OS-encrypted key storage is available in the desktop app.')
       return
     }
-    const result = await aiBridge.setKey(provider, apiKeyInput.trim())
-    if (result.ok) {
-      setApiKeyInput('')
-      setKeyMessage(apiKeyInput.trim() ? `Saved ${preset.label} API key in OS keychain.` : `Cleared ${preset.label} API key.`)
-      const status = await aiBridge.getKeyStatus()
-      setKeyStatus(status)
-    } else {
-      setKeyMessage(result.error ?? 'Could not save API key.')
+    try {
+      const result = await aiBridge.setKey(provider, apiKeyInput.trim())
+      if (result.ok) {
+        setApiKeyInput('')
+        setKeyMessage(apiKeyInput.trim() ? `Saved ${preset.label} API key in OS keychain.` : `Cleared ${preset.label} API key.`)
+        const status = await aiBridge.getKeyStatus()
+        setKeyStatus(status)
+      } else {
+        setKeyMessage(result.error ?? 'Could not save API key.')
+      }
+    } catch (error) {
+      setKeyMessage(error instanceof Error ? error.message : 'Could not save API key.')
     }
   }
 
   async function handleClearKey() {
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) return
-    const result = await aiBridge.setKey(provider, '')
-    if (result.ok) {
-      setKeyMessage(`Cleared ${preset.label} API key.`)
-      const status = await aiBridge.getKeyStatus()
-      setKeyStatus(status)
+    try {
+      const result = await aiBridge.setKey(provider, '')
+      if (result.ok) {
+        setKeyMessage(`Cleared ${preset.label} API key.`)
+        const status = await aiBridge.getKeyStatus()
+        setKeyStatus(status)
+      } else {
+        setKeyMessage(result.error ?? 'Could not clear API key.')
+      }
+    } catch (error) {
+      setKeyMessage(error instanceof Error ? error.message : 'Could not clear API key.')
     }
   }
 
@@ -206,15 +221,19 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       return
     }
     setTestStatus({ state: 'testing', message: `Testing ${preset.label}…` })
-    const result = await aiBridge.testConnection({
-      provider,
-      baseUrl: assistant.endpointUrl,
-      model: assistant.model
-    })
-    if (result.ok) {
-      setTestStatus({ state: 'ok', message: result.data.message })
-    } else {
-      setTestStatus({ state: 'error', message: result.error })
+    try {
+      const result = await aiBridge.testConnection({
+        provider,
+        baseUrl: assistant.endpointUrl,
+        model: assistant.model
+      })
+      if (result.ok) {
+        setTestStatus({ state: 'ok', message: result.data.message })
+      } else {
+        setTestStatus({ state: 'error', message: result.error })
+      }
+    } catch (error) {
+      setTestStatus({ state: 'error', message: error instanceof Error ? error.message : 'Connection test failed.' })
     }
   }
 
@@ -224,12 +243,16 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       setSkillsStatus('Skill scanning runs in the Orthese Design desktop app.')
       return
     }
-    const res = await skillsBridge.list()
-    if (res.ok) {
-      setInstalledSkills(res.skills)
-      setSkillsStatus(`Loaded ${res.skills.length} skill${res.skills.length === 1 ? '' : 's'}.`)
-    } else {
-      setSkillsStatus(res.error ?? 'Could not scan skills.')
+    try {
+      const res = await skillsBridge.list()
+      if (res.ok) {
+        setInstalledSkills(res.skills)
+        setSkillsStatus(`Loaded ${res.skills.length} skill${res.skills.length === 1 ? '' : 's'}.`)
+      } else {
+        setSkillsStatus(res.error ?? 'Could not scan skills.')
+      }
+    } catch (error) {
+      setSkillsStatus(error instanceof Error ? error.message : 'Could not scan skills.')
     }
   }
 
@@ -246,31 +269,39 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       setSkillsStatus('Saving custom SKILL.md files requires the Orthese Design desktop app.')
       return
     }
-    const res = await skillsBridge.save({
-      name: newSkillName.trim(),
-      description: newSkillDesc.trim(),
-      body: newSkillBody.trim()
-    })
-    if (res.ok) {
-      setNewSkillName('')
-      setNewSkillDesc('')
-      setNewSkillBody('')
-      setSkillsStatus(`Saved custom skill "${res.skill?.name ?? 'skill'}".`)
-      await handleRefreshSkills()
-    } else {
-      setSkillsStatus(res.error ?? 'Could not save custom skill.')
+    try {
+      const res = await skillsBridge.save({
+        name: newSkillName.trim(),
+        description: newSkillDesc.trim(),
+        body: newSkillBody.trim()
+      })
+      if (res.ok) {
+        setNewSkillName('')
+        setNewSkillDesc('')
+        setNewSkillBody('')
+        setSkillsStatus(`Saved custom skill "${res.skill?.name ?? 'skill'}".`)
+        await handleRefreshSkills()
+      } else {
+        setSkillsStatus(res.error ?? 'Could not save custom skill.')
+      }
+    } catch (error) {
+      setSkillsStatus(error instanceof Error ? error.message : 'Could not save custom skill.')
     }
   }
 
   async function handleDeleteCustomSkill(skill: AgentSkill) {
     const skillsBridge = window.frontwork?.skills
     if (!skillsBridge) return
-    const res = await skillsBridge.delete(skill.id)
-    if (res.ok) {
-      setSkillsStatus(`Deleted custom skill "${skill.name}".`)
-      await handleRefreshSkills()
-    } else {
-      setSkillsStatus(res.error ?? 'Could not delete skill.')
+    try {
+      const res = await skillsBridge.delete(skill.id)
+      if (res.ok) {
+        setSkillsStatus(`Deleted custom skill "${skill.name}".`)
+        await handleRefreshSkills()
+      } else {
+        setSkillsStatus(res.error ?? 'Could not delete skill.')
+      }
+    } catch (error) {
+      setSkillsStatus(error instanceof Error ? error.message : 'Could not delete skill.')
     }
   }
 
@@ -306,7 +337,11 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     try {
       await navigator.clipboard.writeText(MCP_CONFIG_SNIPPET)
       setCopiedMcp(true)
-      window.setTimeout(() => setCopiedMcp(false), 1800)
+      if (copiedMcpTimerRef.current) window.clearTimeout(copiedMcpTimerRef.current)
+      copiedMcpTimerRef.current = window.setTimeout(() => {
+        setCopiedMcp(false)
+        copiedMcpTimerRef.current = null
+      }, 1800)
     } catch {
       // Clipboard may be unavailable.
     }
@@ -386,14 +421,18 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     const updatesBridge = window.frontwork?.updates
     if (!updatesBridge?.downloadAndRestart || !updateState.downloadUrl || !updateState.assetName) {
       if (updateState.releaseUrl) {
-        void updatesBridge?.openRelease(updateState.releaseUrl)
+        void updatesBridge?.openRelease(updateState.releaseUrl).catch(() => undefined)
       }
       return
     }
     setUpdateState((current) => ({ ...current, status: 'installing', message: `Downloading v${current.latestVersion} in the background…` }))
-    const result = await updatesBridge.downloadAndRestart(updateState.downloadUrl, updateState.assetName)
-    if (!result.ok) {
-      setUpdateState((current) => ({ ...current, status: 'error', message: result.error ?? 'Background update failed.' }))
+    try {
+      const result = await updatesBridge.downloadAndRestart(updateState.downloadUrl, updateState.assetName)
+      if (!result.ok) {
+        setUpdateState((current) => ({ ...current, status: 'error', message: result.error ?? 'Background update failed.' }))
+      }
+    } catch (error) {
+      setUpdateState((current) => ({ ...current, status: 'error', message: error instanceof Error ? error.message : 'Background update failed.' }))
     }
   }
 

@@ -12,7 +12,7 @@ let mcp: OrtheseDesignMcpServer
 beforeEach(async () => {
   tempDir = await mkdtemp(join(tmpdir(), 'orthese-design-mcp-test-'))
   outsideDir = await mkdtemp(join(tmpdir(), 'orthese-design-mcp-out-'))
-  mcp = new OrtheseDesignMcpServer(tempDir)
+  mcp = new OrtheseDesignMcpServer(tempDir, { projectRoot: tempDir })
 })
 
 afterEach(async () => {
@@ -21,7 +21,7 @@ afterEach(async () => {
 })
 
 describe('OrtheseDesignMcpServer', () => {
-  it('handles initialize, tools/list, and list_libraries with built-in UI Kit', async () => {
+  it('handles initialize, tools/list, and list_libraries filtering both saved and built-in components', async () => {
     const init = await mcp.handleRequest({ jsonrpc: '2.0', id: 1, method: 'initialize' })
     expect(init?.result).toMatchObject({ serverInfo: { name: 'orthese-design-mcp' } })
 
@@ -39,13 +39,15 @@ describe('OrtheseDesignMcpServer', () => {
       params: { name: 'list_libraries', arguments: { category: 'Buttons' } }
     })
     const payload = JSON.parse(((libs?.result as { content: { text: string }[] }).content[0].text)) as {
+      savedComponents: { id: string; category?: string }[]
       builtinUiKit: { id: string; category: string }[]
     }
     expect(payload.builtinUiKit.length).toBeGreaterThanOrEqual(4)
     expect(payload.builtinUiKit.every((item) => item.category === 'Buttons')).toBe(true)
+    expect(payload.savedComponents.every((item) => (item.category ?? '').toLowerCase() === 'buttons')).toBe(true)
   })
 
-  it('adds a built-in UI component to a project canvas and exports React + Tailwind code', async () => {
+  it('registers projects and adds elements, while rejecting invalid frameId and format', async () => {
     const addRes = await mcp.handleRequest({
       jsonrpc: '2.0',
       id: 10,
@@ -57,9 +59,39 @@ describe('OrtheseDesignMcpServer', () => {
     })
     expect((addRes?.result as { isError?: boolean }).isError).toBeUndefined()
 
-    const exportRes = await mcp.handleRequest({
+    const listProj = await mcp.handleRequest({
       jsonrpc: '2.0',
       id: 11,
+      method: 'tools/call',
+      params: { name: 'list_projects', arguments: {} }
+    })
+    expect((listProj?.result as { content: { text: string }[] }).content[0].text).toContain('demo-proj')
+
+    const badFrame = await mcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 12,
+      method: 'tools/call',
+      params: {
+        name: 'add_canvas_element',
+        arguments: { projectId: 'demo-proj', frameId: 'non-existent', type: 'button', text: 'Oops' }
+      }
+    })
+    expect((badFrame?.result as { isError?: boolean }).isError).toBe(true)
+
+    const badFormat = await mcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 13,
+      method: 'tools/call',
+      params: {
+        name: 'export_frame_code',
+        arguments: { projectId: 'demo-proj', format: 'unknown-format' }
+      }
+    })
+    expect((badFormat?.result as { isError?: boolean }).isError).toBe(true)
+
+    const exportRes = await mcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 14,
       method: 'tools/call',
       params: {
         name: 'export_frame_code',
@@ -71,7 +103,7 @@ describe('OrtheseDesignMcpServer', () => {
     expect(code).toContain('bg-[#6f5be8]')
   })
 
-  it('previews and optionally applies surgical JSX AST patches via patch_jsx_element', async () => {
+  it('enforces projectRoot confinement, extensions, and token safety in patch_jsx_element', async () => {
     const targetFile = join(tempDir, 'Hero.tsx')
     const initial = `export function Hero() {\n  return <h1 className="text-lg">Old</h1>\n}\n`
     await writeFile(targetFile, initial, 'utf8')
@@ -104,6 +136,31 @@ describe('OrtheseDesignMcpServer', () => {
     const applyJson = JSON.parse((applyRes?.result as { content: { text: string }[] }).content[0].text) as { applied: boolean }
     expect(applyJson.applied).toBe(true)
     expect(await readFile(targetFile, 'utf8')).toContain('<h1 className="text-3xl">New</h1>')
+
+    // Path outside projectRoot rejected
+    const outsideRes = await mcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 22,
+      method: 'tools/call',
+      params: {
+        name: 'patch_jsx_element',
+        arguments: { filePath: '../outside.tsx', line: 1, column: 0, classChanges: ['p-2'] }
+      }
+    })
+    expect((outsideRes?.result as { isError?: boolean }).isError).toBe(true)
+
+    // Unconfigured projectRoot rejected
+    const unconfinedMcp = new OrtheseDesignMcpServer(tempDir, { projectRoot: null })
+    const noRootRes = await unconfinedMcp.handleRequest({
+      jsonrpc: '2.0',
+      id: 23,
+      method: 'tools/call',
+      params: {
+        name: 'patch_jsx_element',
+        arguments: { filePath: targetFile, line: 2, column: 9, classChanges: ['text-2xl'] }
+      }
+    })
+    expect((noRootRes?.result as { isError?: boolean }).isError).toBe(true)
   })
 
   it('rejects non-JS/TS files, outside-workspace targets, and symlink escapes when confined to a workspace root', async () => {

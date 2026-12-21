@@ -91,10 +91,17 @@ export function parseSkillMarkdown(
       const colonIdx = line.indexOf(':')
       if (colonIdx === -1) continue
       const key = line.slice(0, colonIdx).trim().toLowerCase()
-      const value = line
-        .slice(colonIdx + 1)
-        .trim()
-        .replace(/^["']|["']$/g, '')
+      const rawVal = line.slice(colonIdx + 1).trim()
+      let value = rawVal
+      if (rawVal.startsWith('"') && rawVal.endsWith('"')) {
+        try {
+          value = String(JSON.parse(rawVal))
+        } catch {
+          value = rawVal.slice(1, -1)
+        }
+      } else {
+        value = rawVal.replace(/^['"]|['"]$/g, '')
+      }
       if (key === 'name' && value) name = value
       if (key === 'description' && value) description = value
     }
@@ -111,10 +118,10 @@ export function parseSkillMarkdown(
 }
 
 export function buildSkillMarkdown(name: string, description: string, body: string): string {
-  const cleanName = name.trim() || 'custom-skill'
-  const cleanDesc = description.trim() || 'Custom Orthese Design agent skill.'
-  const cleanBody = body.trim()
-  return `---\nname: ${cleanName}\ndescription: ${cleanDesc}\n---\n\n${cleanBody}\n`
+  const cleanName = name.replace(/[\r\n\0]+/g, ' ').trim() || 'custom-skill'
+  const cleanDesc = description.replace(/[\r\n\0]+/g, ' ').trim() || 'Custom Orthese Design agent skill.'
+  const cleanBody = body.replace(/\r\n/g, '\n').trim()
+  return `---\nname: ${JSON.stringify(cleanName)}\ndescription: ${JSON.stringify(cleanDesc)}\n---\n\n${cleanBody}\n`
 }
 
 const MAX_COMBINED_SKILL_CHARS = 6000

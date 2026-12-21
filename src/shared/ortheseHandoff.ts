@@ -59,8 +59,10 @@ export function createCanvasFromResearchHandoff(value: unknown): { name: string;
   }
   const collection = boundedString(data.collection, 'collection name', 80)
   const notes = boundedString(data.notes, 'research notes', 4000)
-  const sections = Array.isArray(data.sections) ? data.sections.map(validateSection) : null
-  if (!sections || sections.length > 30) throw new Error('The Orthese handoff contains an invalid section list.')
+  if (!Array.isArray(data.sections) || data.sections.length > 30) {
+    throw new Error('The Orthese handoff contains an invalid section list.')
+  }
+  const sections = data.sections.map(validateSection)
   const tags = Array.isArray(data.tags) ? data.tags : null
   if (!tags || tags.length > 20 || tags.some(tag => typeof tag !== 'string' || tag.length > 32)) {
     throw new Error('The Orthese handoff contains invalid tags.')

@@ -88,6 +88,7 @@ declare global {
       skills?: OrtheseDesignSkillsBridge
       liveCode?: OrtheseDesignLiveCodeBridge
       storage?: OrtheseDesignStorageBridge
+      openExternal?: (url: string) => Promise<boolean>
     }
   }
 }

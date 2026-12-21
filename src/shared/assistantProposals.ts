@@ -5,7 +5,7 @@ export type AssistantProposal = {
   patches: VisualPatchRequest[]
 }
 
-const SAFE_CLASS_TOKEN = /^[!a-zA-Z0-9_:[\]#./%-]+$/
+export const SAFE_CLASS_TOKEN = /^[!a-zA-Z0-9_:[\]#./()%+,~=-]+$/
 
 /**
  * Strictly validates an untrusted assistant response before any patch can be staged
@@ -47,8 +47,12 @@ export function parseAssistantProposal(raw: unknown): { ok: true; proposal: Assi
 
     let textContent: string | undefined
     if (patch.textContent !== undefined) {
-      if (typeof patch.textContent !== 'string' || patch.textContent.length > 2000) {
-        return { ok: false, error: 'Patch textContent must be a string up to 2000 characters.' }
+      if (
+        typeof patch.textContent !== 'string' ||
+        patch.textContent.length > 2000 ||
+        /[\0<>\{\}\u2028\u2029]/.test(patch.textContent)
+      ) {
+        return { ok: false, error: 'Patch textContent must be plain text up to 2000 characters without raw JSX syntax or control characters.' }
       }
       textContent = patch.textContent
     }

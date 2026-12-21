@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { mkdir, open, rename, stat, unlink } from 'node:fs/promises'
+import { mkdir, open, rename, stat, unlink, type FileHandle } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 export interface DownloadProgress {
@@ -16,6 +16,7 @@ export interface FastDownloadOptions {
   timeoutMs?: number
   fetchImpl?: typeof fetch
   expectedSha256?: string
+  validateUrl?: (url: string) => boolean
   verifyBinaryKind?: 'exe' | 'appimage' | 'dmg'
 }
 
@@ -52,10 +53,11 @@ export function isTrustedInstallerHostUrl(value: string): boolean {
 async function fetchWithTrustedRedirects(
   url: string,
   fetchImpl: typeof fetch,
-  init: RequestInit
+  init: RequestInit,
+  validateUrl: (candidate: string) => boolean
 ): Promise<Response> {
-  if (!isTrustedInstallerHostUrl(url)) {
-    throw new Error('Blocked untrusted installer host URL.')
+  if (!validateUrl(url) || !isTrustedInstallerHostUrl(url)) {
+    throw new Error('Installer download redirected outside the trusted GitHub release hosts.')
   }
   let currentUrl = url
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
@@ -65,13 +67,13 @@ async function fetchWithTrustedRedirects(
       await response.body?.cancel().catch(() => undefined)
       if (!location) throw new Error(`Installer request returned redirect ${response.status} without Location.`)
       const nextUrl = new URL(location, currentUrl).toString()
-      if (!isTrustedInstallerHostUrl(nextUrl)) {
+      if (!validateUrl(nextUrl) || !isTrustedInstallerHostUrl(nextUrl)) {
         throw new Error('Installer download redirected outside the trusted GitHub release hosts.')
       }
       currentUrl = nextUrl
       continue
     }
-    if (response.url && !isTrustedInstallerHostUrl(response.url)) {
+    if (response.url && (!validateUrl(response.url) || !isTrustedInstallerHostUrl(response.url))) {
       await response.body?.cancel().catch(() => undefined)
       throw new Error('Installer download redirected outside the trusted GitHub release hosts.')
     }
@@ -130,6 +132,13 @@ async function verifyBinarySignature(filePath: string, kind: 'exe' | 'appimage' 
   }
 }
 
+class RangeUnsupportedError extends Error {
+  constructor(message = 'Server ignored Range header') {
+    super(message)
+    this.name = 'RangeUnsupportedError'
+  }
+}
+
 export function formatSpeed(bytesPerSec: number): string {
   if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return ''
   if (bytesPerSec >= 1024 * 1024) {
@@ -138,18 +147,41 @@ export function formatSpeed(bytesPerSec: number): string {
   return `${Math.max(1, Math.round(bytesPerSec / 1024))} KB/s`
 }
 
+async function writeAll(fh: FileHandle, data: Uint8Array, position: number): Promise<void> {
+  let offset = 0
+  let filePos = position
+  while (offset < data.byteLength) {
+    const { bytesWritten } = await fh.write(data, offset, data.byteLength - offset, filePos)
+    if (bytesWritten <= 0) {
+      throw new Error('Failed to write installer chunk to disk.')
+    }
+    offset += bytesWritten
+    filePos += bytesWritten
+  }
+}
+
 async function probeRemoteFile(
   url: string,
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  validateUrl: (url: string) => boolean
 ): Promise<{ finalUrl: string; total: number; supportsRanges: boolean }> {
   try {
-    const head = await fetchWithTrustedRedirects(url, fetchImpl, {
-      method: 'HEAD',
-      headers: { 'User-Agent': 'Orthese-Design-Desktop' },
-      signal: AbortSignal.timeout(Math.min(15_000, timeoutMs))
-    })
+    const head = await fetchWithTrustedRedirects(
+      url,
+      fetchImpl,
+      {
+        method: 'HEAD',
+        headers: { 'User-Agent': 'Orthese-Design-Desktop' },
+        signal: AbortSignal.timeout(Math.min(15_000, timeoutMs))
+      },
+      validateUrl
+    )
     await head.body?.cancel().catch(() => undefined)
+    const finalUrl = head.url || url
+    if (!validateUrl(finalUrl) || !isTrustedInstallerHostUrl(finalUrl)) {
+      throw new Error('Installer download redirected outside the trusted GitHub release hosts.')
+    }
     if (head.ok) {
       const total = Number(head.headers.get('content-length') ?? '0')
       if (total > MAX_INSTALLER_BYTES) {
@@ -157,13 +189,16 @@ async function probeRemoteFile(
       }
       const acceptRanges = (head.headers.get('accept-ranges') ?? '').toLowerCase()
       return {
-        finalUrl: head.url || url,
+        finalUrl,
         total: Number.isFinite(total) ? total : 0,
         supportsRanges: acceptRanges.includes('bytes')
       }
     }
   } catch (error) {
-    if (error instanceof Error && (error.message.includes('trusted GitHub') || error.message.includes('500 MB') || error.message.includes('untrusted'))) {
+    if (
+      error instanceof Error &&
+      (error.message.includes('trusted GitHub') || error.message.includes('500 MB') || error.message.includes('untrusted'))
+    ) {
       throw error
     }
     // Fall back to single-stream download if HEAD fails or is blocked.
@@ -173,9 +208,9 @@ async function probeRemoteFile(
 
 /**
  * High-speed installer downloader:
- * 1. Instant cache hit if targetPath already exists with matching Content-Length (and SHA-256 / magic bytes if requested).
- * 2. 4-way parallel HTTP Range download streaming directly to exact file offsets (zero RAM buffering).
- * 3. Direct-to-disk single-stream fallback when Range requests aren't supported.
+ * 1. Instant cache hit only when targetPath exists, matches Content-Length, verifies expectedSha256, and passes optional binary signature check.
+ * 2. Parallel HTTP Range download (requiring HTTP 206 & exact byte counts) with clean single-stream fallback.
+ * 3. Direct-to-disk single-stream download verifying byte count, 500 MB cap, optional SHA-256, and optional binary signature before atomic rename.
  */
 export async function downloadInstallerFast(
   downloadUrl: string,
@@ -187,21 +222,26 @@ export async function downloadInstallerFast(
   const concurrency = Math.max(1, Math.min(8, options.concurrency ?? DEFAULT_CONCURRENCY))
   const minRangeBytes = options.minRangeBytes ?? DEFAULT_MIN_RANGE_BYTES
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  const expectedSha256 = options.expectedSha256?.toLowerCase()
+  const validateUrl = options.validateUrl ?? isTrustedInstallerHostUrl
+  const expectedSha256 = options.expectedSha256?.trim().toLowerCase()
+
+  if (expectedSha256 && !/^[0-9a-f]{64}$/.test(expectedSha256)) {
+    throw new Error('Invalid expected SHA-256 digest.')
+  }
+  if (!validateUrl(downloadUrl) || !isTrustedInstallerHostUrl(downloadUrl)) {
+    throw new Error(`Disallowed installer download URL: ${downloadUrl}`)
+  }
 
   await mkdir(dirname(targetPath), { recursive: true })
 
-  const probe = await probeRemoteFile(downloadUrl, fetchImpl, timeoutMs)
+  const probe = await probeRemoteFile(downloadUrl, fetchImpl, timeoutMs, validateUrl)
 
-  // Instant cache hit: skip re-downloading only if size, optional digest, and optional binary signature all verify
-  if (probe.total > 0 && probe.total <= MAX_INSTALLER_BYTES) {
+  // Instant cache hit ONLY when SHA-256 integrity is provided and verified (plus optional binary magic check)
+  if (probe.total > 0 && probe.total <= MAX_INSTALLER_BYTES && expectedSha256) {
     try {
       const existing = await stat(targetPath)
       if (existing.isFile() && existing.size === probe.total) {
-        let validCache = true
-        if (expectedSha256) {
-          validCache = (await hashFileSha256(targetPath)) === expectedSha256
-        }
+        let validCache = (await hashFileSha256(targetPath)) === expectedSha256
         if (validCache && options.verifyBinaryKind) {
           try {
             await verifyBinarySignature(targetPath, options.verifyBinaryKind)
@@ -219,138 +259,220 @@ export async function downloadInstallerFast(
     }
   }
 
-  const partPath = `${targetPath}.part`
   const startedAt = Date.now()
-  let received = 0
   let lastEmitAt = 0
   let lastPercent = -1
 
-  const emitProgress = (total: number, force = false) => {
+  const emitProgress = (receivedBytes: number, total: number, force = false) => {
     if (!onProgress) return
     const now = Date.now()
-    const percent = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0
+    const percent = total > 0 ? Math.min(99, Math.round((receivedBytes / total) * 100)) : 0
     if (!force && percent === lastPercent && now - lastEmitAt < 120) return
     lastPercent = percent
     lastEmitAt = now
     const elapsedSec = Math.max(0.05, (now - startedAt) / 1000)
     onProgress({
       percent,
-      received,
+      received: receivedBytes,
       total,
-      bytesPerSec: Math.round(received / elapsedSec)
+      bytesPerSec: Math.round(receivedBytes / elapsedSec)
     })
   }
 
   const useParallelRanges =
     probe.supportsRanges && probe.total >= minRangeBytes && concurrency > 1
 
-  const fh = await open(partPath, 'w')
-  try {
-    let expectedTotal = probe.total
-    let parallelChunks = 1
+  if (useParallelRanges) {
+    const partPath = `${targetPath}.${randomUUID()}.part`
+    const total = probe.total
+    const chunkSize = Math.ceil(total / concurrency)
+    const ranges: { start: number; end: number }[] = []
+    for (let i = 0; i < concurrency; i++) {
+      const start = i * chunkSize
+      if (start >= total) break
+      const end = Math.min(total - 1, start + chunkSize - 1)
+      ranges.push({ start, end })
+    }
 
-    if (useParallelRanges) {
-      const total = probe.total
-      expectedTotal = total
-      const chunkSize = Math.ceil(total / concurrency)
-      const ranges: { start: number; end: number }[] = []
-      for (let i = 0; i < concurrency; i++) {
-        const start = i * chunkSize
-        if (start >= total) break
-        const end = Math.min(total - 1, start + chunkSize - 1)
-        ranges.push({ start, end })
-      }
-      parallelChunks = ranges.length
+    let parallelReceived = 0
+    const controller = new AbortController()
+    const combinedSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(timeoutMs)])
+    const fh = await open(partPath, 'wx')
+    let fallbackToSingle = false
 
-      await Promise.all(
-        ranges.map(async ({ start, end }) => {
-          const res = await fetchWithTrustedRedirects(probe.finalUrl, fetchImpl, {
+    try {
+      const workerPromises = ranges.map(async ({ start, end }) => {
+        const expectedChunkBytes = end - start + 1
+        const res = await fetchWithTrustedRedirects(
+          probe.finalUrl,
+          fetchImpl,
+          {
             headers: {
               'User-Agent': 'Orthese-Design-Desktop',
               Range: `bytes=${start}-${end}`
             },
-            signal: AbortSignal.timeout(timeoutMs)
-          })
-          if (res.status !== 206 && !res.ok) {
-            await res.body?.cancel().catch(() => undefined)
-            throw new Error(`Chunk download failed (HTTP ${res.status}).`)
-          }
-          if (!res.body) {
-            throw new Error('Chunk download returned empty body.')
-          }
-          const reader = res.body.getReader()
-          let offset = start
+            signal: combinedSignal
+          },
+          validateUrl
+        )
+        if (res.status === 200) {
+          await res.body?.cancel().catch(() => undefined)
+          throw new RangeUnsupportedError('Chunk returned HTTP 200 instead of 206')
+        }
+        if (res.status !== 206) {
+          await res.body?.cancel().catch(() => undefined)
+          throw new Error(`Chunk download failed (HTTP ${res.status}).`)
+        }
+        if (!res.body) {
+          throw new Error('Chunk download returned empty body.')
+        }
+        const reader = res.body.getReader()
+        let offset = start
+        let chunkReceived = 0
+        try {
           while (true) {
             const { done, value } = await reader.read()
             if (done) break
-            if (value && value.byteLength > 0) {
-              received += value.byteLength
-              if (received > MAX_INSTALLER_BYTES) {
-                throw new Error('The installer exceeds the 500 MB safety limit.')
-              }
-              await fh.write(value, 0, value.byteLength, offset)
-              offset += value.byteLength
-              emitProgress(total)
+            if (!value || value.byteLength === 0) continue
+            if (chunkReceived + value.byteLength > expectedChunkBytes) {
+              await reader.cancel().catch(() => undefined)
+              throw new Error(`Chunk exceeded requested byte range (${chunkReceived + value.byteLength} > ${expectedChunkBytes}).`)
             }
+            if (parallelReceived + value.byteLength > MAX_INSTALLER_BYTES) {
+              await reader.cancel().catch(() => undefined)
+              throw new Error('The installer exceeds the 500 MB safety limit.')
+            }
+            await writeAll(fh, value, offset)
+            offset += value.byteLength
+            chunkReceived += value.byteLength
+            parallelReceived += value.byteLength
+            emitProgress(parallelReceived, total)
           }
-        })
+        } finally {
+          reader.releaseLock?.()
+        }
+        if (chunkReceived !== expectedChunkBytes) {
+          throw new Error(`Incomplete chunk received (${chunkReceived} of ${expectedChunkBytes} bytes).`)
+        }
+      })
+
+      const settled = await Promise.allSettled(
+        workerPromises.map((p) =>
+          p.catch((err) => {
+            controller.abort(err)
+            throw err
+          })
+        )
       )
-    } else {
-      // Single-stream direct-to-disk fallback (still zero RAM buffering)
-      const res = await fetchWithTrustedRedirects(probe.finalUrl, fetchImpl, {
+
+      const rejected = settled
+        .filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+        .map((r) => r.reason)
+
+      if (rejected.length > 0) {
+        const rangeRejected = rejected.find((reason) => reason instanceof RangeUnsupportedError)
+        const nonAbortNonRange = rejected.find(
+          (reason) =>
+            !(reason instanceof RangeUnsupportedError) &&
+            !(reason instanceof Error && reason.name === 'AbortError')
+        )
+        if (rangeRejected && !nonAbortNonRange) {
+          fallbackToSingle = true
+        } else {
+          throw nonAbortNonRange ?? rejected[0]
+        }
+      } else {
+        if (parallelReceived !== total) {
+          throw new Error(`Downloaded size mismatch (${parallelReceived} of ${total} bytes).`)
+        }
+        await fh.close()
+        if (expectedSha256) {
+          const actualSha = await hashFileSha256(partPath)
+          if (actualSha !== expectedSha256) {
+            throw new Error('The downloaded installer SHA-256 digest does not match the GitHub release checksum.')
+          }
+        }
+        if (options.verifyBinaryKind) {
+          await verifyBinarySignature(partPath, options.verifyBinaryKind)
+        }
+        await rename(partPath, targetPath)
+        return { cached: false, bytes: parallelReceived, parallelChunks: ranges.length }
+      }
+    } catch (error) {
+      await fh.close().catch(() => undefined)
+      await unlink(partPath).catch(() => undefined)
+      throw error
+    }
+
+    if (fallbackToSingle) {
+      await fh.close().catch(() => undefined)
+      await unlink(partPath).catch(() => undefined)
+    }
+  }
+
+  // Single-stream direct-to-disk download
+  const singlePartPath = `${targetPath}.${randomUUID()}.part`
+  const fh = await open(singlePartPath, 'wx')
+  let received = 0
+  try {
+    const res = await fetchWithTrustedRedirects(
+      probe.finalUrl,
+      fetchImpl,
+      {
         headers: { 'User-Agent': 'Orthese-Design-Desktop' },
         signal: AbortSignal.timeout(timeoutMs)
-      })
-      if (!res.ok || !res.body) {
-        await res.body?.cancel().catch(() => undefined)
-        throw new Error(`Installer download failed (HTTP ${res.status}).`)
-      }
-      const total = Number(res.headers.get('content-length') ?? String(probe.total || 0))
-      if (total > MAX_INSTALLER_BYTES) {
-        await res.body?.cancel().catch(() => undefined)
-        throw new Error('The installer exceeds the 500 MB safety limit.')
-      }
-      expectedTotal = Number.isFinite(total) ? total : 0
-      const reader = res.body.getReader()
-      let offset = 0
+      },
+      validateUrl
+    )
+    if (!res.ok || !res.body) {
+      await res.body?.cancel().catch(() => undefined)
+      throw new Error(`Installer download failed (HTTP ${res.status}).`)
+    }
+    const headerLen = Number(res.headers.get('content-length') ?? '0')
+    if (headerLen > MAX_INSTALLER_BYTES) {
+      await res.body?.cancel().catch(() => undefined)
+      throw new Error('The installer exceeds the 500 MB safety limit.')
+    }
+    const expectedTotal = Number.isFinite(headerLen) && headerLen > 0 ? headerLen : (probe.total || 0)
+    const reader = res.body.getReader()
+    let offset = 0
+    try {
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
-        if (value && value.byteLength > 0) {
-          received += value.byteLength
-          if (received > MAX_INSTALLER_BYTES) {
-            throw new Error('The installer exceeds the 500 MB safety limit.')
-          }
-          await fh.write(value, 0, value.byteLength, offset)
-          offset += value.byteLength
-          emitProgress(expectedTotal)
+        if (!value || value.byteLength === 0) continue
+        if (received + value.byteLength > MAX_INSTALLER_BYTES) {
+          await reader.cancel().catch(() => undefined)
+          throw new Error('The installer exceeds the 500 MB safety limit.')
         }
+        await writeAll(fh, value, offset)
+        offset += value.byteLength
+        received += value.byteLength
+        emitProgress(received, expectedTotal)
       }
+    } finally {
+      reader.releaseLock?.()
+    }
+
+    if (expectedTotal > 0 ? received !== expectedTotal : received <= 0) {
+      throw new Error(`Downloaded installer was incomplete (${received} bytes).`)
     }
 
     await fh.close()
-
-    if (received <= 0 || received > MAX_INSTALLER_BYTES) {
-      throw new Error('The downloaded installer is empty or exceeds the 500 MB safety limit.')
-    }
-    if (expectedTotal > 0 && received !== expectedTotal) {
-      throw new Error('The downloaded installer size does not match Content-Length.')
-    }
     if (expectedSha256) {
-      const actualDigest = await hashFileSha256(partPath)
-      if (actualDigest !== expectedSha256) {
+      const actualSha = await hashFileSha256(singlePartPath)
+      if (actualSha !== expectedSha256) {
         throw new Error('The downloaded installer SHA-256 digest does not match the GitHub release checksum.')
       }
     }
     if (options.verifyBinaryKind) {
-      await verifyBinarySignature(partPath, options.verifyBinaryKind)
+      await verifyBinarySignature(singlePartPath, options.verifyBinaryKind)
     }
-
-    await rename(partPath, targetPath)
-    return { cached: false, bytes: received, parallelChunks }
+    await rename(singlePartPath, targetPath)
+    return { cached: false, bytes: received, parallelChunks: 1 }
   } catch (error) {
     await fh.close().catch(() => undefined)
-    await unlink(partPath).catch(() => undefined)
+    await unlink(singlePartPath).catch(() => undefined)
     throw error
   }
 }

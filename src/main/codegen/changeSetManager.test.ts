@@ -62,7 +62,7 @@ describe('ChangeSetManager', () => {
     expect(await readFile(join(tempRepo, 'src', 'App.tsx'), 'utf8')).toBe(INITIAL_APP)
   })
 
-  it('refuses to overwrite files modified externally after staging', async () => {
+  it('refuses to overwrite files modified externally after staging or before revert', async () => {
     const staged = await manager.stagePatch({
       filePath: 'src/App.tsx',
       line: 3,
@@ -71,7 +71,6 @@ describe('ChangeSetManager', () => {
     })
     expect(staged.ok).toBe(true)
 
-    // Simulate external editor modifying src/App.tsx
     const externalContent = INITIAL_APP.replace('Original Title', 'Edited in VS Code')
     await writeFile(join(tempRepo, 'src', 'App.tsx'), externalContent, 'utf8')
 
@@ -79,6 +78,23 @@ describe('ChangeSetManager', () => {
     expect(applied.ok).toBe(false)
     expect(applied.conflictFiles).toEqual(['src/App.tsx'])
     expect(await readFile(join(tempRepo, 'src', 'App.tsx'), 'utf8')).toBe(externalContent)
+
+    // Stage fresh and apply cleanly, then simulate external edit before revert
+    manager.discardAll()
+    await manager.stagePatch({ filePath: 'src/App.tsx', line: 3, column: 4, classChanges: ['p-8'] })
+    expect((await manager.applyAll()).ok).toBe(true)
+    await writeFile(join(tempRepo, 'src', 'App.tsx'), INITIAL_APP.replace('Original Title', 'Post-apply edit'), 'utf8')
+    const revertBlocked = await manager.revertLastApply()
+    expect(revertBlocked.ok).toBe(false)
+    expect(revertBlocked.conflictFiles).toEqual(['src/App.tsx'])
+  })
+
+  it('handles multiple staged patches on the same file bottom-up without coordinate drift', async () => {
+    await manager.stagePatch({ filePath: 'src/App.tsx', line: 3, column: 4, classChanges: ['foo\nbar'] })
+    const second = await manager.stagePatch({ filePath: 'src/App.tsx', line: 4, column: 6, textContent: 'Still Line 4' })
+    expect(second.ok).toBe(true)
+    if (!second.ok) return
+    expect(second.summary.diffs[0].unifiedDiff).toContain('Still Line 4')
   })
 
   it('rejects paths and symlinks escaping the selected project root', async () => {

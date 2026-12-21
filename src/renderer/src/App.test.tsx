@@ -145,4 +145,51 @@ describe('Orthese Design workspace', () => {
       })
     })
   })
+
+  it('does not overwrite workspace on disk before loadWorkspace resolves', async () => {
+    const user = userEvent.setup()
+    const { createDefaultDocument, defaultSettings } = await import('../../shared/schema')
+    let resolveWorkspace!: (value: { version: 2; projects: { id: string; name: string; createdAt: number; updatedAt: number }[]; settings: typeof defaultSettings }) => void
+    const loadWorkspace = vi.fn(
+      () =>
+        new Promise<{ version: 2; projects: { id: string; name: string; createdAt: number; updatedAt: number }[]; settings: typeof defaultSettings }>((resolve) => {
+          resolveWorkspace = resolve
+        })
+    )
+    const saveWorkspace = vi.fn(async () => undefined)
+    window.frontwork.storage = {
+      hasWorkspace: vi.fn(async () => true),
+      loadWorkspace,
+      saveWorkspace,
+      loadLibraries: vi.fn(async () => ({ version: 2 as const, components: [], tokens: [] })),
+      saveLibraries: vi.fn(async () => undefined),
+      loadDocument: vi.fn(async (_projectId: string, fallbackTitle?: string) => createDefaultDocument(fallbackTitle ?? 'Untitled')),
+      saveDocument: vi.fn(async () => undefined),
+      deleteProject: vi.fn(async () => undefined),
+      saveRecovery: vi.fn(async () => undefined),
+      loadRecovery: vi.fn(async () => null),
+      clearRecovery: vi.fn(async () => undefined),
+      importImage: vi.fn(async () => null)
+    }
+
+    render(<App />)
+
+    // Mutate settings while disk hydration is still in flight; disk state must not be overwritten.
+    await user.click(screen.getByRole('button', { name: 'Settings' }))
+    await user.selectOptions(screen.getByLabelText('Interface density'), 'compact')
+    expect(loadWorkspace).toHaveBeenCalledTimes(1)
+    expect(saveWorkspace).not.toHaveBeenCalled()
+
+    resolveWorkspace({
+      version: 2,
+      projects: [{ id: 'disk-proj-1', name: 'Hydrated Disk Project', createdAt: 1000, updatedAt: 2000 }],
+      settings: defaultSettings
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    expect(await screen.findByRole('button', { name: 'Open Hydrated Disk Project' })).toBeTruthy()
+    for (const call of saveWorkspace.mock.calls as unknown as Array<[{ projects?: unknown[] }]>) {
+      expect(call[0].projects?.length).toBeGreaterThan(0)
+    }
+  })
 })

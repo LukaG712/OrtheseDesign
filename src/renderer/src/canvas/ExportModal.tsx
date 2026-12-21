@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { exportW3cDesignTokens } from '../../../shared/designTokensCodec'
 import {
   exportFrameToAstryxReact,
@@ -37,6 +37,28 @@ export function ExportModal({
 }: ExportModalProps) {
   const [tab, setTab] = useState<ExportTab>(defaultFormat)
   const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    setTab(defaultFormat)
+  }, [defaultFormat])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current)
+        copyTimerRef.current = null
+      }
+    }
+  }, [onClose])
 
   const svgMarkup = useMemo(
     () => exportFrameToSvg(frame, elements, { colorTokens, radiusTokens }),
@@ -85,7 +107,11 @@ export function ExportModal({
     try {
       await navigator.clipboard.writeText(code)
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 1800)
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false)
+        copyTimerRef.current = null
+      }, 1800)
     } catch {
       // Clipboard may be unavailable in restricted environments.
     }
@@ -107,28 +133,41 @@ export function ExportModal({
     const url = URL.createObjectURL(svgBlob)
     const img = new Image()
     img.onload = () => {
-      const scale = 2
-      const canvas = window.document.createElement('canvas')
-      canvas.width = frame.width * scale
-      canvas.height = frame.height * scale
-      const ctx = canvas.getContext('2d')
-      if (ctx) {
-        ctx.scale(scale, scale)
-        ctx.drawImage(img, 0, 0)
-        const pngUrl = canvas.toDataURL('image/png')
-        const link = window.document.createElement('a')
-        link.href = pngUrl
-        link.download = `${safeBase.toLowerCase()}@2x.png`
-        link.click()
+      try {
+        const scale = 2
+        const canvas = window.document.createElement('canvas')
+        canvas.width = frame.width * scale
+        canvas.height = frame.height * scale
+        const ctx = canvas.getContext('2d')
+        if (ctx) {
+          ctx.scale(scale, scale)
+          ctx.drawImage(img, 0, 0)
+          const pngUrl = canvas.toDataURL('image/png')
+          const link = window.document.createElement('a')
+          link.href = pngUrl
+          link.download = `${safeBase.toLowerCase()}@2x.png`
+          link.click()
+        }
+      } catch {
+        // Ignore SecurityError when external images taint canvas
+      } finally {
+        URL.revokeObjectURL(url)
       }
-      URL.revokeObjectURL(url)
     }
     img.onerror = () => URL.revokeObjectURL(url)
     img.src = url
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Export design">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Export design"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
       <div className="export-modal">
         <header className="export-modal-header">
           <div>

@@ -1,5 +1,5 @@
 import { parse } from '@babel/parser'
-import type { JSXAttribute, JSXElement, JSXOpeningElement, Node } from '@babel/types'
+import type { JSXAttribute, JSXElement, JSXOpeningElement, Node, StringLiteral } from '@babel/types'
 import MagicString from 'magic-string'
 import { twMerge } from 'tailwind-merge'
 
@@ -21,7 +21,22 @@ function findClassNameAttr(opening: JSXOpeningElement): JSXAttribute | undefined
 }
 
 function escapeStringLiteral(value: string, quote: string): string {
-  return value.replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`)
+  const escaped = value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+  return quote === "'" ? escaped.replace(/'/g, "\\'") : escaped.replace(/"/g, '\\"')
+}
+
+function escapeJsxText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\{/g, '&#123;')
+    .replace(/\}/g, '&#125;')
 }
 
 function walkAst(node: unknown, visit: (node: Node) => void): void {
@@ -91,10 +106,11 @@ export function patchJsxElement(sourceCode: string, options: PatchOptions): Patc
 
     if (incoming.length > 0) {
       if (!classAttr) {
-        const nameEnd = opening.name.end
-        if (nameEnd == null) return { ok: false, error: 'Could not determine JSX tag position.' }
+        const openingWithGenerics = opening as JSXOpeningElement & { typeArguments?: { end?: number | null } | null }
+        const insertPos = (openingWithGenerics.typeArguments ?? opening.typeParameters ?? opening.name).end
+        if (insertPos == null) return { ok: false, error: 'Could not determine JSX tag position.' }
         const merged = twMerge(...incoming)
-        magic.appendLeft(nameEnd, ` className="${escapeStringLiteral(merged, '"')}"`)
+        magic.appendLeft(insertPos, ` className="${escapeStringLiteral(merged, '"')}"`)
         summaries.push(`added className="${merged}"`)
       } else if (classAttr.value?.type === 'StringLiteral' && classAttr.value.start != null && classAttr.value.end != null) {
         const rawLiteral = sourceCode.slice(classAttr.value.start, classAttr.value.end)
@@ -108,13 +124,22 @@ export function patchJsxElement(sourceCode: string, options: PatchOptions): Patc
         classAttr.value.expression.callee.type === 'Identifier' &&
         ['cn', 'clsx', 'classNames', 'twMerge'].includes(classAttr.value.expression.callee.name)
       ) {
-        const firstStringArg = classAttr.value.expression.arguments.find((arg) => arg.type === 'StringLiteral')
-        if (firstStringArg && firstStringArg.type === 'StringLiteral' && firstStringArg.start != null && firstStringArg.end != null) {
-          const rawLiteral = sourceCode.slice(firstStringArg.start, firstStringArg.end)
+        const callExpr = classAttr.value.expression
+        const calleeName = classAttr.value.expression.callee.name
+        const stringArgs = callExpr.arguments.filter(
+          (arg): arg is StringLiteral => arg.type === 'StringLiteral'
+        )
+        const targetStringArg = stringArgs[stringArgs.length - 1]
+        if (targetStringArg && targetStringArg.start != null && targetStringArg.end != null) {
+          const rawLiteral = sourceCode.slice(targetStringArg.start, targetStringArg.end)
           const quote = rawLiteral.startsWith("'") ? "'" : '"'
-          const merged = twMerge(firstStringArg.value, ...incoming)
-          magic.overwrite(firstStringArg.start, firstStringArg.end, `${quote}${escapeStringLiteral(merged, quote)}${quote}`)
-          summaries.push(`updated ${classAttr.value.expression.callee.name}() classes (${incoming.join(' ')})`)
+          const merged = twMerge(targetStringArg.value, ...incoming)
+          magic.overwrite(targetStringArg.start, targetStringArg.end, `${quote}${escapeStringLiteral(merged, quote)}${quote}`)
+          summaries.push(`updated ${calleeName}() classes (${incoming.join(' ')})`)
+        } else if (callExpr.end != null && callExpr.arguments.length > 0) {
+          const merged = twMerge(...incoming)
+          magic.appendLeft(callExpr.end - 1, `, "${escapeStringLiteral(merged, '"')}"`)
+          summaries.push(`appended ${calleeName}() classes (${incoming.join(' ')})`)
         } else {
           return { ok: false, error: 'Cannot safely patch dynamic className expression without a static string base.' }
         }
@@ -137,7 +162,7 @@ export function patchJsxElement(sourceCode: string, options: PatchOptions): Patc
     if (contentStart == null || contentEnd == null) {
       return { ok: false, error: 'Could not determine JSX text bounds.' }
     }
-    magic.overwrite(contentStart, contentEnd, options.textContent)
+    magic.overwrite(contentStart, contentEnd, escapeJsxText(options.textContent))
     summaries.push(`updated text to "${options.textContent}"`)
   }
 

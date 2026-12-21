@@ -14,6 +14,7 @@ type AiPromptBarProps = {
   recentPrompts?: string[]
   defaultUseAstryx?: boolean
   initialPrompt?: string
+  onConsumeInitialPrompt?: () => void
   onSubmit: (prompt: string, options: AiPromptOptions) => void
   onClose: () => void
   onOpenSettings?: () => void
@@ -35,6 +36,7 @@ export function AiPromptBar({
   recentPrompts = [],
   defaultUseAstryx = true,
   initialPrompt,
+  onConsumeInitialPrompt,
   onSubmit,
   onClose,
   onOpenSettings
@@ -45,11 +47,26 @@ export function AiPromptBar({
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
-    if (open && initialPrompt) setPrompt(initialPrompt)
-  }, [open, initialPrompt])
+    setUseAstryx(defaultUseAstryx)
+  }, [defaultUseAstryx])
 
   useEffect(() => {
-    if (open) window.setTimeout(() => inputRef.current?.focus(), 0)
+    if (!activeFrameName && mode === 'refine-frame') {
+      setMode('new-frame')
+    }
+  }, [activeFrameName, mode])
+
+  useEffect(() => {
+    if (open && initialPrompt) {
+      setPrompt(initialPrompt)
+      onConsumeInitialPrompt?.()
+    }
+  }, [open, initialPrompt, onConsumeInitialPrompt])
+
+  useEffect(() => {
+    if (!open) return
+    const timerId = window.setTimeout(() => inputRef.current?.focus(), 0)
+    return () => window.clearTimeout(timerId)
   }, [open])
 
   if (!open) return null

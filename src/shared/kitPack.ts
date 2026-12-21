@@ -32,6 +32,7 @@ export type KitRegistryEntry = {
 }
 
 const VALID_TYPES = new Set(['text', 'rectangle', 'button', 'image'])
+const VALID_FONT_WEIGHTS = new Set(['400', '500', '600', '700', '800', '900'])
 
 function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
@@ -39,6 +40,19 @@ function asString(value: unknown, fallback = ''): string {
 
 function asNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+function normalizeSixHex(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback
+  const trimmed = value.trim()
+  if (/^#[\da-f]{6}$/i.test(trimmed)) return trimmed.toLowerCase()
+  const short = trimmed.match(/^#([\da-f])([\da-f])([\da-f])$/i)
+  if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toLowerCase()
+  return fallback
+}
+
+function toSafeSlug(value: string, fallback = 'custom-kit'): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
 }
 
 function normalizeLegacyCategory(value: string): string {
@@ -69,6 +83,7 @@ export function normalizeKitPack(raw: unknown): OrtheseDesignKitPack {
     .map((item) => {
       const rawType = asString(item.type, 'rectangle')
       const type = (VALID_TYPES.has(rawType) ? rawType : 'rectangle') as LibraryComponent['type']
+      const weightStr = String(item.fontWeight)
       return {
         name: asString(item.name, 'Component').trim() || 'Component',
         type,
@@ -78,7 +93,7 @@ export function normalizeKitPack(raw: unknown): OrtheseDesignKitPack {
         color: asString(item.color, '#ececf0'),
         background: asString(item.background, '#18181f'),
         fontSize: asNumber(item.fontSize, 15),
-        fontWeight: ((['400', '500', '600', '700'].includes(String(item.fontWeight)) ? String(item.fontWeight) : '500') as LibraryComponent['fontWeight']),
+        fontWeight: ((VALID_FONT_WEIGHTS.has(weightStr) ? weightStr : '500') as LibraryComponent['fontWeight']),
         fontFamily: typeof item.fontFamily === 'string' && item.fontFamily.trim() ? item.fontFamily.trim() : undefined,
         borderRadius: asNumber(item.borderRadius, 10),
         category: normalizeLegacyCategory(asString(item.category, category)),
@@ -98,10 +113,57 @@ export function normalizeKitPack(raw: unknown): OrtheseDesignKitPack {
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
     .map((item) => ({
       name: asString(item.name, 'Color').trim() || 'Color',
-      value: asString(item.value, '#3b82f6').trim() || '#3b82f6'
+      value: normalizeSixHex(item.value, '#3b82f6')
     }))
 
-  const id = asString(obj.id, name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-kit')
+  const pageTemplates: AstryxPageTemplate[] | undefined = Array.isArray(obj.pageTemplates)
+    ? obj.pageTemplates
+        .filter((tpl): tpl is Record<string, unknown> => Boolean(tpl && typeof tpl === 'object' && Array.isArray((tpl as Record<string, unknown>).elements)))
+        .map((tpl) => {
+          const tplName = asString(tpl.name, 'Template').trim() || 'Template'
+          return {
+            id: toSafeSlug(asString(tpl.id, tplName), 'template'),
+            name: tplName,
+            description: asString(tpl.description, ''),
+            category: asString(tpl.category, category),
+            width: Math.max(240, Math.round(asNumber(tpl.width, 820))),
+            height: Math.max(200, Math.round(asNumber(tpl.height, 560))),
+            background: normalizeSixHex(tpl.background, '#ffffff'),
+            elements: (tpl.elements as unknown[])
+              .filter((el): el is Record<string, unknown> => Boolean(el && typeof el === 'object'))
+              .map((el) => {
+                const rawType = asString(el.type, 'rectangle')
+                const tplType: 'text' | 'rectangle' | 'button' =
+                  rawType === 'text' || rawType === 'rectangle' || rawType === 'button' ? rawType : 'rectangle'
+                const weightStr = String(el.fontWeight)
+                const normalizedWeight: '400' | '500' | '600' | '700' | undefined =
+                  weightStr === '400' || weightStr === '500' || weightStr === '600' || weightStr === '700'
+                    ? weightStr
+                    : weightStr === '800' || weightStr === '900'
+                      ? '700'
+                      : undefined
+                return {
+                  type: tplType,
+                  name: asString(el.name, 'Layer').trim() || 'Layer',
+                  x: Math.max(0, Math.round(asNumber(el.x, 0))),
+                  y: Math.max(0, Math.round(asNumber(el.y, 0))),
+                  width: Math.max(24, Math.round(asNumber(el.width, 160))),
+                  height: Math.max(20, Math.round(asNumber(el.height, 44))),
+                  text: asString(el.text, ''),
+                  color: asString(el.color, '#18181b'),
+                  background: asString(el.background, '#ffffff'),
+                  fontSize: typeof el.fontSize === 'number' && Number.isFinite(el.fontSize) ? el.fontSize : undefined,
+                  fontWeight: normalizedWeight,
+                  borderRadius: typeof el.borderRadius === 'number' && Number.isFinite(el.borderRadius) ? el.borderRadius : undefined,
+                  astryxComponent: typeof el.astryxComponent === 'string' ? el.astryxComponent : undefined,
+                  astryxVariant: typeof el.astryxVariant === 'string' ? el.astryxVariant : undefined
+                }
+              })
+          }
+        })
+    : undefined
+
+  const id = toSafeSlug(asString(obj.id, name), 'custom-kit')
 
   return {
     format: 'frontwork-kit-v1',
@@ -111,9 +173,10 @@ export function normalizeKitPack(raw: unknown): OrtheseDesignKitPack {
     author: obj.author === 'Frontwork' ? 'Orthese Design' : typeof obj.author === 'string' ? obj.author : undefined,
     version: asString(obj.version, '1.0.0'),
     category,
-    accent: typeof obj.accent === 'string' ? obj.accent : '#3b82f6',
+    accent: normalizeSixHex(obj.accent, '#3b82f6'),
     components,
-    tokens
+    tokens,
+    ...(pageTemplates && pageTemplates.length > 0 ? { pageTemplates } : {})
   }
 }
 
@@ -123,7 +186,7 @@ export function buildKitPackFromLibrary(
   tokens: ColorToken[],
   description = 'Exported from Orthese Design local library.'
 ): OrtheseDesignKitPack {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-kit'
+  const slug = toSafeSlug(name, 'my-kit')
   return {
     format: 'frontwork-kit-v1',
     id: slug,
@@ -131,7 +194,7 @@ export function buildKitPackFromLibrary(
     description,
     version: '1.0.0',
     category: name.trim() || 'Custom',
-    accent: tokens[0]?.value ?? '#3b82f6',
+    accent: normalizeSixHex(tokens[0]?.value, '#3b82f6'),
     components: components.map(({ id: _id, ...rest }) => rest),
     tokens: tokens.map(({ id: _id, ...rest }) => rest)
   }

@@ -32,15 +32,16 @@ export function createVendorAliasPlugin(options: {
       }
       if (id.startsWith('@/')) {
         const normImporter = (importer ?? '').replace(/\\/g, '/')
+        const lowerImporter = normImporter.toLowerCase()
         const subPath = id.slice(2)
         let baseDir = appSrcDir
-        if (normImporter.includes('/vendor/boardui/')) {
+        if (lowerImporter.includes('/vendor/boardui/')) {
           baseDir = boarduiDir
-        } else if (normImporter.includes('/vendor/beautiful-ui/')) {
+        } else if (lowerImporter.includes('/vendor/beautiful-ui/')) {
           baseDir = beautifulUiDir
         }
         const target = resolve(baseDir, subPath)
-        return (await this.resolve(target, importer, { skipSelf: true })) ?? target
+        return (await this.resolve(target, importer, { skipSelf: true })) ?? null
       }
       return null
     }

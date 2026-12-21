@@ -362,7 +362,22 @@ export const ECOSYSTEM_CATEGORIES = [
   'Design Agents & Skills'
 ] as const
 
-const CURATED_INSTALL_COMMANDS = new Set<string>(
+export type ParsedLibraryInstallCommand = {
+  bin: 'npm' | 'npx'
+  args: string[]
+}
+
+const ALLOWED_SHADCN_REGISTRY_HOSTS = new Set([
+  'www.beautifului.dev',
+  'beautifului.dev',
+  'magicui.design',
+  'ui.aceternity.com',
+  'www.rareui.com',
+  'rareui.com',
+  'ui.shadcn.com'
+])
+
+const CURATED_SKILL_REPOS = new Set<string>(
   [
     ...ECOSYSTEM_LIBRARIES.flatMap((entry) => [
       entry.installCommand,
@@ -371,26 +386,62 @@ const CURATED_INSTALL_COMMANDS = new Set<string>(
     ...CURATED_UPSTREAM_SKILLS.map((skill) => skill.installCommand)
   ]
     .map((cmd) => cmd.trim())
-    .filter((cmd) => Boolean(cmd) && !cmd.startsWith('https://'))
+    .map((cmd) => /^npx (?:-y )?skills add ([a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+)$/.exec(cmd)?.[1] ?? null)
+    .filter((repo): repo is string => Boolean(repo))
 )
 
-const TRANSITIONS_DEV_CMD_RE = /^npx (-y )?transitions-dev@latest (add (--free|[a-z0-9-]+)|list)$/
-const SAFE_NPM_INSTALL_RE = /^npm (install|i) (@?[a-z0-9][a-z0-9._/-]*)( @?[a-z0-9][a-z0-9._/-]*)*$/
+const SAFE_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/
+const SAFE_NPM_PKG_RE =
+  /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(?:@(?:latest|next|[a-z0-9][a-z0-9._-]*))?$/
+const SAFE_GITHUB_REPO_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,38}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}$/
+const SHELL_METACHAR_RE = /[;&|`$<>\\^%!'\r\n\t\0(){}[\]*?~]/
 
-/**
- * Validates that a command requested for execution in a user's connected project
- * is strictly one of the curated install/skill commands, valid transitions-dev commands,
- * or plain npm package names (blocks shell operators, arbitrary flags, registries, or URLs).
- */
-export function isAllowedLibraryInstallCommand(command: unknown): command is string {
-  if (typeof command !== 'string') return false
+function tokenizeSafeCommand(command: string): string[] | null {
   const trimmed = command.trim()
-  if (!trimmed || trimmed.length > 300) return false
-  if (/[;&|`$<>\\^%!()\r\n\0]/.test(trimmed)) return false
-  if (CURATED_INSTALL_COMMANDS.has(trimmed)) return true
-  if (TRANSITIONS_DEV_CMD_RE.test(trimmed)) return true
-  if (SAFE_NPM_INSTALL_RE.test(trimmed)) return true
-  return false
+  if (!trimmed || trimmed.length > 300) return null
+  if (SHELL_METACHAR_RE.test(trimmed)) return null
+
+  const tokens: string[] = []
+  let i = 0
+  while (i < trimmed.length) {
+    while (i < trimmed.length && trimmed[i] === ' ') i += 1
+    if (i >= trimmed.length) break
+
+    if (trimmed[i] === '"') {
+      const closeIdx = trimmed.indexOf('"', i + 1)
+      if (closeIdx === -1) return null
+      const quoted = trimmed.slice(i + 1, closeIdx)
+      if (!quoted || /\s/.test(quoted) || !quoted.startsWith('https://')) return null
+      const after = closeIdx + 1
+      if (after < trimmed.length && trimmed[after] !== ' ') return null
+      tokens.push(quoted)
+      i = after
+    } else {
+      let end = i
+      while (end < trimmed.length && trimmed[end] !== ' ') {
+        if (trimmed[end] === '"') return null
+        end += 1
+      }
+      tokens.push(trimmed.slice(i, end))
+      i = end
+    }
+  }
+  return tokens.length > 0 ? tokens : null
+}
+
+function isAllowedRegistryUrl(value: string): boolean {
+  if (!value.startsWith('https://')) return false
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:') return false
+    if (parsed.username || parsed.password || parsed.port) return false
+    if (parsed.search || parsed.hash) return false
+    if (!ALLOWED_SHADCN_REGISTRY_HOSTS.has(parsed.hostname.toLowerCase())) return false
+    if (parsed.pathname.includes('..') || parsed.pathname === '/') return false
+    return /^\/[a-zA-Z0-9/_.-]+$/.test(parsed.pathname)
+  } catch {
+    return false
+  }
 }
 
 export const TRANSITIONS_DEV_SLUGS = [
@@ -442,8 +493,97 @@ export const TRANSITIONS_DEV_SLUGS = [
   'tooltip-open-close'
 ] as const
 
+const TRANSITIONS_DEV_SET: Set<string> = new Set(TRANSITIONS_DEV_SLUGS)
+
+/**
+ * Parses and validates that a command requested for execution in a user's connected project
+ * is strictly one of the official, safe package/registry/skill install commands
+ * (blocks shell metacharacters, flags injection, untrusted hosts, and arbitrary binaries).
+ */
+export function parseAllowedLibraryInstallCommand(command: unknown): ParsedLibraryInstallCommand | null {
+  if (typeof command !== 'string') return null
+  const tokens = tokenizeSafeCommand(command)
+  if (!tokens) return null
+
+  if (tokens[0] === 'npm') {
+    if (tokens[1] !== 'install' && tokens[1] !== 'i') return null
+    const pkgs = tokens.slice(2)
+    if (pkgs.length === 0 || pkgs.length > 20) return null
+    for (const pkg of pkgs) {
+      if (pkg.includes('..') || !SAFE_NPM_PKG_RE.test(pkg)) return null
+    }
+    return { bin: 'npm', args: ['install', ...pkgs] }
+  }
+
+  if (tokens[0] !== 'npx') return null
+  const rest = tokens[1] === '-y' ? tokens.slice(2) : tokens.slice(1)
+  if (rest.length < 2) return null
+
+  const tool = rest[0]
+  if (tool === 'boardui@latest') {
+    if (rest.length === 2 && rest[1] === 'init') {
+      return { bin: 'npx', args: ['-y', 'boardui@latest', 'init'] }
+    }
+    if (rest[1] === 'add' && rest.length >= 3 && rest.length <= 20 && rest.slice(2).every((slug) => SAFE_SLUG_RE.test(slug))) {
+      return { bin: 'npx', args: ['-y', 'boardui@latest', 'add', ...rest.slice(2)] }
+    }
+    return null
+  }
+
+  if (tool === 'shadcn@latest') {
+    if (rest.length === 2 && rest[1] === 'init') {
+      return { bin: 'npx', args: ['-y', 'shadcn@latest', 'init'] }
+    }
+    if (
+      rest[1] === 'add' &&
+      rest.length >= 3 &&
+      rest.length <= 20 &&
+      rest.slice(2).every((target) => SAFE_SLUG_RE.test(target) || isAllowedRegistryUrl(target))
+    ) {
+      return { bin: 'npx', args: ['-y', 'shadcn@latest', 'add', ...rest.slice(2)] }
+    }
+    return null
+  }
+
+  if (tool === '@21st-dev/cli@latest') {
+    if (rest.length === 2 && rest[1] === 'install') {
+      return { bin: 'npx', args: ['-y', '@21st-dev/cli@latest', 'install'] }
+    }
+    return null
+  }
+
+  if (tool === 'transitions-dev@latest') {
+    if (rest.length === 2 && rest[1] === 'list') {
+      return { bin: 'npx', args: ['-y', 'transitions-dev@latest', 'list'] }
+    }
+    if (rest.length === 3 && rest[1] === 'add' && (rest[2] === '--free' || TRANSITIONS_DEV_SET.has(rest[2]))) {
+      return { bin: 'npx', args: ['-y', 'transitions-dev@latest', 'add', rest[2]] }
+    }
+    return null
+  }
+
+  if (tool === 'skills') {
+    if (
+      rest.length === 3 &&
+      rest[1] === 'add' &&
+      !rest[2].includes('..') &&
+      SAFE_GITHUB_REPO_RE.test(rest[2]) &&
+      (CURATED_SKILL_REPOS.has(rest[2]) || rest[2].startsWith('LukaG712/'))
+    ) {
+      return { bin: 'npx', args: ['-y', 'skills', 'add', rest[2]] }
+    }
+    return null
+  }
+
+  return null
+}
+
+export function isAllowedLibraryInstallCommand(command: unknown): command is string {
+  return Boolean(parseAllowedLibraryInstallCommand(command))
+}
+
 export function buildTransitionsDevAddCommand(slug: string): string | null {
   const clean = slug.trim().toLowerCase()
-  if (!/^[a-z0-9-]+$/.test(clean)) return null
+  if (!TRANSITIONS_DEV_SET.has(clean)) return null
   return `npx -y transitions-dev@latest add ${clean}`
 }

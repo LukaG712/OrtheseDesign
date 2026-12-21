@@ -42,5 +42,6 @@ describe('Orthese Research handoff import', () => {
     expect(() => createCanvasFromResearchHandoff({ ...handoff, data: { ...handoff.data, url: 'javascript:alert(1)' } })).toThrow(/HTTP or HTTPS/)
     expect(() => createCanvasFromResearchHandoff({ ...handoff, data: { ...handoff.data, snapshotDataUrl: 'data:text/html;base64,AA==' } })).toThrow(/snapshot is invalid/)
     expect(() => createCanvasFromResearchHandoff({ ...handoff, data: { ...handoff.data, sections: 'not an array' } })).toThrow(/section list/)
+    expect(() => createCanvasFromResearchHandoff({ ...handoff, data: { ...handoff.data, sections: new Array(31).fill(null) } })).toThrow(/section list/)
   })
 })

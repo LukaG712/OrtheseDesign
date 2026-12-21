@@ -37,9 +37,11 @@ jobs:
       - name: Build Electron bundles
         run: npm run build
 
-      - name: Verify CommonJS sandboxed preload bundles
+      - name: Verify Electron main and preload bundles
         shell: bash
         run: |
+          test -f out/main/index.js
+          test -f out/main/mcp.js
           test -f out/preload/index.cjs
           test -f out/preload/previewPreload.cjs
           grep -q 'require("electron")' out/preload/index.cjs

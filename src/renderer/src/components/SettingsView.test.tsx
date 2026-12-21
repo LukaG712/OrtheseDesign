@@ -62,4 +62,61 @@ describe('SettingsView', () => {
       window.frontwork = previousBridge
     }
   })
+
+  it('handles rejected async IPC calls cleanly without unhandled rejections', async () => {
+    const user = userEvent.setup()
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => { unhandled.push(reason) }
+    process.on('unhandledRejection', onUnhandled)
+
+    const previousBridge = window.frontwork
+    const listSkills = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, skills: [] })
+      .mockRejectedValueOnce(new Error('Scan failed'))
+    window.frontwork = {
+      ...(previousBridge ?? ({} as Window['frontwork'])),
+      ai: {
+        getKeyStatus: vi.fn().mockRejectedValue(new Error('Keychain offline')),
+        setKey: vi.fn().mockRejectedValue(new Error('Keychain write failed')),
+        testConnection: vi.fn().mockRejectedValue(new Error('Network unreachable')),
+        generateCanvas: vi.fn(),
+        critiqueFrame: vi.fn(),
+        generateTheme: vi.fn(),
+        proposeCodePatch: vi.fn()
+      },
+      skills: {
+        list: listSkills,
+        save: vi.fn().mockRejectedValue(new Error('Save failed')),
+        delete: vi.fn().mockRejectedValue(new Error('Delete failed'))
+      },
+      updates: {
+        check: vi.fn().mockRejectedValue(new Error('Offline')),
+        openRelease: vi.fn().mockResolvedValue(true)
+      }
+    }
+
+    try {
+      render(<SettingsView settings={defaultSettings} onChange={vi.fn()} />)
+
+      await user.click(screen.getByRole('button', { name: 'Check for updates' }))
+      expect(await screen.findByText(/Network error while checking for updates/)).toBeTruthy()
+
+      await user.click(screen.getByRole('tab', { name: /AI & Agents/ }))
+      await user.type(screen.getByLabelText('AI API key'), 'sk-test-secret')
+      await user.click(screen.getByRole('button', { name: 'Save key' }))
+      expect(await screen.findByText(/Keychain write failed/)).toBeTruthy()
+
+      await user.click(screen.getByRole('button', { name: 'Test connection' }))
+      expect(await screen.findByText(/Network unreachable/)).toBeTruthy()
+
+      await user.click(screen.getByRole('button', { name: /Scan Skills/ }))
+      expect(await screen.findByText(/Scan failed/)).toBeTruthy()
+
+      expect(unhandled).toEqual([])
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+      window.frontwork = previousBridge
+    }
+  })
 })

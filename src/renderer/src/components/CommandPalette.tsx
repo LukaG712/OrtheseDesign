@@ -19,6 +19,7 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
   const listRef = useRef<HTMLDivElement | null>(null)
 
   const filtered = useMemo(() => {
@@ -34,8 +35,19 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
     if (!open) return
     setQuery('')
     setActiveIndex(0)
-    window.setTimeout(() => inputRef.current?.focus(), 0)
-  }, [open])
+    const timerId = window.setTimeout(() => inputRef.current?.focus(), 0)
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => {
+      window.clearTimeout(timerId)
+      window.removeEventListener('keydown', handleEscape)
+    }
+  }, [open, onClose])
 
   useEffect(() => {
     setActiveIndex((current) => Math.min(current, Math.max(0, filtered.length - 1)))
@@ -43,9 +55,8 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
 
   useEffect(() => {
     if (!open) return
-    const activeEl = listRef.current?.querySelector<HTMLElement>('.command-palette-item.is-active')
-    activeEl?.scrollIntoView?.({ block: 'nearest' })
-  }, [activeIndex, open])
+    itemRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, activeIndex, filtered.length])
 
   if (!open) return null
 
@@ -72,10 +83,7 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.preventDefault()
-                onClose()
-              } else if (event.key === 'ArrowDown') {
+              if (event.key === 'ArrowDown') {
                 event.preventDefault()
                 setActiveIndex((current) => (filtered.length ? (current + 1) % filtered.length : 0))
               } else if (event.key === 'ArrowUp') {
@@ -98,6 +106,7 @@ export function CommandPalette({ open, commands, onClose }: CommandPaletteProps)
             filtered.map((item, idx) => (
               <button
                 key={item.id}
+                ref={(el) => { itemRefs.current[idx] = el }}
                 type="button"
                 role="option"
                 aria-selected={idx === activeIndex}
