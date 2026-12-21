@@ -29,6 +29,9 @@ $RECYCLE.BIN/
 *.swo
 *.swn
 *.tmp
+*.tmp.*
+*.tmp-*
+.tmp-*
 *.temp
 *.bak
 *.orig
@@ -36,9 +39,21 @@ $RECYCLE.BIN/
 *.log
 *.stackdump
 
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.*.example
+
 # Build artifacts
 node_modules/
+build/
 out/
 dist/
 release/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
 e2e/artifacts/
