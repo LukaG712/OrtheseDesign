@@ -4,6 +4,11 @@
 - [ ] Explore integrating CLIProxyAPI with Orthese Design.
 - [ ] Support MCP servers, plugins, and skills through both bring-your-own integrations and built-in options.
   - [ ] Add Higgsfield's official hosted MCP connector as an optional image and video generation integration; document account authorization, subscription requirements, and credit usage.
+  - [ ] Integrate [openai/plugins](https://github.com/openai/plugins) across Orthese Design and Orthese Library:
+    - [ ] Package Orthese Design as a Codex plugin bundle (`.codex-plugin/plugin.json`, `.mcp.json`, and `.agents/plugins/marketplace.json`) and add read-only discovery for `~/.codex/skills/`, project `.codex/skills/`, and `.codex-plugin` manifests (no third-party script or hook execution).
+    - [ ] Add curated hosted MCP connector presets from `openai/plugins` (e.g., Figma, Vercel, Supabase, Cloudflare, Linear, Notion, PostHog, Sentry, GitHub, Stripe, Canva, Higgsfield) with copyable config snippets, explicit license/account requirements, and zero embedded OAuth secrets.
+    - [ ] Bundle curated MIT and Apache-2.0 Agent Skills (~67 skills across `build-web-apps`, `build-web-data-visualization`, `superpowers`, Vercel web/AI subset, HyperFrames/GSAP, Remotion, Supabase, Cloudflare, Notion, PostHog, and Sentry) into Orthese Library's local `SKILL.md` catalog—plus opt-in install presets in Orthese Design that preserve the active skill prompt budget—with full upstream attribution (`THIRD_PARTY_NOTICES.md`, noting `Apache-2.0` `LICENSE.txt` overrides for `cloudflare` and `sentry`).
+    - [ ] Keep non-permissive or unlicensed upstream plugins (e.g., `Proprietary` `product-design`/`creative-production`, `LicenseRef-Figma-Developer-Terms` `figma`, `UNLICENSED` `magicpath`, and unlicensed `higgsfield`/`canva`/`stripe`) strictly as external discovery links and MCP endpoint references without copying their `SKILL.md` content.
 - [ ] Add an optional ComfyUI connector for users' own instances.
   - [ ] Define connection and compatibility handling for ComfyUI's HTTP and WebSocket API.
   - [ ] Choose supported workflow templates and make submission and any required input uploads explicit to the user.
