@@ -220,12 +220,14 @@ export class FileStorageService {
     if (!isValidProjectId(projectId) || !isValidAssetFilename(filename)) return null
     const projectsRoot = join(this.baseDir, 'projects')
     let effectiveProjectId = projectId
-    if (!existsSync(join(projectsRoot, projectId)) && existsSync(projectsRoot)) {
+    if (existsSync(projectsRoot)) {
       const targetLower = projectId.toLowerCase()
       const entries = readdirSync(projectsRoot, { withFileTypes: true })
-      const matched = entries.find(
-        (entry) => entry.isDirectory() && isValidProjectId(entry.name) && entry.name.toLowerCase() === targetLower
-      )
+      const matched =
+        entries.find((entry) => entry.isDirectory() && entry.name === projectId) ??
+        entries.find(
+          (entry) => entry.isDirectory() && isValidProjectId(entry.name) && entry.name.toLowerCase() === targetLower
+        )
       if (matched) effectiveProjectId = matched.name
     }
     const assetsRoot = resolve(this.assetsDir(effectiveProjectId))
