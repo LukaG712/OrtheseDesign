@@ -1,6 +1,6 @@
 [submodule "website"]
 	path = website
-	url = https://github.com/LukaG712/Frontwork-page.git
+	url = https://github.com/LukaG712/OrthesePage.git
 [submodule "vendor/boardui"]
 	path = vendor/boardui
 	url = https://github.com/BoardUI/boardui.git
