@@ -4,7 +4,8 @@ import { Button } from '@astryxdesign/core/Button'
 import {
   AI_PROVIDER_PRESETS,
   type AiKeyStatus,
-  type AiProviderId
+  type AiProviderId,
+  type AiUsageRecord
 } from '../../../shared/aiTypes'
 import { ASTRYX_THEMES } from '../../../shared/astryxCatalog'
 import {
@@ -97,6 +98,9 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   const [keyStatus, setKeyStatus] = useState<AiKeyStatus>({ openrouter: false, openai: false, anthropic: false, junie: false })
   const [keyMessage, setKeyMessage] = useState('')
   const [testStatus, setTestStatus] = useState<{ state: 'idle' | 'testing' | 'ok' | 'error'; message: string }>({ state: 'idle', message: '' })
+  const [aiUsage, setAiUsage] = useState<AiUsageRecord[]>([])
+  const [aiUsageMessage, setAiUsageMessage] = useState('')
+  const [aiUsageLoading, setAiUsageLoading] = useState(false)
   const [installedSkills, setInstalledSkills] = useState<AgentSkill[]>([])
   const [skillsStatus, setSkillsStatus] = useState('')
   const [newSkillName, setNewSkillName] = useState('')
@@ -117,6 +121,9 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     let active = true
     void window.frontwork?.ai?.getKeyStatus().then((status) => {
       if (active && status) setKeyStatus(status)
+    }).catch(() => undefined)
+    void window.frontwork?.ai?.getUsage().then((records) => {
+      if (active) setAiUsage(records)
     }).catch(() => undefined)
     void window.frontwork?.skills?.list().then((res) => {
       if (active && res.ok) setInstalledSkills(res.skills)
@@ -142,6 +149,12 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       `${s.keys} ${s.action} ${s.scope}`.toLowerCase().includes(q)
     )
   }, [shortcutQuery])
+
+  const aiUsageTotals = useMemo(() => aiUsage.reduce((totals, record) => ({
+    requests: totals.requests + record.requests,
+    inputTokens: totals.inputTokens + record.inputTokens,
+    outputTokens: totals.outputTokens + record.outputTokens
+  }), { requests: 0, inputTokens: 0, outputTokens: 0 }), [aiUsage])
 
   function updateAssistant(patch: Partial<typeof assistant>) {
     onChange({
@@ -229,11 +242,45 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
       })
       if (result.ok) {
         setTestStatus({ state: 'ok', message: result.data.message })
+        void handleRefreshAiUsage()
       } else {
         setTestStatus({ state: 'error', message: result.error })
       }
     } catch (error) {
       setTestStatus({ state: 'error', message: error instanceof Error ? error.message : 'Connection test failed.' })
+    }
+  }
+
+  async function handleRefreshAiUsage() {
+    const aiBridge = window.frontwork?.ai
+    if (!aiBridge) {
+      setAiUsageMessage('AI usage tracking is available in the desktop app.')
+      return
+    }
+    setAiUsageLoading(true)
+    try {
+      const records = await aiBridge.getUsage()
+      setAiUsage(records)
+      setAiUsageMessage(`Updated ${records.length} usage record${records.length === 1 ? '' : 's'}.`)
+    } catch (error) {
+      setAiUsageMessage(error instanceof Error ? error.message : 'Could not load AI usage.')
+    } finally {
+      setAiUsageLoading(false)
+    }
+  }
+
+  async function handleClearAiUsage() {
+    const aiBridge = window.frontwork?.ai
+    if (!aiBridge) return
+    setAiUsageLoading(true)
+    try {
+      await aiBridge.clearUsage()
+      setAiUsage([])
+      setAiUsageMessage('Cleared local AI usage history.')
+    } catch (error) {
+      setAiUsageMessage(error instanceof Error ? error.message : 'Could not clear AI usage.')
+    } finally {
+      setAiUsageLoading(false)
     }
   }
 
@@ -814,6 +861,73 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                     />
                     <span>Default AI Canvas Generator to Meta Astryx UI components</span>
                   </label>
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <div>
+                  <h2>AI Token Usage</h2>
+                  <p>
+                    Usage is collected only when a provider reports token counts. Junie CLI and providers that omit usage are not included; records stay on this device and are retained for up to one year.
+                  </p>
+                </div>
+                <div style={{ display: 'grid', gap: 10 }}>
+                  <div className="settings-key-row">
+                    <span className="settings-inline-note">
+                      {new Intl.NumberFormat().format(aiUsageTotals.requests)} requests · {new Intl.NumberFormat().format(aiUsageTotals.inputTokens)} input + {new Intl.NumberFormat().format(aiUsageTotals.outputTokens)} output tokens
+                    </span>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      style={{ marginTop: 0 }}
+                      disabled={aiUsageLoading}
+                      onClick={() => void handleRefreshAiUsage()}
+                    >
+                      {aiUsageLoading ? 'Updating…' : 'Refresh usage'}
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      style={{ marginTop: 0 }}
+                      disabled={aiUsageLoading || aiUsage.length === 0}
+                      onClick={() => void handleClearAiUsage()}
+                    >
+                      Clear history
+                    </button>
+                  </div>
+                  {aiUsageMessage && <span className="settings-inline-note" role="status">{aiUsageMessage}</span>}
+                  {aiUsage.length > 0 ? (
+                    <div style={{ display: 'grid', gap: 8 }} role="list" aria-label="AI token usage by day">
+                      {aiUsage.map((record) => (
+                        <div
+                          key={`${record.date}-${record.provider}-${record.model}`}
+                          role="listitem"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 10,
+                            padding: '10px 12px',
+                            borderRadius: 10,
+                            border: '1px solid rgba(255,255,255,0.08)',
+                            background: 'rgba(255,255,255,0.02)'
+                          }}
+                        >
+                          <span style={{ display: 'grid', gap: 2 }}>
+                            <strong>{AI_PROVIDER_PRESETS[record.provider].label} · {record.model}</strong>
+                            <span style={{ fontSize: 12, opacity: 0.72 }}>
+                              {new Date(`${record.date}T00:00:00.000Z`).toLocaleDateString()} · {record.requests} request{record.requests === 1 ? '' : 's'}
+                            </span>
+                          </span>
+                          <span style={{ textAlign: 'right', fontSize: 12, whiteSpace: 'nowrap' }}>
+                            {new Intl.NumberFormat().format(record.inputTokens)} in · {new Intl.NumberFormat().format(record.outputTokens)} out
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="settings-inline-note">No provider-reported token usage recorded yet.</span>
+                  )}
                 </div>
               </div>
 

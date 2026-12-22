@@ -63,6 +63,46 @@ describe('SettingsView', () => {
     }
   })
 
+  it('shows locally stored AI usage and clears its history', async () => {
+    const user = userEvent.setup()
+    const previousBridge = window.frontwork
+    const clearUsage = vi.fn().mockResolvedValue(undefined)
+    window.frontwork = {
+      ...(previousBridge ?? ({} as Window['frontwork'])),
+      ai: {
+        getKeyStatus: vi.fn().mockResolvedValue({ openrouter: false, openai: true, anthropic: false, junie: false }),
+        getUsage: vi.fn().mockResolvedValue([{
+          date: '2026-12-22',
+          provider: 'openai',
+          model: 'gpt-4o-mini',
+          requests: 2,
+          inputTokens: 120,
+          outputTokens: 30
+        }]),
+        clearUsage,
+        setKey: vi.fn(),
+        testConnection: vi.fn(),
+        generateCanvas: vi.fn(),
+        critiqueFrame: vi.fn(),
+        generateTheme: vi.fn(),
+        proposeCodePatch: vi.fn()
+      }
+    }
+
+    try {
+      render(<SettingsView settings={defaultSettings} onChange={vi.fn()} />)
+      await user.click(screen.getByRole('tab', { name: /AI & Agents/ }))
+
+      expect(await screen.findByText('OpenAI · gpt-4o-mini')).toBeTruthy()
+      expect(screen.getByText(/2 requests · 120 input \+ 30 output tokens/)).toBeTruthy()
+      await user.click(screen.getByRole('button', { name: 'Clear history' }))
+      expect(clearUsage).toHaveBeenCalledOnce()
+      expect(await screen.findByText('No provider-reported token usage recorded yet.')).toBeTruthy()
+    } finally {
+      window.frontwork = previousBridge
+    }
+  })
+
   it('handles rejected async IPC calls cleanly without unhandled rejections', async () => {
     const user = userEvent.setup()
     const unhandled: unknown[] = []
@@ -78,6 +118,8 @@ describe('SettingsView', () => {
       ...(previousBridge ?? ({} as Window['frontwork'])),
       ai: {
         getKeyStatus: vi.fn().mockRejectedValue(new Error('Keychain offline')),
+        getUsage: vi.fn().mockResolvedValue([]),
+        clearUsage: vi.fn().mockResolvedValue(undefined),
         setKey: vi.fn().mockRejectedValue(new Error('Keychain write failed')),
         testConnection: vi.fn().mockRejectedValue(new Error('Network unreachable')),
         generateCanvas: vi.fn(),

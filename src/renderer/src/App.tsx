@@ -5,6 +5,7 @@ import { AI_PROVIDER_PRESETS, type AiProviderId, type AiRequestConfig, type AiTh
 import { ASTRYX_COMPONENT_KIT, ASTRYX_PAGE_TEMPLATES, ASTRYX_THEMES, type AstryxPageTemplate } from '../../shared/astryxCatalog'
 import type { OrtheseDesignKitPack } from '../../shared/kitPack'
 import type { AstryxThemeId, CanvasDocument } from '../../shared/schema'
+import type { OrtheseDesignTokenSet } from '../../shared/ortheseProject'
 import { BUILTIN_UI_LIBRARY } from '../../shared/uiLibraryCatalog'
 import { getAstryxTheme } from './astryxThemes'
 import CanvasEditor from './CanvasEditor'
@@ -36,6 +37,76 @@ import {
 } from './workspace'
 
 type View = SidebarView
+
+type PortableToken = { id: string; name: string; value: string | number }
+
+function uniqueImportedTokenName(name: string, existing: PortableToken[]): string {
+  let suffix = ' (Imported)'
+  let candidate = `${name}${suffix}`
+  let index = 2
+  while (existing.some(token => token.name.toLocaleLowerCase() === candidate.toLocaleLowerCase())) {
+    suffix = ` (Imported ${index})`
+    candidate = `${name}${suffix}`
+    index += 1
+  }
+  return candidate
+}
+
+function mergePortableTokenCollection<T extends PortableToken>(existing: T[], imported: T[]) {
+  const merged = [...existing]
+  const idMap = new Map<string, string>()
+  for (const token of imported) {
+    const equivalent = merged.find(item => item.name === token.name && item.value === token.value)
+    if (equivalent) {
+      idMap.set(token.id, equivalent.id)
+      continue
+    }
+    const id = merged.some(item => item.id === token.id) ? createWorkspaceId('token') : token.id
+    const name = merged.some(item => item.name.toLocaleLowerCase() === token.name.toLocaleLowerCase())
+      ? uniqueImportedTokenName(token.name, merged)
+      : token.name
+    merged.push({ ...token, id, name })
+    idMap.set(token.id, id)
+  }
+  return { tokens: merged, idMap }
+}
+
+function mergePortableDesignTokens(
+  colors: ColorToken[],
+  spacing: Array<{ id: string; name: string; value: number }>,
+  radii: Array<{ id: string; name: string; value: number }>,
+  imported: OrtheseDesignTokenSet
+) {
+  const colorResult = mergePortableTokenCollection(colors, imported.colorTokens)
+  const spacingResult = mergePortableTokenCollection(spacing, imported.spacingTokens)
+  const radiusResult = mergePortableTokenCollection(radii, imported.radiusTokens)
+  return {
+    colors: colorResult.tokens,
+    spacing: spacingResult.tokens,
+    radii: radiusResult.tokens,
+    colorIds: colorResult.idMap,
+    radiusIds: radiusResult.idMap
+  }
+}
+
+function remapPortableTokenReferences(document: CanvasDocument, colorIds: Map<string, string>, radiusIds: Map<string, string>): CanvasDocument {
+  return {
+    ...document,
+    pages: document.pages.map(page => ({
+      ...page,
+      frames: page.frames.map(frame => ({
+        ...frame,
+        ...(frame.backgroundTokenId && colorIds.has(frame.backgroundTokenId) ? { backgroundTokenId: colorIds.get(frame.backgroundTokenId) } : {})
+      })),
+      elements: page.elements.map(element => ({
+        ...element,
+        ...(element.colorTokenId && colorIds.has(element.colorTokenId) ? { colorTokenId: colorIds.get(element.colorTokenId) } : {}),
+        ...(element.fillTokenId && colorIds.has(element.fillTokenId) ? { fillTokenId: colorIds.get(element.fillTokenId) } : {}),
+        ...(element.radiusTokenId && radiusIds.has(element.radiusTokenId) ? { radiusTokenId: radiusIds.get(element.radiusTokenId) } : {})
+      }))
+    }))
+  }
+}
 
 function App() {
   const [activeView, setActiveView] = useState<View>('Home')
@@ -219,11 +290,23 @@ function App() {
     })
   }
 
-  function importProjectJson(name: string, doc: CanvasDocument) {
+  function importProjectJson(name: string, doc: CanvasDocument, importedTokens?: OrtheseDesignTokenSet) {
+    let importedDocument = doc
+    if (importedTokens) {
+      const mergedTokens = mergePortableDesignTokens(tokens, spacingTokens, radiusTokens, importedTokens)
+      importedDocument = remapPortableTokenReferences(doc, mergedTokens.colorIds, mergedTokens.radiusIds)
+      setTokens(mergedTokens.colors)
+      setSpacingTokens(mergedTokens.spacing)
+      setRadiusTokens(mergedTokens.radii)
+      saveColorTokens(mergedTokens.colors)
+      saveSpacingTokens(mergedTokens.spacing)
+      saveRadiusTokens(mergedTokens.radii)
+      if (hydratedRef.current) syncLibrariesToDisk(components, mergedTokens.colors, mergedTokens.spacing, mergedTokens.radii)
+    }
     const now = Date.now()
     const newId = createWorkspaceId('project')
     const imported: Project = { id: newId, name, createdAt: now, updatedAt: now }
-    const titledDoc: CanvasDocument = { ...doc, title: name }
+    const titledDoc: CanvasDocument = { ...importedDocument, title: name }
     try {
       window.localStorage.setItem(`frontwork.project.${newId}.canvas.v1`, JSON.stringify(titledDoc))
     } catch {

@@ -143,6 +143,23 @@ export type CanvasFrame = {
   padding?: number
   alignItems?: AlignItems
   justifyContent?: JustifyContent
+  handoffNote?: string
+}
+
+export type CanvasCodeReference = {
+  path: string
+  symbol?: string
+  line?: number
+  sourceSnapshot?: string
+}
+
+export function isSafeCanvasCodeReferencePath(path: string): boolean {
+  if (!path || path.length > 300) return false
+  const normalizedPath = path.replace(/\\/g, '/')
+  return !normalizedPath.startsWith('/') &&
+    !/^[a-zA-Z]:/.test(normalizedPath) &&
+    !/[:\0\r\n]/.test(normalizedPath) &&
+    !normalizedPath.split('/').some(segment => segment === '..')
 }
 
 export type CanvasElement = {
@@ -186,6 +203,8 @@ export type CanvasElement = {
   externalLibrary?: string
   externalComponent?: string
   externalVariant?: string
+  handoffNote?: string
+  codeReference?: CanvasCodeReference
 }
 
 export type CanvasComment = {
@@ -337,7 +356,15 @@ export function isCanvasElement(value: unknown): value is CanvasElement {
     (value.visible === undefined || typeof value.visible === 'boolean') &&
     (value.locked === undefined || typeof value.locked === 'boolean') &&
     (value.imageUrl === undefined || typeof value.imageUrl === 'string') &&
-    (value.imageFit === undefined || value.imageFit === 'cover' || value.imageFit === 'contain')
+    (value.imageFit === undefined || value.imageFit === 'cover' || value.imageFit === 'contain') &&
+    (value.codeReference === undefined || isCanvasCodeReference(value.codeReference))
+}
+
+function isCanvasCodeReference(value: unknown): value is CanvasCodeReference {
+  if (!isRecord(value) || typeof value.path !== 'string' || !isSafeCanvasCodeReferencePath(value.path)) return false
+  return (value.symbol === undefined || (typeof value.symbol === 'string' && value.symbol.length <= 160)) &&
+    (value.line === undefined || (typeof value.line === 'number' && Number.isInteger(value.line) && value.line >= 1 && value.line <= 1_000_000)) &&
+    (value.sourceSnapshot === undefined || (typeof value.sourceSnapshot === 'string' && value.sourceSnapshot.length <= 10_000))
 }
 
 export function createDefaultPage(id = 'page-1', name = 'Page 1'): CanvasPage {

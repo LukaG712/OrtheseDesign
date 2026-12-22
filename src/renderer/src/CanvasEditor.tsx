@@ -1846,11 +1846,25 @@ function CanvasEditor({
                             )
                           }
                           if (element.type === 'button') {
-                            return <button type="button" className={`preview-layer preview-button${hoverClass}`} key={element.id} style={layerStyle} onClick={handlePrototypeClick}>{element.text}</button>
+                            return <button type="button" className={`preview-layer preview-button${hoverClass}`} key={element.id} style={layerStyle} aria-label={element.text.trim() ? undefined : element.name} onClick={handlePrototypeClick}>{element.text}</button>
                           }
                           if (element.type === 'image') {
                             return (
-                              <div className={`preview-layer preview-image${hoverClass}`} key={element.id} style={layerStyle} onClick={handlePrototypeClick}>
+                              <div
+                                className={`preview-layer preview-image${hoverClass}`}
+                                key={element.id}
+                                style={layerStyle}
+                                role={handlePrototypeClick ? 'link' : undefined}
+                                tabIndex={handlePrototypeClick ? 0 : undefined}
+                                aria-label={handlePrototypeClick ? element.name : undefined}
+                                onClick={handlePrototypeClick}
+                                onKeyDown={handlePrototypeClick ? (event) => {
+                                  if (event.key === 'Enter') {
+                                    event.preventDefault()
+                                    handlePrototypeClick()
+                                  }
+                                } : undefined}
+                              >
                                 {element.imageUrl ? <img src={element.imageUrl} alt={element.name} style={{ objectFit: element.imageFit ?? 'cover' }} /> : <span>Image</span>}
                               </div>
                             )
@@ -1860,7 +1874,16 @@ function CanvasEditor({
                             key={element.id}
                             style={layerStyle}
                             aria-hidden={element.type === 'rectangle' && !element.linkFrameId && !element.text}
+                            role={handlePrototypeClick ? 'link' : undefined}
+                            tabIndex={handlePrototypeClick ? 0 : undefined}
+                            aria-label={handlePrototypeClick && !element.text.trim() ? element.name : undefined}
                             onClick={handlePrototypeClick}
+                            onKeyDown={handlePrototypeClick ? (event) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault()
+                                handlePrototypeClick()
+                              }
+                            } : undefined}
                           >
                             {element.type === 'text' || element.type === 'rectangle' ? element.text : null}
                           </div>
@@ -2351,6 +2374,7 @@ function CanvasEditor({
             selectedElement={selectedElement}
             selectedFrame={selectedFrame}
             allFrames={frames}
+            elements={elements}
             colorTokens={colorTokens}
             radiusTokens={radiusTokens}
             onUpdateElement={updateElement}
@@ -2366,6 +2390,7 @@ function CanvasEditor({
             onAutoPolishAll={handleAutoPolishAll}
             onOpenAiPrompt={() => { setPreviewMode(false); setAiPromptOpen(true) }}
             onOpenSettings={onOpenSettings}
+            onSelectElement={(id) => select({ type: 'element', id })}
           />
         )}
       </div>

@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { findLoopbackServerUrl, hasDevelopmentScript, normalizeDevelopmentCommand, type DevelopmentServerStatus } from '../shared/developmentServer'
-import type { AiCodePatchContext, AiFrameSnapshot, AiProviderId, AiRequestConfig } from '../shared/aiTypes'
+import type { AiCodePatchContext, AiFrameSnapshot, AiProviderId, AiRequestConfig, AiUsageEvent } from '../shared/aiTypes'
 import { ECOSYSTEM_LIBRARIES, parseAllowedLibraryInstallCommand } from '../shared/ecosystemLibraries'
 import type { DevServerLogEntry, VisualPatchRequest } from '../shared/liveEditing'
 import type { CanvasDocument, LibraryData, WorkspaceData } from '../shared/schema'
@@ -522,29 +522,32 @@ handleTrustedIpc('skills:delete', async (_event, skillId: unknown) => {
 
 handleTrustedIpc('ai:set-key', (_event, provider: AiProviderId, apiKey: string) => getSecretStore().setKey(provider, apiKey))
 handleTrustedIpc('ai:get-key-status', () => getSecretStore().getKeyStatus())
+handleTrustedIpc('ai:get-usage', () => getStorage().loadAiUsage())
+handleTrustedIpc('ai:clear-usage', () => getStorage().clearAiUsage())
+const recordAiUsage = (usage: AiUsageEvent) => getStorage().recordAiUsage(usage)
 handleTrustedIpc('ai:test-connection', async (_event, config: AiRequestConfig) => {
   const key = (await getSecretStore().getKey(config.provider)) ?? ''
-  return testAiConnection(config, key)
+  return testAiConnection(config, key, fetch, recordAiUsage)
 })
 handleTrustedIpc('ai:generate-canvas', async (_event, config: AiRequestConfig, prompt: string, options?: { useAstryx?: boolean; existingFrame?: AiFrameSnapshot }) => {
   const key = (await getSecretStore().getKey(config.provider)) ?? ''
   const enriched = await enrichConfigWithActiveSkills(config)
-  return generateCanvasWithAi(enriched, key, prompt, fetch, options)
+  return generateCanvasWithAi(enriched, key, prompt, fetch, options, recordAiUsage)
 })
 handleTrustedIpc('ai:critique-frame', async (_event, config: AiRequestConfig, snapshot: AiFrameSnapshot) => {
   const key = (await getSecretStore().getKey(config.provider)) ?? ''
   const enriched = await enrichConfigWithActiveSkills(config)
-  return critiqueFrameWithAi(enriched, key, snapshot)
+  return critiqueFrameWithAi(enriched, key, snapshot, fetch, recordAiUsage)
 })
 handleTrustedIpc('ai:generate-theme', async (_event, config: AiRequestConfig, prompt: string) => {
   const key = (await getSecretStore().getKey(config.provider)) ?? ''
   const enriched = await enrichConfigWithActiveSkills(config)
-  return generateThemeWithAi(enriched, key, prompt)
+  return generateThemeWithAi(enriched, key, prompt, fetch, recordAiUsage)
 })
 handleTrustedIpc('ai:propose-code-patch', async (_event, config: AiRequestConfig, context: AiCodePatchContext) => {
   const key = (await getSecretStore().getKey(config.provider)) ?? ''
   const enriched = await enrichConfigWithActiveSkills(config)
-  return proposeCodePatchWithAi(enriched, key, context)
+  return proposeCodePatchWithAi(enriched, key, context, fetch, recordAiUsage)
 })
 
 handleTrustedIpc('window:minimize', (event) => {

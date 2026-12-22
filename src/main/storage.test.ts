@@ -84,6 +84,32 @@ describe('FileStorageService', () => {
     expect(files).toEqual(['document.json'])
   })
 
+  it('aggregates concurrent AI token usage locally and can clear the history', async () => {
+    await Promise.all(
+      Array.from({ length: 8 }, (_, idx) =>
+        storage.recordAiUsage({
+          provider: 'openai',
+          model: 'gpt-4o-mini',
+          inputTokens: 10 + idx,
+          outputTokens: 3
+        })
+      )
+    )
+
+    const records = await storage.loadAiUsage()
+    expect(records).toHaveLength(1)
+    expect(records[0]).toMatchObject({
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      requests: 8,
+      inputTokens: 108,
+      outputTokens: 24
+    })
+
+    await storage.clearAiUsage()
+    expect(await storage.loadAiUsage()).toEqual([])
+  })
+
   it('backs up corrupt JSON files instead of silently erasing them and detects existing workspace file even if corrupt', async () => {
     await writeFile(join(tempRoot, 'workspace.json'), '{not-valid-json', 'utf8')
     expect(await storage.hasWorkspaceFile()).toBe(true)

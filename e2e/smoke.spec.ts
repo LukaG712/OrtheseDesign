@@ -193,7 +193,7 @@ async function runVisualAudit() {
       }
     }
     await writeFile(handoffPath, JSON.stringify(sampleHandoff, null, 2), 'utf8')
-    await window.getByLabel('Import project or research handoff').setInputFiles(handoffPath)
+    await window.getByLabel('Import project, Research, or Library file').setInputFiles(handoffPath)
     await window.getByLabel('Design name').waitFor({ state: 'visible' })
     const importedName = await window.getByLabel('Design name').inputValue()
     if (importedName !== 'Research — Orthese Audit Reference') {

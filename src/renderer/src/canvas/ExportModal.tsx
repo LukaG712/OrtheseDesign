@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { exportW3cDesignTokens } from '../../../shared/designTokensCodec'
+import { MAX_PROJECT_IMPORT_FILE_BYTES } from '../../../shared/ortheseHandoff'
 import {
   exportFrameToAstryxReact,
   exportFrameToHtmlCss,
@@ -9,8 +10,9 @@ import {
   generateTokensCss
 } from '../../../shared/exportReactTailwind'
 import type { AstryxThemeId, CanvasDocument, CanvasElement, CanvasFrame, ColorToken, ScaleToken } from '../../../shared/schema'
+import { createDesignProjectBundle } from '../../../shared/ortheseProject'
 
-type ExportTab = 'react-tailwind' | 'astryx-react' | 'nextjs' | 'html-css' | 'svg-png' | 'tokens-css' | 'w3c-tokens' | 'orthese-design-json'
+type ExportTab = 'react-tailwind' | 'astryx-react' | 'nextjs' | 'html-css' | 'svg-png' | 'tokens-css' | 'w3c-tokens' | 'orthese-design-json' | 'frontwork-json'
 
 type ExportModalProps = {
   document: CanvasDocument
@@ -87,9 +89,13 @@ export function ExportModal({
     if (tab === 'w3c-tokens') {
       return exportW3cDesignTokens(colorTokens, spacingTokens, radiusTokens)
     }
+    if (tab === 'orthese-design-json') {
+      return JSON.stringify(createDesignProjectBundle(canvasDocument, undefined, { colorTokens, spacingTokens, radiusTokens }), null, 2)
+    }
     return JSON.stringify(canvasDocument, null, 2)
   }, [tab, frame, elements, colorTokens, spacingTokens, radiusTokens, astryxTheme, canvasDocument, svgMarkup])
 
+  const projectJsonTooLarge = (tab === 'orthese-design-json' || tab === 'frontwork-json') && new Blob([code]).size > MAX_PROJECT_IMPORT_FILE_BYTES
   const safeBase = frame.name.replace(/[^a-zA-Z0-9]+/g, '') || 'Frame'
   const filename = tab === 'react-tailwind' || tab === 'astryx-react' || tab === 'nextjs'
     ? `${safeBase}.tsx`
@@ -101,9 +107,10 @@ export function ExportModal({
           ? 'tokens.css'
           : tab === 'w3c-tokens'
             ? 'design.tokens.json'
-            : `${canvasDocument.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'design'}.frontwork.json`
+            : `${canvasDocument.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'design'}.${tab === 'orthese-design-json' ? 'orthese-project.json' : 'frontwork.json'}`
 
   async function copyCode() {
+    if (projectJsonTooLarge) return
     try {
       await navigator.clipboard.writeText(code)
       setCopied(true)
@@ -118,6 +125,7 @@ export function ExportModal({
   }
 
   function downloadFile() {
+    if (projectJsonTooLarge) return
     const mime = tab === 'svg-png' ? 'image/svg+xml;charset=utf-8' : 'text/plain;charset=utf-8'
     const blob = new Blob([code], { type: mime })
     const url = URL.createObjectURL(blob)
@@ -172,7 +180,7 @@ export function ExportModal({
         <header className="export-modal-header">
           <div>
             <h2>Export “{frame.name}”</h2>
-            <p>Generate React + Tailwind, Astryx React, Next.js, HTML/CSS, SVG/PNG image, W3C tokens, or Orthese Design JSON (`.frontwork.json`).</p>
+            <p>Generate React + Tailwind, Astryx React, Next.js, HTML/CSS, SVG/PNG image, W3C tokens, or portable/legacy Design JSON files.</p>
           </div>
           <button className="layer-mini-button" aria-label="Close export dialog" onClick={onClose}>×</button>
         </header>
@@ -185,19 +193,21 @@ export function ExportModal({
           <button role="tab" aria-selected={tab === 'svg-png'} onClick={() => setTab('svg-png')}>SVG / PNG</button>
           <button role="tab" aria-selected={tab === 'tokens-css'} onClick={() => setTab('tokens-css')}>CSS Tokens</button>
           <button role="tab" aria-selected={tab === 'w3c-tokens'} onClick={() => setTab('w3c-tokens')}>W3C Tokens</button>
-          <button role="tab" aria-selected={tab === 'orthese-design-json'} onClick={() => setTab('orthese-design-json')}>Orthese Design JSON</button>
+          <button role="tab" aria-selected={tab === 'orthese-design-json'} onClick={() => setTab('orthese-design-json')}>Orthese project</button>
+          <button role="tab" aria-selected={tab === 'frontwork-json'} onClick={() => setTab('frontwork-json')}>Legacy canvas JSON</button>
         </div>
 
         <pre className="export-code-preview"><code>{code}</code></pre>
+        {projectJsonTooLarge && <p className="export-size-warning" role="alert">Project JSON exports must be 25 MiB or smaller to remain importable. Remove or reduce embedded images and try again.</p>}
 
         <footer className="export-modal-footer">
           <span className="export-filename">{filename}</span>
           <div className="export-modal-actions">
-            <button className="secondary-button" style={{ marginTop: 0 }} onClick={() => void copyCode()}>{copied ? 'Copied!' : 'Copy code'}</button>
+            <button className="secondary-button" style={{ marginTop: 0 }} disabled={projectJsonTooLarge} onClick={() => void copyCode()}>{copied ? 'Copied!' : 'Copy code'}</button>
             {tab === 'svg-png' && (
               <button className="secondary-button" style={{ marginTop: 0 }} onClick={downloadPng}>Download PNG (2x)</button>
             )}
-            <button className="primary-button" style={{ marginTop: 0 }} onClick={downloadFile}>Download {filename}</button>
+            <button className="primary-button" style={{ marginTop: 0 }} disabled={projectJsonTooLarge} onClick={downloadFile}>Download {filename}</button>
           </div>
         </footer>
       </div>

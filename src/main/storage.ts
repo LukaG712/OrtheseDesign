@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readdirSync } from 'node:fs'
 import { access, copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, extname, join, resolve, sep } from 'node:path'
+import { AI_PROVIDER_PRESETS, type AiProviderId, type AiUsageEvent, type AiUsageRecord } from '../shared/aiTypes'
 import {
   normalizeCanvasDocument,
   normalizeLibraryData,
@@ -22,6 +23,57 @@ export type ImportedImageAsset = {
 
 const ALLOWED_IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'])
 const writeQueues = new Map<string, Promise<void>>()
+const AI_USAGE_MAX_AGE_MS = 364 * 24 * 60 * 60 * 1000
+const AI_USAGE_MAX_RECORDS = 10_000
+const AI_PROVIDER_IDS = new Set<AiProviderId>(Object.keys(AI_PROVIDER_PRESETS) as AiProviderId[])
+
+function parseUsageCount(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null
+}
+
+function isUsageDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
+function normalizeAiUsageRecords(raw: unknown): AiUsageRecord[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return []
+  const container = raw as Record<string, unknown>
+  if (container.version !== 1 || !Array.isArray(container.records)) return []
+  const records = container.records.flatMap((item): AiUsageRecord[] => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return []
+    const record = item as Record<string, unknown>
+    if (
+      !isUsageDate(record.date) ||
+      typeof record.provider !== 'string' ||
+      !AI_PROVIDER_IDS.has(record.provider as AiProviderId) ||
+      typeof record.model !== 'string' ||
+      !record.model.trim() ||
+      parseUsageCount(record.requests) === null ||
+      (record.requests as number) < 1 ||
+      parseUsageCount(record.inputTokens) === null ||
+      parseUsageCount(record.outputTokens) === null
+    ) {
+      return []
+    }
+    return [{
+      date: record.date,
+      provider: record.provider as AiProviderId,
+      model: record.model.trim().slice(0, 120),
+      requests: record.requests as number,
+      inputTokens: record.inputTokens as number,
+      outputTokens: record.outputTokens as number
+    }]
+  })
+  return records
+    .sort((a, b) => b.date.localeCompare(a.date) || a.provider.localeCompare(b.provider) || a.model.localeCompare(b.model))
+    .slice(0, AI_USAGE_MAX_RECORDS)
+}
+
+function usageCutoffDate(now = Date.now()): string {
+  return new Date(now - AI_USAGE_MAX_AGE_MS).toISOString().slice(0, 10)
+}
 
 async function renameWithRetry(from: string, to: string): Promise<void> {
   let attempt = 0
@@ -57,6 +109,7 @@ export function isValidAssetFilename(filename: string): boolean {
 
 export class FileStorageService {
   private readonly baseDir: string
+  private aiUsageQueue: Promise<void> = Promise.resolve()
 
   constructor(baseDir: string) {
     this.baseDir = resolve(baseDir)
@@ -68,6 +121,16 @@ export class FileStorageService {
 
   private get librariesPath(): string {
     return join(this.baseDir, 'libraries.json')
+  }
+
+  private get aiUsagePath(): string {
+    return join(this.baseDir, 'ai-usage.json')
+  }
+
+  private serializeAiUsage<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.aiUsageQueue.then(operation)
+    this.aiUsageQueue = result.then(() => undefined, () => undefined)
+    return result
   }
 
   private projectDir(projectId: string): string {
@@ -155,6 +218,58 @@ export class FileStorageService {
   async saveLibraries(data: LibraryData): Promise<void> {
     const normalized = normalizeLibraryData(data)
     await this.writeJsonAtomic(this.librariesPath, normalized)
+  }
+
+  async loadAiUsage(): Promise<AiUsageRecord[]> {
+    return this.serializeAiUsage(async () => {
+      const records = normalizeAiUsageRecords(await this.readJson(this.aiUsagePath))
+      const cutoff = usageCutoffDate()
+      return records.filter((record) => record.date >= cutoff)
+    })
+  }
+
+  async recordAiUsage(input: AiUsageEvent): Promise<void> {
+    if (
+      !input ||
+      !AI_PROVIDER_IDS.has(input.provider) ||
+      typeof input.model !== 'string' ||
+      !input.model.trim() ||
+      parseUsageCount(input.inputTokens) === null ||
+      parseUsageCount(input.outputTokens) === null
+    ) {
+      throw new Error('Invalid AI usage record.')
+    }
+    const date = new Date().toISOString().slice(0, 10)
+    const model = input.model.trim().slice(0, 120)
+    const cutoff = usageCutoffDate()
+
+    await this.serializeAiUsage(async () => {
+      const records = normalizeAiUsageRecords(await this.readJson(this.aiUsagePath))
+        .filter((record) => record.date >= cutoff)
+      const existing = records.find((record) =>
+        record.date === date && record.provider === input.provider && record.model === model
+      )
+      if (existing) {
+        existing.requests = Math.min(Number.MAX_SAFE_INTEGER, existing.requests + 1)
+        existing.inputTokens = Math.min(Number.MAX_SAFE_INTEGER, existing.inputTokens + input.inputTokens)
+        existing.outputTokens = Math.min(Number.MAX_SAFE_INTEGER, existing.outputTokens + input.outputTokens)
+      } else {
+        records.push({
+          date,
+          provider: input.provider,
+          model,
+          requests: 1,
+          inputTokens: input.inputTokens,
+          outputTokens: input.outputTokens
+        })
+      }
+      const normalized = normalizeAiUsageRecords({ version: 1, records })
+      await this.writeJsonAtomic(this.aiUsagePath, { version: 1, records: normalized })
+    })
+  }
+
+  async clearAiUsage(): Promise<void> {
+    await this.serializeAiUsage(() => rm(this.aiUsagePath, { force: true }))
   }
 
   async loadDocument(projectId: string, fallbackTitle?: string): Promise<CanvasDocument> {

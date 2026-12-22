@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { AiCanvasPlan, AiCodePatchContext, AiCritiqueResult, AiFrameSnapshot, AiKeyStatus, AiProviderId, AiRequestConfig, AiResult, AiThemeResult } from '../../shared/aiTypes'
+import type { AiCanvasPlan, AiCodePatchContext, AiCritiqueResult, AiFrameSnapshot, AiKeyStatus, AiProviderId, AiRequestConfig, AiResult, AiThemeResult, AiUsageRecord } from '../../shared/aiTypes'
 import type { AssistantProposal } from '../../shared/assistantProposals'
 import type { DevelopmentProject, DevelopmentServerStatus } from '../../shared/developmentServer'
 import type { ApplyResult, ChangeSetSummary, DevServerLogEntry, VisualPatchRequest } from '../../shared/liveEditing'
@@ -8,6 +8,8 @@ import type { CanvasDocument, LibraryData, RecoverySnapshot, WorkspaceData } fro
 export type OrtheseDesignAiBridge = {
   setKey: (provider: AiProviderId, apiKey: string) => Promise<{ ok: boolean; error?: string }>
   getKeyStatus: () => Promise<AiKeyStatus>
+  getUsage: () => Promise<AiUsageRecord[]>
+  clearUsage: () => Promise<void>
   testConnection: (config: AiRequestConfig) => Promise<AiResult<{ message: string }>>
   generateCanvas: (config: AiRequestConfig, prompt: string, options?: { useAstryx?: boolean; existingFrame?: AiFrameSnapshot }) => Promise<AiResult<AiCanvasPlan>>
   critiqueFrame: (config: AiRequestConfig, snapshot: AiFrameSnapshot) => Promise<AiResult<AiCritiqueResult>>

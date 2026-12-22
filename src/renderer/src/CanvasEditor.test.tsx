@@ -334,4 +334,26 @@ describe('CanvasEditor interactions', () => {
     expect(exportDialog.textContent).toContain('export function Desktop')
     expect(exportDialog.textContent).toContain('onNavigate?.(')
   })
+
+  it('supports keyboard navigation for linked text layers in Design Preview', async () => {
+    const user = userEvent.setup()
+    render(<CanvasEditor />)
+
+    await user.click(screen.getByTitle('Add frame'))
+    await user.click(screen.getByRole('button', { name: 'Desktop' }))
+    await user.click(screen.getByTitle('Add text'))
+
+    await user.click(screen.getByRole('tab', { name: 'Interact' }))
+    const linkSelect = screen.getByLabelText('Prototype link') as HTMLSelectElement
+    const targetOption = Array.from(linkSelect.options).find((option) => option.text.includes('Frame 2'))!
+    await user.selectOptions(linkSelect, targetOption.value)
+
+    await user.click(screen.getByRole('button', { name: 'Preview design' }))
+    const previewLink = screen.getByRole('link', { name: 'Add your text' })
+    expect(previewLink.tabIndex).toBe(0)
+    previewLink.focus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByRole('article', { name: 'Live preview page: Frame 2' })).toBeTruthy()
+  })
 })

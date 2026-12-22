@@ -66,6 +66,52 @@ describe('aiClient security and parsing', () => {
     expect(called).toBe(false)
   })
 
+  it('reports provider-reported token usage from successful OpenAI responses', async () => {
+    const usageEvents: unknown[] = []
+    const fetchMock = mockFetchJson({
+      choices: [{ message: { content: '{"status":"ok"}' } }],
+      usage: { prompt_tokens: 120, completion_tokens: 30 }
+    })
+
+    const result = await testAiConnection(
+      { provider: 'openai', model: 'gpt-4o-mini' },
+      'sk-test',
+      fetchMock,
+      (usage) => { usageEvents.push(usage) }
+    )
+
+    expect(result.ok).toBe(true)
+    expect(usageEvents).toEqual([{
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      inputTokens: 120,
+      outputTokens: 30
+    }])
+  })
+
+  it('reports Anthropic input and output token usage', async () => {
+    const usageEvents: unknown[] = []
+    const fetchMock = mockFetchJson({
+      content: [{ type: 'text', text: '{"status":"ok"}' }],
+      usage: { input_tokens: 80, output_tokens: 20 }
+    })
+
+    const result = await testAiConnection(
+      { provider: 'anthropic', model: 'claude-3-5-sonnet-latest' },
+      'sk-ant-test',
+      fetchMock,
+      (usage) => { usageEvents.push(usage) }
+    )
+
+    expect(result.ok).toBe(true)
+    expect(usageEvents).toEqual([{
+      provider: 'anthropic',
+      model: 'claude-3-5-sonnet-latest',
+      inputTokens: 80,
+      outputTokens: 20
+    }])
+  })
+
   it('generates validated canvas plans via OpenRouter with redirect blocking', async () => {
     const fetchMock = mockFetchJson({
       choices: [{

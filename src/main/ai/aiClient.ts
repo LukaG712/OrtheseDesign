@@ -9,12 +9,14 @@ import {
   type AiGeneratedElement,
   type AiRequestConfig,
   type AiResult,
+  type AiUsageEvent,
   type AiThemeResult
 } from '../../shared/aiTypes'
 import { parseAssistantProposal, type AssistantProposal } from '../../shared/assistantProposals'
 import { isSafeAiBaseUrl, readJsonWithSizeLimit } from '../security'
 
 export type FetchLike = typeof fetch
+export type AiUsageRecorder = (usage: AiUsageEvent) => void | Promise<void>
 
 export type JunieCliRunner = (
   binary: string,
@@ -272,7 +274,8 @@ async function callProvider(
   apiKey: string,
   systemPrompt: string,
   userPrompt: string,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = fetch,
+  recordUsage?: AiUsageRecorder
 ): Promise<string> {
   const effectiveSystemPrompt = config.skillInstructions?.trim()
     ? `${systemPrompt}\n\n${config.skillInstructions.trim()}`
@@ -316,7 +319,8 @@ async function callProvider(
         const body = await response.text().catch(() => '')
         throw new Error(`Anthropic API error (${response.status}): ${body.slice(0, 200)}`)
       }
-      const json = await readJsonWithSizeLimit(response, MAX_AI_RESPONSE_BYTES) as { content?: { type?: string; text?: string }[] }
+      const json = await readJsonWithSizeLimit(response, MAX_AI_RESPONSE_BYTES) as { content?: { type?: string; text?: string }[]; usage?: unknown }
+      await reportProviderUsage(recordUsage, config.provider, model, json.usage)
       const text = json.content?.find((block) => block.type === 'text')?.text
       if (!text) throw new Error('Empty response from Anthropic.')
       return text
@@ -351,12 +355,41 @@ async function callProvider(
       const body = await response.text().catch(() => '')
       throw new Error(`${preset.label} API error (${response.status}): ${body.slice(0, 200)}`)
     }
-    const json = await readJsonWithSizeLimit(response, MAX_AI_RESPONSE_BYTES) as { choices?: { message?: { content?: string } }[] }
+    const json = await readJsonWithSizeLimit(response, MAX_AI_RESPONSE_BYTES) as { choices?: { message?: { content?: string } }[]; usage?: unknown }
+    await reportProviderUsage(recordUsage, config.provider, model, json.usage)
     const text = json.choices?.[0]?.message?.content
     if (!text) throw new Error(`Empty response from ${preset.label}.`)
     return text
   } finally {
     clearTimeout(timeout)
+  }
+}
+
+function parseTokenCount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
+}
+
+function extractTokenUsage(value: unknown): Pick<AiUsageEvent, 'inputTokens' | 'outputTokens'> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const usage = value as Record<string, unknown>
+  const inputTokens = parseTokenCount(usage.prompt_tokens) ?? parseTokenCount(usage.input_tokens)
+  const outputTokens = parseTokenCount(usage.completion_tokens) ?? parseTokenCount(usage.output_tokens)
+  if (inputTokens === undefined && outputTokens === undefined) return null
+  return { inputTokens: inputTokens ?? 0, outputTokens: outputTokens ?? 0 }
+}
+
+async function reportProviderUsage(
+  recordUsage: AiUsageRecorder | undefined,
+  provider: AiUsageEvent['provider'],
+  model: string,
+  rawUsage: unknown
+): Promise<void> {
+  const usage = extractTokenUsage(rawUsage)
+  if (!recordUsage || !usage) return
+  try {
+    await recordUsage({ provider, model, ...usage })
+  } catch {
+    // Usage persistence must not turn a successful provider response into a failed AI operation.
   }
 }
 
@@ -427,7 +460,8 @@ export function sanitizeCritiquePatch(raw: unknown): Record<string, unknown> | u
 export async function testAiConnection(
   config: AiRequestConfig,
   apiKey: string,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = fetch,
+  recordUsage?: AiUsageRecorder
 ): Promise<AiResult<{ message: string }>> {
   try {
     const reply = await callProvider(
@@ -435,7 +469,8 @@ export async function testAiConnection(
       apiKey,
       'Reply with valid JSON: {"status":"ok"}',
       'Ping',
-      fetchImpl
+      fetchImpl,
+      recordUsage
     )
     extractJsonObject(reply)
     return { ok: true, data: { message: `Connected to ${AI_PROVIDER_PRESETS[config.provider].label} (${config.model || AI_PROVIDER_PRESETS[config.provider].defaultModel}).` } }
@@ -451,7 +486,8 @@ export async function generateCanvasWithAi(
   apiKey: string,
   prompt: string,
   fetchImpl: FetchLike = fetch,
-  options?: { useAstryx?: boolean; existingFrame?: AiFrameSnapshot }
+  options?: { useAstryx?: boolean; existingFrame?: AiFrameSnapshot },
+  recordUsage?: AiUsageRecorder
 ): Promise<AiResult<AiCanvasPlan>> {
   const astryxInstruction = options?.useAstryx
     ? `\nWhen appropriate, tag elements with "astryxComponent": "Button" | "Badge" | "Banner" | "Card" | "TextInput" | "Switch" | "Avatar" | "Text" and optional "astryxVariant": "primary" | "secondary" | "neutral" so they render as real Meta Astryx components.`
@@ -494,7 +530,7 @@ Place rectangles (cards/panels) BEFORE the text and buttons on top of them so z-
     : `Design request: ${prompt}`
 
   try {
-    const raw = await callProvider(config, apiKey, systemPrompt, userPrompt, fetchImpl)
+    const raw = await callProvider(config, apiKey, systemPrompt, userPrompt, fetchImpl, recordUsage)
     const parsed = extractJsonObject(raw) as Record<string, unknown>
     const rawElements = Array.isArray(parsed.elements) ? parsed.elements : []
     const elements: AiGeneratedElement[] = rawElements
@@ -554,7 +590,8 @@ export async function critiqueFrameWithAi(
   config: AiRequestConfig,
   apiKey: string,
   snapshot: AiFrameSnapshot,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = fetch,
+  recordUsage?: AiUsageRecorder
 ): Promise<AiResult<AiCritiqueResult>> {
   const systemPrompt = `You are a principal product design & accessibility critic inside Orthese Design, auditing against Web Interface Guidelines:
 - Contrast & legibility: body text >= 4.5:1 contrast, headings/buttons >= 3:1; avoid low-contrast muted text on dark surfaces.
@@ -576,7 +613,7 @@ Return ONLY valid JSON:
 }`
 
   try {
-    const raw = await callProvider(config, apiKey, systemPrompt, JSON.stringify(snapshot), fetchImpl)
+    const raw = await callProvider(config, apiKey, systemPrompt, JSON.stringify(snapshot), fetchImpl, recordUsage)
     const parsed = extractJsonObject(raw) as Record<string, unknown>
     const validIds = new Set(snapshot.elements.map((el) => el.id))
     const rawSuggestions = Array.isArray(parsed.suggestions) ? parsed.suggestions : []
@@ -610,7 +647,8 @@ export async function generateThemeWithAi(
   config: AiRequestConfig,
   apiKey: string,
   prompt: string,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = fetch,
+  recordUsage?: AiUsageRecorder
 ): Promise<AiResult<AiThemeResult>> {
   const systemPrompt = `You are a design-systems specialist.
 Return ONLY valid JSON for a cohesive color and radius palette:
@@ -631,7 +669,7 @@ Return ONLY valid JSON for a cohesive color and radius palette:
 Use 6-digit hex colors only.`
 
   try {
-    const raw = await callProvider(config, apiKey, systemPrompt, `Theme direction: ${prompt}`, fetchImpl)
+    const raw = await callProvider(config, apiKey, systemPrompt, `Theme direction: ${prompt}`, fetchImpl, recordUsage)
     const parsed = extractJsonObject(raw) as Record<string, unknown>
     const colorTokens = (Array.isArray(parsed.colorTokens) ? parsed.colorTokens : [])
       .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === 'object' && typeof t.name === 'string')
@@ -662,7 +700,8 @@ export async function proposeCodePatchWithAi(
   config: AiRequestConfig,
   apiKey: string,
   context: AiCodePatchContext,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = fetch,
+  recordUsage?: AiUsageRecorder
 ): Promise<AiResult<AssistantProposal>> {
   const systemPrompt = `You are a frontend Tailwind CSS + React assistant.
 Propose a minimal, surgical visual edit for the selected JSX element.
@@ -689,7 +728,7 @@ Return ONLY valid JSON:
   ].filter(Boolean).join('\n')
 
   try {
-    const raw = await callProvider(config, apiKey, systemPrompt, userPrompt, fetchImpl)
+    const raw = await callProvider(config, apiKey, systemPrompt, userPrompt, fetchImpl, recordUsage)
     const parsed = extractJsonObject(raw)
     const validated = parseAssistantProposal(parsed)
     if (!validated.ok) return { ok: false, error: validated.error }

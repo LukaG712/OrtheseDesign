@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AiCanvasPlan, AiCodePatchContext, AiCritiqueResult, AiFrameSnapshot, AiKeyStatus, AiProviderId, AiRequestConfig, AiResult, AiThemeResult } from '../shared/aiTypes'
+import type { AiCanvasPlan, AiCodePatchContext, AiCritiqueResult, AiFrameSnapshot, AiKeyStatus, AiProviderId, AiRequestConfig, AiResult, AiThemeResult, AiUsageRecord } from '../shared/aiTypes'
 import type { AssistantProposal } from '../shared/assistantProposals'
 import type { DevelopmentProject, DevelopmentServerStatus } from '../shared/developmentServer'
 import type { ApplyResult, ChangeSetSummary, DevServerLogEntry, VisualPatchRequest } from '../shared/liveEditing'
@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('frontwork', {
   ai: {
     setKey: (provider: AiProviderId, apiKey: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('ai:set-key', provider, apiKey),
     getKeyStatus: (): Promise<AiKeyStatus> => ipcRenderer.invoke('ai:get-key-status'),
+    getUsage: (): Promise<AiUsageRecord[]> => ipcRenderer.invoke('ai:get-usage'),
+    clearUsage: (): Promise<void> => ipcRenderer.invoke('ai:clear-usage'),
     testConnection: (config: AiRequestConfig): Promise<AiResult<{ message: string }>> => ipcRenderer.invoke('ai:test-connection', config),
     generateCanvas: (config: AiRequestConfig, prompt: string, options?: { useAstryx?: boolean; existingFrame?: AiFrameSnapshot }): Promise<AiResult<AiCanvasPlan>> => ipcRenderer.invoke('ai:generate-canvas', config, prompt, options),
     critiqueFrame: (config: AiRequestConfig, snapshot: AiFrameSnapshot): Promise<AiResult<AiCritiqueResult>> => ipcRenderer.invoke('ai:critique-frame', config, snapshot),

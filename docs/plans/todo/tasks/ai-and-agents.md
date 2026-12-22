@@ -8,7 +8,8 @@
 - [ ] Explore an architecture for Orthese Design inspired by Eduardo.
 - [ ] Add an AI-powered sketcher to Orthese Design.
 - [ ] Explore a visual agent swarm for Orthese Design.
-- [ ] Add AI features for bring-your-own-key (BYOK) and token usage/management, inspired by Factory.
+- [x] Support bring-your-own-key (BYOK) AI providers with API keys stored in the OS keychain.
+- [x] Track provider-reported AI token usage and manage its local history, inspired by Factory; providers without usage metadata are excluded rather than estimated.
 - [ ] Explore building an in-house agent harness with a usable Junie Lite experience inside Orthese Design.
 - [ ] Build an AI router that chooses the best model for each job, rephrases prompts, and reprompts as needed (more details to come).
 

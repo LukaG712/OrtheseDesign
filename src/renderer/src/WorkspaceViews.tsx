@@ -25,6 +25,7 @@ import { ensureDisplayFontsLoaded } from '../../shared/fontCatalog'
 import { buildKitPackFromLibrary, normalizeKitPack, type OrtheseDesignKitPack, type KitRegistryEntry } from '../../shared/kitPack'
 import { normalizeCanvasDocument, type AstryxThemeId, type CanvasDocument } from '../../shared/schema'
 import { createCanvasFromResearchHandoff, MAX_PROJECT_IMPORT_FILE_BYTES } from '../../shared/ortheseHandoff'
+import { createCanvasFromOrtheseProject, type OrtheseDesignTokenSet } from '../../shared/ortheseProject'
 import { resolveStudioComponent } from '../../shared/studioCatalog'
 import { BUILTIN_UI_LIBRARY, LIBRARY_CATEGORIES } from '../../shared/uiLibraryCatalog'
 import { isExternalLibraryItem } from './canvas/ExternalLibraryRenderer'
@@ -48,7 +49,7 @@ type ProjectsViewProps = {
   onOpen: (project: Project) => void
   onRename: (id: string, name: string) => void
   onDuplicate?: (project: Project) => void
-  onImportProjectJson?: (name: string, doc: CanvasDocument) => void
+  onImportProjectJson?: (name: string, doc: CanvasDocument, designTokens?: OrtheseDesignTokenSet) => void
   onDelete: (project: Project) => void
 }
 
@@ -106,9 +107,17 @@ export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate
     if (!file || !onImportProjectJson) return
     try {
       const isHandoffFile = /\.orthese-handoff\.json$/i.test(file.name)
+      const isOrtheseProjectFile = /\.orthese-project\.json$/i.test(file.name)
       if (file.size > MAX_PROJECT_IMPORT_FILE_BYTES) throw new Error('This import file is too large (maximum 25 MiB).')
       const text = await readFileAsText(file)
       const parsed: unknown = JSON.parse(text)
+      const isOrtheseProject = Boolean(parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'orthese-project')
+      if (isOrtheseProjectFile || isOrtheseProject) {
+        const imported = createCanvasFromOrtheseProject(parsed)
+        setImportError('')
+        onImportProjectJson(imported.name, imported.document, imported.designTokens)
+        return
+      }
       const isOrtheseHandoff = Boolean(parsed && typeof parsed === 'object' && 'format' in parsed && parsed.format === 'orthese-handoff')
       if (isHandoffFile || isOrtheseHandoff) {
         const imported = createCanvasFromResearchHandoff(parsed)
@@ -121,19 +130,19 @@ export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate
       setImportError('')
       onImportProjectJson(normalized.title || fallbackName, normalized)
     } catch (reason) {
-      setImportError(reason instanceof Error ? reason.message : 'Could not import this file. Use a valid .frontwork.json project or Orthese handoff.')
+      setImportError(reason instanceof Error ? reason.message : 'Could not import this file. Use a valid Orthese project package, .frontwork.json project, or Research handoff.')
     }
   }
 
   return (
     <div className="page-content app-page">
       <header className="page-heading">
-        <div><div className="eyebrow"><span className="eyebrow-line" /> YOUR WORK</div><h1>Projects</h1><p>Keep your designs together, clone starting points, or bring in a Research handoff.</p></div>
+        <div><div className="eyebrow"><span className="eyebrow-line" /> YOUR WORK</div><h1>Projects</h1><p>Keep your designs together, clone starting points, or import portable Research and Library references.</p></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {onImportProjectJson && (
             <label className="secondary-button" style={{ marginTop: 0, cursor: 'pointer' }}>
-              Import project or research handoff
-              <input type="file" accept=".json,.frontwork.json,.orthese-handoff.json" className="sr-only" onChange={(event) => void handleImportJson(event)} />
+              Import project, Research, or Library file
+              <input type="file" accept=".json,.frontwork.json,.orthese-project.json,.orthese-handoff.json" className="sr-only" onChange={(event) => void handleImportJson(event)} />
             </label>
           )}
           <button className="primary-button page-primary-button" style={{ marginTop: 0 }} onClick={onCreate}><span aria-hidden="true">＋</span> New project</button>

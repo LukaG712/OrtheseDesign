@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createDefaultDocument } from '../../shared/schema'
 import App from './App'
 
 beforeEach(() => {
@@ -58,7 +59,7 @@ describe('Orthese Design workspace', () => {
       }
     }
     const file = new File([JSON.stringify(handoff)], 'example.orthese-handoff.json', { type: 'application/json' })
-    await user.upload(screen.getByLabelText('Import project or research handoff'), file)
+    await user.upload(screen.getByLabelText('Import project, Research, or Library file'), file)
 
     await waitFor(() => {
       expect(screen.queryByRole('alert')?.textContent ?? '').toBe('')
@@ -68,6 +69,85 @@ describe('Orthese Design workspace', () => {
     expect(JSON.parse(window.localStorage.getItem('frontwork.projects.v1') ?? '[]')).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: 'Research — Example design page' })])
     )
+  })
+
+  it('imports Library references from a portable Orthese project package', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('frontwork.library.tokens.v1', JSON.stringify([
+      { id: 'brand-accent', name: 'Existing accent', value: '#112233' }
+    ]))
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    const designDocument = createDefaultDocument('Brand system canvas')
+    designDocument.pages[0].elements = [{
+      id: 'heading',
+      frameId: designDocument.pages[0].frames[0].id,
+      type: 'text',
+      name: 'Heading',
+      x: 20,
+      y: 20,
+      width: 200,
+      height: 40,
+      text: 'Brand system',
+      color: '#6655dd',
+      background: 'transparent',
+      colorTokenId: 'brand-accent'
+    }]
+    const bundle = {
+      format: 'orthese-project',
+      version: 1,
+      name: 'Library — Brand system',
+      exportedAt: '2026-01-01T10:10:00.000Z',
+      artifacts: [{
+        id: 'canvas-1',
+        kind: 'design-canvas',
+        name: 'Brand system canvas',
+        source: { application: 'design' },
+        data: designDocument
+      }, {
+        id: 'resource-123',
+        kind: 'library-resource',
+        name: 'Example component library',
+        source: { application: 'library', id: 'resource-123', url: 'https://example.com/library' },
+        provenance: { publisher: 'Example publisher', licenseLabel: 'MIT', checkedOn: '2026-01-01', upstreamVersion: null },
+        data: { description: 'Reusable components for a brand system.', category: 'Component Systems', compatibility: ['React'], tags: ['brand'] }
+      }, {
+        id: 'design-tokens',
+        kind: 'design-tokens',
+        name: 'Brand system tokens',
+        source: { application: 'design' },
+        data: {
+          colorTokens: [{ id: 'brand-accent', name: 'Brand accent', value: '#6655dd' }],
+          spacingTokens: [{ id: 'brand-space', name: 'Brand spacing', value: 12 }],
+          radiusTokens: [{ id: 'brand-radius', name: 'Brand radius', value: 8 }]
+        }
+      }]
+    }
+    const file = new File([JSON.stringify(bundle)], 'brand-system.orthese-project.json', { type: 'application/json' })
+    await user.upload(screen.getByLabelText('Import project, Research, or Library file'), file)
+
+    await waitFor(() => {
+      expect((screen.getByLabelText('Design name') as HTMLInputElement).value).toBe('Library — Brand system')
+      expect(JSON.parse(window.localStorage.getItem('frontwork.library.tokens.v1') ?? '[]')).toEqual(
+        expect.arrayContaining([expect.objectContaining({ name: 'Brand accent', value: '#6655dd' })])
+      )
+      expect(JSON.parse(window.localStorage.getItem('frontwork.library.spacing-tokens.v1') ?? '[]')).toEqual(
+        expect.arrayContaining([expect.objectContaining({ name: 'Brand spacing', value: 12 })])
+      )
+      expect(JSON.parse(window.localStorage.getItem('frontwork.library.radius-tokens.v1') ?? '[]')).toEqual(
+        expect.arrayContaining([expect.objectContaining({ name: 'Brand radius', value: 8 })])
+      )
+    })
+    const project = (JSON.parse(window.localStorage.getItem('frontwork.projects.v1') ?? '[]') as Array<{ id: string; name: string }>).find(item => item.name === 'Library — Brand system')
+    expect(project).toBeTruthy()
+    const importedDocument = JSON.parse(window.localStorage.getItem(`frontwork.project.${project!.id}.canvas.v1`) ?? '{}')
+    const importedElement = importedDocument.pages[0].elements.find((element: { id: string }) => element.id.includes('element-1'))
+    const importedColorTokens = JSON.parse(window.localStorage.getItem('frontwork.library.tokens.v1') ?? '[]') as Array<{ id: string; name: string; value: string }>
+    expect(importedColorTokens.find(token => token.name === 'Existing accent')?.value).toBe('#112233')
+    expect(importedDocument.pages.some((page: { elements: Array<{ text: string }> }) => page.elements.some(element => element.text.includes('Publisher: Example publisher')))).toBe(true)
+    expect(importedElement.colorTokenId).not.toBe('brand-accent')
+    expect(importedColorTokens.find(token => token.id === importedElement.colorTokenId)?.value).toBe('#6655dd')
   })
 
   it('creates, renames, opens, and deletes a saved project', async () => {

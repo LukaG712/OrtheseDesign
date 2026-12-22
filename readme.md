@@ -28,7 +28,7 @@
 
 Craft dashboards, landing pages, and interactive prototypes on a dark-mode-only matte-obsidian canvas branded with the Orthese geometric orbital mark. Preview your live React + Vite + Tailwind app side by side, inspect & patch real source files with AST diffs, and let your own AI models generate or critique frames with animated multi-agent cursors.
 
-Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. The existing Electron install ID, `window.frontwork` preload bridge, `.frontwork-*` file formats, custom URI schemes, and stored-data paths retain their identifiers for compatibility. Design can also import the user's selected Orthese Research capture from a portable `.orthese-handoff.json` file; it does not connect to Research or share its storage. The [Workbench collection](https://github.com/LukaG712/workbench) remains the wider project coordinator; the Orthese hub is an optional doorway, not a requirement to build or use Orthese Design. The app remains independently useful.
+Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. The existing Electron install ID, `window.frontwork` preload bridge, `.frontwork-*` file formats, custom URI schemes, and stored-data paths retain their identifiers for compatibility. Design imports explicit `.orthese-project.json` packages containing Design canvases and tokens, Research captures, or Library resource references; it also accepts legacy `.orthese-handoff.json` and `.frontwork.json` files and can continue exporting legacy `.frontwork.json` canvases. These are portable copies, not a live connection or shared storage. The [Workbench collection](https://github.com/LukaG712/workbench) remains the wider project coordinator; the Orthese hub is an optional doorway, not a requirement to build or use Orthese Design. The app remains independently useful.
 
 ## Why Orthese Design
 
@@ -36,6 +36,7 @@ Orthese Design is the designer-focused product in the Orthese software family, r
 - **Live UI Kit Registry — Zero App Rebuilds.** Browse and visually preview community & official `.frontwork-kit.json` libraries in Orthese Design (or on the [Showcase Website](https://frontwork-page.vercel.app/)) and install them in 1 click without downloading a new installer.
 - **Bring Your Own AI Provider.** Connect **OpenRouter**, **OpenAI**, or **Anthropic Claude** using OS-encrypted `safeStorage` keychain storage — no account or cloud proxy required.
 - **Real Codebase Live Editing.** Point Orthese Design at any local React + Vite + Tailwind repo, run your dev server inside a sandboxed loopback preview, click any live DOM element, and apply clean Babel/Tailwind source diffs with 1-click Undo/Revert.
+- **Traceable Handoff.** Link a canvas layer to a project-relative source file, symbol, and line; capture a small local source baseline and review later drift without automatic code changes. Export or import a portable `.orthese-project.json` package for manual exchange with Orthese Research and Library.
 - **Built-In Meta Astryx Design System.** Switch across all 7 selectable `@astryxdesign/core` component themes (`Neutral`, `Matcha`, `Butter`, `Chocolate`, `Stone`, `Gothic`, `Y2K`) live on the canvas and export clean React 19 code.
 - **Hardened Local-First Security.** Context isolation, strict production CSP, Electron permission/device denials, trusted GitHub CDN manual redirect validation (with 500 MB download cap, SHA-256 + binary magic checks, and `userData/updates` staging), tokenized POSIX `shell: false` dev/install spawning, `realpath` symlink containment, `0600` OS-encrypted secrets, `frontwork-asset://` `nosniff` + `sandbox` headers, and MCP extension + workspace confinement.
 
@@ -75,7 +76,7 @@ Market Orthese Design with high-contrast visual hooks, specific user problems, a
   - [x] Built-in stdio **MCP Server** (`npm run mcp`) + official Agent Skill (`npx skills add LukaG712/OrtheseDesign`)
 - [x] **Export & Ship**
   - [x] Export to **React + Tailwind**, **React 19 + Meta Astryx**, **HTML/CSS**, **SVG**, and **2x PNG**
-  - [x] Portable `.frontwork.json` project export, import, and duplication; import versioned Research captures via `.orthese-handoff.json`
+  - [x] Import legacy `.frontwork.json` projects and Research handoffs; export/import versioned `.orthese-project.json` files and duplicate projects
   - [x] **1-Click Background Update & Restart** in Settings
 
 ## Getting Started

@@ -1,6 +1,17 @@
 # Integrations and Ecosystem
 
-- [ ] Support importing libraries and provide a curated set of high-quality built-in libraries.
+- [x] Add a portable, versioned Orthese project format to connect Design canvases and token collections, Research captures, and Library resource references through explicit file export/import, without a shared account or live sync.
+  - [x] Implement the version-1 JSON envelope, Design importer, Research capture exporter, and Library collection exporter with bounded validation and provenance metadata.
+  - [x] Add Hub search over project artifacts users explicitly select; keep the index in memory and do not scan private app databases.
+- [ ] Extend the portable ecosystem format and workflow with stronger traceability.
+  - [x] Link a Design layer to a project-relative source path, symbol, and line; capture and compare a user-selected snippet baseline without editing code.
+  - [ ] Add stable design-component/token-to-code mappings, reviewable two-way updates, and project-level revision history.
+- [x] Carry curated Library reference provenance into Design handoffs: publisher, source URL, license details, and review date are preserved on editable reference cards.
+  - [ ] Track upstream release versions and asset lineage/use across projects; show migration impacts before updates. Library catalog releases are not currently tracked.
+- [x] Add cross-app search for explicitly imported project packages in Orthese Hub, with filters over artifact names, sources, tags, publishers, descriptions, and licenses.
+  - [x] Open a result's validated public source URL in the system browser; block credentials and local/private network hosts.
+  - [ ] Add direct in-app navigation/open actions after the supported Hub app registry includes Research and Library; current Hub app management remains Design-only.
+- [x] Support importing libraries and provide a curated set of high-quality built-in libraries.
 - [ ] Explore integrating CLIProxyAPI with Orthese Design.
 - [ ] Support MCP servers, plugins, and skills through both bring-your-own integrations and built-in options.
   - [ ] Add Higgsfield's official hosted MCP connector as an optional image and video generation integration; document account authorization, subscription requirements, and credit usage.

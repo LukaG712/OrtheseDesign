@@ -53,6 +53,18 @@ export type AiRequestConfig = {
 
 export type AiKeyStatus = Record<AiProviderId, boolean>
 
+export type AiUsageEvent = {
+  provider: AiProviderId
+  model: string
+  inputTokens: number
+  outputTokens: number
+}
+
+export type AiUsageRecord = AiUsageEvent & {
+  date: string
+  requests: number
+}
+
 export type AiGeneratedElement = {
   type: 'text' | 'rectangle' | 'button'
   name: string

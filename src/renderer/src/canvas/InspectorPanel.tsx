@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AiCritiqueResult, AiCritiqueSuggestion } from '../../../shared/aiTypes'
+import { auditCanvasFrame } from '../../../shared/accessibilityAudit'
 import { ensureDisplayFontsLoaded, ORTHESE_DESIGN_DISPLAY_FONTS } from '../../../shared/fontCatalog'
 import {
   defaultTypographyTokens,
   FRAME_PRESETS,
+  isSafeCanvasCodeReferencePath,
   resolveColorToken,
   type AlignItems,
   type CanvasElement,
@@ -20,12 +22,13 @@ import {
   type TextAlign
 } from '../../../shared/schema'
 
-export type InspectorTab = 'design' | 'layout' | 'interact' | 'ai'
+export type InspectorTab = 'design' | 'layout' | 'interact' | 'accessibility' | 'ai'
 
 type InspectorPanelProps = {
   selectedElement?: CanvasElement
   selectedFrame?: CanvasFrame
   allFrames: CanvasFrame[]
+  elements?: CanvasElement[]
   colorTokens?: ColorToken[]
   radiusTokens?: ScaleToken[]
   onUpdateElement: (id: string, changes: Partial<CanvasElement>) => void
@@ -41,6 +44,7 @@ type InspectorPanelProps = {
   onAutoPolishAll?: () => void
   onOpenAiPrompt?: () => void
   onOpenSettings?: () => void
+  onSelectElement?: (id: string) => void
 }
 
 function updateDimension(value: string, update: (value: number) => void, allowZero = false, min?: number, max?: number) {
@@ -73,6 +77,7 @@ export function InspectorPanel({
   selectedElement,
   selectedFrame,
   allFrames,
+  elements = [],
   colorTokens,
   radiusTokens,
   onUpdateElement,
@@ -87,9 +92,53 @@ export function InspectorPanel({
   onApplySuggestion,
   onAutoPolishAll,
   onOpenAiPrompt,
-  onOpenSettings
+  onOpenSettings,
+  onSelectElement
 }: InspectorPanelProps) {
   const [activeTab, setActiveTab] = useState<InspectorTab>('design')
+  const [sourceCheck, setSourceCheck] = useState<{ status: 'captured' | 'same' | 'changed' | 'error'; message: string; snippet?: string } | null>(null)
+  const [sourceCheckBusy, setSourceCheckBusy] = useState(false)
+
+  useEffect(() => setSourceCheck(null), [selectedElement?.id])
+
+  async function checkCodeReference() {
+    if (!selectedElement?.codeReference?.path.trim()) return
+    const readSnippet = window.frontwork.liveCode?.readSnippet
+    if (!readSnippet) {
+      setSourceCheck({ status: 'error', message: 'Connect a local code project to check this reference.' })
+      return
+    }
+    setSourceCheckBusy(true)
+    try {
+      const result = await readSnippet(selectedElement.codeReference.path, selectedElement.codeReference.line ?? 1)
+      if (!result.ok) {
+        setSourceCheck({ status: 'error', message: result.error })
+        return
+      }
+      const snapshot = result.lines.join('\n')
+      if (snapshot.length > 10_000) {
+        setSourceCheck({ status: 'error', message: 'The source excerpt is too large to snapshot.' })
+        return
+      }
+      const baseline = selectedElement.codeReference.sourceSnapshot
+      if (baseline === undefined) {
+        onUpdateElement(selectedElement.id, {
+          codeReference: { ...selectedElement.codeReference, path: result.relativePath, sourceSnapshot: snapshot }
+        })
+        setSourceCheck({ status: 'captured', message: `Baseline saved for ${result.relativePath}.`, snippet: snapshot })
+      } else {
+        setSourceCheck({
+          status: snapshot === baseline ? 'same' : 'changed',
+          message: snapshot === baseline ? 'Source matches the saved baseline.' : 'Source differs from the saved baseline; review the excerpt before changing either side.',
+          snippet: snapshot
+        })
+      }
+    } catch (reason) {
+      setSourceCheck({ status: 'error', message: reason instanceof Error ? reason.message : 'Could not read the source excerpt.' })
+    } finally {
+      setSourceCheckBusy(false)
+    }
+  }
 
   const resolvedElementColor = selectedElement
     ? resolveColorToken(selectedElement.colorTokenId, selectedElement.color, colorTokens)
@@ -102,6 +151,9 @@ export function InspectorPanel({
     : '#ffffff'
 
   const patchableSuggestions = critique?.suggestions.filter((s) => s.targetElementId && s.patch) ?? []
+  const accessibilityFindings = selectedFrame
+    ? auditCanvasFrame(selectedFrame, elements, colorTokens)
+    : []
 
   return (
     <aside className="canvas-panel canvas-inspector-panel" aria-label="Properties">
@@ -112,6 +164,7 @@ export function InspectorPanel({
           { id: 'design', label: 'Design' },
           { id: 'layout', label: 'Layout' },
           { id: 'interact', label: 'Interact' },
+          { id: 'accessibility', label: 'A11y' },
           { id: 'ai', label: 'AI ✦' }
         ] as const).map((tab) => (
           <button
@@ -200,6 +253,39 @@ export function InspectorPanel({
             </div>
           )}
         </div>
+      ) : activeTab === 'accessibility' ? (
+        <div className="canvas-inspector-fields">
+          <div className="ai-inspector-hero">
+            <strong>Canvas accessibility checks</strong>
+            <p>Focused checks for basic text contrast and native button labels, not a WCAG certification.</p>
+          </div>
+          {selectedFrame ? (
+            <>
+              {accessibilityFindings.length > 0 ? (
+                <div className="accessibility-finding-list" role="list" aria-label="Accessibility findings">
+                  {accessibilityFindings.map((finding, index) => (
+                    <article className="accessibility-finding" key={`${finding.elementId}-${finding.rule}-${index}`} role="listitem">
+                      <strong>{finding.elementName}</strong>
+                      <p>{finding.message}</p>
+                      {onSelectElement && (
+                        <button type="button" className="library-add-button" onClick={() => onSelectElement(finding.elementId)}>
+                          Select {finding.elementName}
+                        </button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="canvas-inspector-hint">No findings in the checks this audit currently supports.</p>
+              )}
+              <p className="canvas-inspector-hint">
+                Uses each element fill or the frame background for transparent fills. Basic prototype links support keyboard activation; component internals and website-preview semantics are not assessed.
+              </p>
+            </>
+          ) : (
+            <p className="canvas-inspector-hint">Select a frame or one of its layers to run these checks.</p>
+          )}
+        </div>
       ) : selectedElement ? (
         <div className="canvas-inspector-fields">
           <div className="canvas-selection-label">
@@ -230,6 +316,94 @@ export function InspectorPanel({
                   onChange={(event) => onUpdateElement(selectedElement.id, { name: event.target.value })}
                 />
               </label>
+              <label className="canvas-field canvas-field-stack">
+                <span>Handoff note</span>
+                <textarea
+                  aria-label="Handoff note"
+                  value={selectedElement.handoffNote ?? ''}
+                  maxLength={500}
+                  rows={3}
+                  placeholder="Notes for implementation or review"
+                  onChange={(event) => onUpdateElement(selectedElement.id, { handoffNote: event.target.value })}
+                />
+              </label>
+              <fieldset className="canvas-fieldset">
+                <legend>Code reference</legend>
+                <label className="canvas-field canvas-field-stack">
+                  <span>Relative file path</span>
+                  <input
+                    aria-label="Code reference path"
+                    value={selectedElement.codeReference?.path ?? ''}
+                    maxLength={300}
+                    placeholder="src/components/Hero.tsx"
+                    onChange={(event) => {
+                      const path = event.target.value.trim()
+                      if (path && !isSafeCanvasCodeReferencePath(path)) return
+                      onUpdateElement(selectedElement.id, {
+                        codeReference: path ? { ...(selectedElement.codeReference ?? { path: '' }), path, sourceSnapshot: undefined } : undefined
+                      })
+                      setSourceCheck(null)
+                    }}
+                  />
+                  <small>Use a path inside the connected project; absolute paths and `..` traversal are not accepted.</small>
+                </label>
+                <div className="canvas-field-grid">
+                  <label className="canvas-field">
+                    <span>Symbol</span>
+                    <input
+                      aria-label="Code reference symbol"
+                      value={selectedElement.codeReference?.symbol ?? ''}
+                      maxLength={160}
+                      placeholder="HeroSection"
+                      onChange={(event) => {
+                        const symbol = event.target.value
+                        const current = selectedElement.codeReference
+                        if (current) onUpdateElement(selectedElement.id, { codeReference: { ...current, symbol: symbol || undefined } })
+                      }}
+                    />
+                  </label>
+                  <label className="canvas-field">
+                    <span>Line</span>
+                    <input
+                      aria-label="Code reference line"
+                      type="number"
+                      min={1}
+                      max={1_000_000}
+                      value={selectedElement.codeReference?.line ?? 1}
+                      onChange={(event) => {
+                        const line = Number(event.target.value)
+                        const current = selectedElement.codeReference
+                        if (current && Number.isInteger(line) && line >= 1 && line <= 1_000_000) {
+                          onUpdateElement(selectedElement.id, { codeReference: { ...current, line, sourceSnapshot: undefined } })
+                          setSourceCheck(null)
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+                <button type="button" className="secondary-button" disabled={!selectedElement.codeReference?.path.trim() || sourceCheckBusy} onClick={() => void checkCodeReference()}>
+                  {sourceCheckBusy ? 'Checking source…' : selectedElement.codeReference?.sourceSnapshot === undefined ? 'Capture source baseline' : 'Check for source changes'}
+                </button>
+                {sourceCheck?.status === 'changed' && sourceCheck.snippet !== undefined && selectedElement.codeReference && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => {
+                      onUpdateElement(selectedElement.id, { codeReference: { ...selectedElement.codeReference!, sourceSnapshot: sourceCheck.snippet } })
+                      setSourceCheck({ status: 'captured', message: 'Source baseline updated.', snippet: sourceCheck.snippet })
+                    }}
+                  >
+                    Accept current source as new baseline
+                  </button>
+                )}
+                <p className="canvas-inspector-hint">Snapshots are saved in this project file. Avoid capturing secrets; this check never edits source files.</p>
+                {sourceCheck && (
+                  <div className={`code-reference-result is-${sourceCheck.status}`} role="status">
+                    <span>{sourceCheck.message}</span>
+                    {sourceCheck.snippet && <pre>{sourceCheck.snippet}</pre>}
+                  </div>
+                )}
+              </fieldset>
 
               <div className="canvas-field-grid">
                 <label className="canvas-field">
@@ -674,6 +848,17 @@ export function InspectorPanel({
                 <input
                   value={selectedFrame.name}
                   onChange={(event) => onUpdateFrame(selectedFrame.id, { name: event.target.value })}
+                />
+              </label>
+              <label className="canvas-field canvas-field-stack">
+                <span>Handoff note</span>
+                <textarea
+                  aria-label="Handoff note"
+                  value={selectedFrame.handoffNote ?? ''}
+                  maxLength={500}
+                  rows={3}
+                  placeholder="Notes for implementation or review"
+                  onChange={(event) => onUpdateFrame(selectedFrame.id, { handoffNote: event.target.value })}
                 />
               </label>
               <label className="canvas-field">
