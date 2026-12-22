@@ -27,7 +27,7 @@ describe('Orthese Research handoff import', () => {
     const image = page.elements.find(element => element.type === 'image')
     const text = page.elements.filter(element => element.type === 'text').map(element => element.text).join('\n')
 
-    expect(imported.name).toBe('Research — Example design page')
+    expect(imported.name).toBe('Research - Example design page')
     expect(page.frames.map(frame => frame.name)).toEqual(['Page snapshot', 'Research notes'])
     expect(image?.imageUrl).toBe(handoff.data.snapshotDataUrl)
     expect(text).toContain(handoff.data.url)

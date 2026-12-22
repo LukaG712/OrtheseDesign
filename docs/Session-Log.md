@@ -2,7 +2,7 @@
 
 An append-only handoff for work on this repository. Add the newest entry at the top after each project change; note what changed, how it was checked, and what remains. This log records work history; project plans and options remain the sources of truth for current decisions.
 
-## 2026-12-21 — Five-Repo Audit Merges, CI Fixes, Component Extraction & Website Submodule Sync
+## 2026-12-21 - Five-Repo Audit Merges, CI Fixes, Component Extraction & Website Submodule Sync
 - **Cross-Repo Audit Merges**: Reconciled and merged `fix/audit-fixes` across `OrtheseHub` (PR #4, `876af2f`), `OrtheseLibrary` (PR #6, `ff85d46`), `OrtheseResearch` (PR #4, `f24d6e5`), and `OrtheseDesign` (PR #39), preserving all dark-mode-only UI, orbital branding, Linear Craft polish, and security hardening (including `timingSafeEqual` Basic proxy auth, `assertAuthorizedSender`, SSRF checks, trusted redirects, PE/ELF verification, and canonical realpath containment).
 - **`OrtheseDesign` CI Fixes**: Moved both `@media (max-width: 850px)` blocks in `src/renderer/src/styles.css` after the Linear Craft UI Polish Layer (before the final `@media (prefers-reduced-motion: reduce)`) to fix the compact-width Playwright visual audit (`.bui-sidebar` sizing and `.ai-starter-chips` hiding), and fixed `FileStorageService.resolveAssetPath` to always canonicalize project directory casing on case-insensitive filesystems (Windows NTFS).
 - **Frontwork Showcase Sync (`Frontwork-page` PR #12, `e5c24e5`)**: Synced `frontwork-studio.frontwork-kit.json` (`BoardUI (Orthese Design Studio)` `2.0.0`), `ExternalLibraryRenderer.tsx` (`SonnerDemo` `interactive` gating), `magic-card.tsx`, `tailwind-upstream.css` (`--accent` / `--color-accent`), and case-insensitive `viteVendorPlugin.ts`; added `"typecheck": "tsc --noEmit"` and CI step; updated `website/` submodule pointer to `e5c24e5`.
@@ -10,13 +10,13 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 - **Showcase Repo Rename & Privatization (`OrthesePage`)**: Renamed `LukaG712/Frontwork-page` to `LukaG712/OrthesePage`, made it private, updated `.gitmodules`, `readme.md`, and the `website/` submodule pointer (`415ed3e`), and scoped `.github/workflows/ci.yml` and `.github/workflows/release.yml` to initialize only the public `vendor/boardui` and `vendor/beautiful-ui` submodules.
 - **Verification**: Verified typecheck, unit/interaction tests, Electron builds, bundle checks, and Playwright visual audit on both `ubuntu-latest` and `windows-latest` CI.
 
-## 2026-12-14 — Five-Repo Documentation Alignment, Windows Path Containment Fix & Library Agent Skills
+## 2026-12-14 - Five-Repo Documentation Alignment, Windows Path Containment Fix & Library Agent Skills
 - **`OrtheseDesign` PR #37 (`36d30e1`) Verification & Merge**: Fixed Windows 8.3 short-path / symlink relative path divergence in `ChangeSetManager` (`src/main/codegen/changeSetManager.ts`) and MCP workspace containment (`src/mcp/ortheseDesignMcp.ts`), expanded unit tests (`24` files, `93` passed), and merged after Multi-OS CI run `49326080313` passed on both `ubuntu-latest` and `windows-latest`.
 - **`OrtheseLibrary` Agent Skills (`a5f44df`, PR #4)**: Reworked, expanded, and bundled all 20 curated `SKILL.md` playbooks (`src/shared/skills.ts`) with topic filtering, safe pure-React Markdown reader modal (`SkillMarkdownView.tsx`), main-process copy/export IPC handlers, and Multi-OS CI verification (`49328943836`).
 - **Documentation Sync Across All 5 Repos**: Added `Frontwork-page` [README](https://github.com/LukaG712/Frontwork-page/blob/main/README.md) (`12` kits, `199` components/fonts, dark-only, Pages deploy), updated `OrtheseHub`, `OrtheseResearch`, and `OrtheseLibrary` READMEs with dark-only UI, security boundaries, dependency status, and fixed workbench links, and updated `OrtheseDesign` `readme.md`, `skills/orthese-design/SKILL.md`, `docs/plans/design-quality-and-visual-audit.md`, and `docs/plans/ecosystem-strategy.md`.
 - **Verification**: Ran `git diff --check` across all 5 repositories and confirmed Multi-OS CI / Pages builds before merging each PR.
 
-## 2026-12-14 — Security Hardening & Packaging Dependency Remediation Across Orthese Suite
+## 2026-12-14 - Security Hardening & Packaging Dependency Remediation Across Orthese Suite
 - **Updater & Redirect Hardening (`src/main/updater.ts`, `src/main/index.ts`)**: Enforced trusted GitHub CDN manual redirect checks (max 5 hops), 500 MB download cap, optional SHA-256 verification (including stale cache invalidation), PE/ELF/non-empty binary checks, platform extension verification, and storage under `userData/updates`.
 - **Command & Shell Safety (`src/main/security.ts`, `src/shared/ecosystemLibraries.ts`, `src/main/index.ts`)**: Blocked Windows/shell metacharacters (`%^&!()'`), tokenized and spawned dev and install commands with `shell: false` on POSIX, and restricted library/skill installs strictly to curated commands, `transitions-dev` slugs, or plain npm package names.
 - **AI & Secrets (`src/main/ai/aiClient.ts`, `src/main/ai/secretStore.ts`)**: Validated custom AI provider `baseUrl` (`https:` or loopback `http:`), blocked credential-bearing URLs and HTTP redirects (`redirect: 'error'`), capped Junie CLI output buffers at 4 MB, and persisted encrypted secrets with `0600` permissions.
@@ -24,13 +24,13 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 - **Dependencies (`package.json`, `package-lock.json`)**: Applied `tar@^8.1.8` and scoped `minimatch@^11.0.13` overrides to eliminate high-severity advisories (keeping `electron-builder` packaging working).
 - **Verification**: Verified via `npm audit` (`0 high`/`0 critical`), `npm run typecheck`, `npm test`, `npm run build`, `npx electron-builder --linux dir --publish never`, and `test:e2e`.
 
-## 2026-12-14 — Dark-Mode-Only Lock Across OrtheseDesign & Showcase Website
+## 2026-12-14 - Dark-Mode-Only Lock Across OrtheseDesign & Showcase Website
 - **Enforced Obsidian Dark Only**: Locked Electron `nativeTheme.themeSource = 'dark'`, HTML/CSS root defaults (`data-theme="dark"`, `.dark`, `color-scheme: dark`, `#09090b`), and renderer runtime root attributes to obsidian dark mode.
 - **Removed Light/Dark Switchers**: Removed the Command Palette theme toggle (`ws-theme-toggle`), topbar light/dark button, and `Color theme` selector in `SettingsView`, while preserving legacy saved settings compatibility by normalizing any persisted `'light'` or `'system'` theme to `'dark'` and keeping all 7 selectable Meta Astryx themes.
 - **Synced Showcase Website**: Updated `website/` submodule to `Frontwork-page` `main` (`9714fcd`) after removing the `/components` catalog theme toggle.
 - **Verification**: Verified via `npm run typecheck`, `npm test`, `npm run build`, and Playwright Electron `test:e2e` visual audit.
 
-## 2026-12-14 — Remove tiger mascot, align Orthese orbital branding, polish dark UI, wire E2E CI & prepare v0.2.0
+## 2026-12-14 - Remove tiger mascot, align Orthese orbital branding, polish dark UI, wire E2E CI & prepare v0.2.0
 
 ### Changes
 
@@ -57,7 +57,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Merge PR into `main`, push tag `v0.2.0` to publish multi-OS `Orthese Design-0.2.0-*` installers via `.github/workflows/release.yml`, and test the packaged Windows `.exe` installer via `OrtheseHub` and the packaged Research→Design handoff on a Windows host.
 
-## 2026-12-13 — Remove unused licensed icon dependency
+## 2026-12-13 - Remove unused licensed icon dependency
 
 ### Changes
 
@@ -74,7 +74,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Run `npm run test:e2e` on a display-capable host, then review the screenshots and validate the designer workflow. Dependency installation no longer requires `CENTRAL_LICENSE_KEY`.
 
-## 2026-12-13 — Clarify source reuse and family documentation
+## 2026-12-13 - Clarify source reuse and family documentation
 
 ### Changes
 
@@ -90,7 +90,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Keep third-party asset and dependency terms separate from project-level reuse permission; add a project license only after an owner decision.
 
-## 2026-12-13 — Add a local visual-quality audit foundation
+## 2026-12-13 - Add a local visual-quality audit foundation
 
 ### Changes
 
@@ -109,7 +109,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Run `npm run test:e2e` after dependencies are installed with the authorized key, then inspect both screenshots and validate the designer workflow with real designers. This audit is only a regression baseline, not a completed readiness gate.
 
-## 2026-12-13 — Keep canvas controls within compact workspaces
+## 2026-12-13 - Keep canvas controls within compact workspaces
 
 ### Changes
 
@@ -125,7 +125,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Run `npm run test:e2e` once the authorized key is available. This targeted layout correction does not complete the broader product-quality baseline or substitute for designer validation.
 
-## 2026-12-12 — Rebrand Frontwork as Orthese Design
+## 2026-12-12 - Rebrand Frontwork as Orthese Design
 
 ### Changes
 
@@ -143,7 +143,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 - Confirmed `LukaG712/OrtheseDesign` is the canonical upstream repository and aligned its local remote and Workbench submodule metadata. The separate Frontwork Showcase site remains at its existing address.
 - Changes are uncommitted; review and commit the app repository and Workbench submodule/path updates independently.
 
-## 2026-12-09 — Document Frontwork marketing approach
+## 2026-12-09 - Document Frontwork marketing approach
 
 ### Changes
 
@@ -154,7 +154,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 - `git diff --check` passed.
 - Automated tests were not run because this was a documentation-only change.
 
-## 2026-12-09 — Document Frontwork product direction
+## 2026-12-09 - Document Frontwork product direction
 
 ### Changes
 
@@ -165,7 +165,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 - `git diff --check` passed.
 - Automated tests were not run because this was a documentation-only change.
 
-## 2026-12-07 — Upstream UI Library Reuse (BoardUI Submodule + All 18 React UI & Motion Libraries)
+## 2026-12-07 - Upstream UI Library Reuse (BoardUI Submodule + All 18 React UI & Motion Libraries)
 
 ### Changes
 
@@ -187,7 +187,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Changes are verified locally across `Frontwork` and `Frontwork-page`; commit and push when ready.
 
-## 2026-12-07 — Frontwork v0.1.6: `@ui-sdk/react` Showcase Website, Web Interface Guidelines AI Critique & Agent Skill
+## 2026-12-07 - Frontwork v0.1.6: `@ui-sdk/react` Showcase Website, Web Interface Guidelines AI Critique & Agent Skill
 
 ### Changes
 
@@ -209,7 +209,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR #22 for `v0.1.6-website-and-vercel-labs` into `main`. Enable GitHub Pages (Source: GitHub Actions) in repo Settings to publish the live site.
 
-## 2026-12-07 — Frontwork v0.1.5: 2x Faster macOS Builds & Interactive Kit Preview Modal
+## 2026-12-07 - Frontwork v0.1.5: 2x Faster macOS Builds & Interactive Kit Preview Modal
 
 ### Changes
 
@@ -225,7 +225,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR #21 for `v0.1.5-fast-mac-and-kit-preview` into `main`. Once `LukaG712/Frontwork-page` is public/attached, add it as a submodule and build the `@ui-sdk/react` showcase website there.
 
-## 2026-12-07 — Frontwork v0.1.4: Desktop Security Hardening, Self-Made Studio Composer & 1-Click Background Update & Restart
+## 2026-12-07 - Frontwork v0.1.4: Desktop Security Hardening, Self-Made Studio Composer & 1-Click Background Update & Restart
 
 ### Changes
 
@@ -247,13 +247,13 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR #20 for `v0.1.4-security-and-studio-composer` into `main`; once merged, tag `v0.1.4`.
 
-## 2026-12-07 — Frontwork v0.1.3: Pro Libraries Studio Redesign & Auto-Loaded Kit Registry
+## 2026-12-07 - Frontwork v0.1.3: Pro Libraries Studio Redesign & Auto-Loaded Kit Registry
 
 ### Changes
 
 - **Upgraded Libraries View (`WorkspaceViews.tsx` + `styles.css`):**
   - Added a crisp **Libraries section tab bar** (`All Libraries`, `Kit Registry`, `My Library`, `Meta Astryx`, `Frontwork UI Kit`, `Tokens & AI`) with live item counts so users can jump straight to any library without endless scrolling.
-  - Redesigned **Live UI Kit Registry** into a responsive 2-column obsidian card grid (`.kit-registry-grid` / `.kit-registry-card`) with a highlighted `Flagship` card style for **BoardKit Pro**, top accent hairlines, version badges, metadata pills, and right-aligned install buttons — and auto-loads GitHub Kits on open.
+  - Redesigned **Live UI Kit Registry** into a responsive 2-column obsidian card grid (`.kit-registry-grid` / `.kit-registry-card`) with a highlighted `Flagship` card style for **BoardKit Pro**, top accent hairlines, version badges, metadata pills, and right-aligned install buttons - and auto-loads GitHub Kits on open.
   - Added a **Search bar** and **dynamic category filter pills** to **Saved & Installed Components** (essential for navigating 93+ BoardKit Pro components), plus rich text/surface previews for rectangle components.
   - Unified header action buttons (`Import kit`, `Export kit`, `Import W3C .tokens.json`) to a crisp `32px` studio height.
 - **Version:** Bumped `package.json` to `0.1.3`.
@@ -266,7 +266,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR #16 for `v0.1.3-libraries-ui-upgrade` into `main`.
 
-## 2026-12-07 — Frontwork v0.1.2: 2x Faster Windows Packaging & Multi-Layer Canvas Polish
+## 2026-12-07 - Frontwork v0.1.2: 2x Faster Windows Packaging & Multi-Layer Canvas Polish
 
 ### Changes
 
@@ -280,7 +280,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 - **Dynamic UI Kit Packs (`.frontwork-kit.json`) & Live GitHub Kit Registry:**
   - Created portable pack schema & normalizer in `src/shared/kitPack.ts` (+ unit tests `src/shared/kitPack.test.ts`).
   - Added `kits:fetch-registry` and `kits:fetch-pack` IPC handlers in `src/main/index.ts`, exposed `window.frontwork.kits` in preload, and added **Import `.frontwork-kit.json`**, **Export my kit**, and **Browse GitHub Kits** (1-click install) in `LibrariesView` (`WorkspaceViews.tsx` + `App.tsx`).
-  - Published live `kits/registry.json` and 3 starter packs (`obsidian-saas`, `glass-commerce`, `minimal-editorial`) in `kits/` — future UI libraries can be added to `kits/` on GitHub and installed immediately without releasing a new app version.
+  - Published live `kits/registry.json` and 3 starter packs (`obsidian-saas`, `glass-commerce`, `minimal-editorial`) in `kits/` - future UI libraries can be added to `kits/` on GitHub and installed immediately without releasing a new app version.
 - **Tests & Version:** Added unit test coverage for the in-app Software Updates checker in `SettingsView.test.tsx` and kit packs in `src/shared/kitPack.test.ts`; bumped `package.json` to `0.1.2`.
 
 ### Verification
@@ -291,7 +291,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR for `v0.1.2-fast-builds-and-polish` into `main`; once merged, tag `v0.1.2` to verify the faster Windows build time.
 
-## 2026-12-07 — Frontwork v0.1.1: Custom App Icon, Marquee Selection & Grouping, Update Checker, Code Splitting & Headless CI
+## 2026-12-07 - Frontwork v0.1.1: Custom App Icon, Marquee Selection & Grouping, Update Checker, Code Splitting & Headless CI
 
 ### Changes
 
@@ -310,7 +310,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR for `v0.1.1-polish-and-icons` into `main`; once merged, tag `v0.1.1` to publish installers.
 
-## 2026-12-07 — Frontwork v0.1.0 (Fresh Release): Inline Editing, Context Menu, SVG/PNG Export, Project Clone/Import & Fast CI
+## 2026-12-07 - Frontwork v0.1.0 (Fresh Release): Inline Editing, Context Menu, SVG/PNG Export, Project Clone/Import & Fast CI
 
 ### Changes
 
@@ -328,7 +328,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR for `v1.0-release-milestone`, merge to `main`, clean up old GitHub Releases/tags if requested, and tag `v0.1.0`.
 
-## 2026-12-07 — Frontwork v0.9.0: Categorized Pro Settings Suite & Antigravity Obsidian UI
+## 2026-12-07 - Frontwork v0.9.0: Categorized Pro Settings Suite & Antigravity Obsidian UI
 
 ### Changes
 
@@ -346,7 +346,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR for `v0.9-pro-settings`, merge to `main`, and tag `v0.9.0` for multi-OS release installers.
 
-## 2026-12-07 — Frontwork v0.8.0: Live Astryx Rendering, Page Templates, Pro Canvas Ergonomics & Smarter AI Studio
+## 2026-12-07 - Frontwork v0.8.0: Live Astryx Rendering, Page Templates, Pro Canvas Ergonomics & Smarter AI Studio
 
 ### Changes
 
@@ -364,7 +364,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR #10 for `v0.8-studio-expansion`, review, merge to `main`, and tag `v0.8.0` for multi-OS release installers.
 
-## 2026-12-07 — Frontwork v0.7.0: Meta Astryx Design System Integration
+## 2026-12-07 - Frontwork v0.7.0: Meta Astryx Design System Integration
 
 ### Changes
 
@@ -383,7 +383,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR for `v0.7-astryx-integration`, merge to `main`, and tag `v0.7.0` for multi-OS release installers.
 
-## 2026-12-07 — Frontwork v0.6.0: Pro-Tool Studio UI/UX, Multi-Provider AI & Multiplayer Agent Cursors
+## 2026-12-07 - Frontwork v0.6.0: Pro-Tool Studio UI/UX, Multi-Provider AI & Multiplayer Agent Cursors
 
 ### Changes
 
@@ -405,7 +405,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR for `v0.6-studio-ai-cursors`, review, merge to `main`, and tag `v0.6.0` to trigger the multi-OS release workflow.
 
-## 2026-12-07 — Fix packaged Electron white screen (CommonJS sandboxed preload + ErrorBoundary)
+## 2026-12-07 - Fix packaged Electron white screen (CommonJS sandboxed preload + ErrorBoundary)
 
 ### Changes
 
@@ -421,7 +421,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Merge PR #7 and tag `v0.5.1` to publish the fixed Windows/macOS/Linux installers.
 
-## 2026-12-06 — Update README documentation to match Frontwork v0.5.0
+## 2026-12-06 - Update README documentation to match Frontwork v0.5.0
 
 ### Changes
 
@@ -436,7 +436,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR #6 for `docs-update-v0.5`.
 
-## 2026-12-06 — Four-pillar completeness (Figma, Framer, Design Systems, Onlook)
+## 2026-12-06 - Four-pillar completeness (Figma, Framer, Design Systems, Onlook)
 
 ### Changes
 
@@ -453,7 +453,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Open PR #5 for `pillar-completeness-v0.5`.
 
-## 2026-12-06 — Frontwork UI Kit, MCP Server for t3code, and v0.4.0 release prep
+## 2026-12-06 - Frontwork UI Kit, MCP Server for t3code, and v0.4.0 release prep
 
 ### Changes
 
@@ -469,7 +469,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Push `ui-library-and-mcp`, open & merge PR #3, and push `v0.4.0` tag to publish the packaged multi-OS GitHub Release.
 
-## 2026-12-06 — Interactive Live Element Inspector, GitHub Release workflow, and E2E smoke test
+## 2026-12-06 - Interactive Live Element Inspector, GitHub Release workflow, and E2E smoke test
 
 ### Changes
 
@@ -485,7 +485,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Push `live-inspector-and-release`, open PR #2, and tag `v0.4.0` once merged to publish the first packaged GitHub Release.
 
-## 2026-12-06 — Milestone 4: Multi-OS packaging, W3C tokens, multi-stack export, and opt-in assistant
+## 2026-12-06 - Milestone 4: Multi-OS packaging, W3C tokens, multi-stack export, and opt-in assistant
 
 ### Changes
 
@@ -502,7 +502,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - All four milestones of the build plan are implemented on `milestone-1-foundation` and ready for push/PR review.
 
-## 2026-12-06 — Milestone 3: Live React + Vite + Tailwind projects and safe AST code editing
+## 2026-12-06 - Milestone 3: Live React + Vite + Tailwind projects and safe AST code editing
 
 ### Changes
 
@@ -519,7 +519,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - First Windows release target (v0.4 scope) is code-complete and verified in CI/unit tests. Ready to push & open PR on `LukaG712/Frontwork`, run `npm run package:win` on Windows, or proceed to Milestone 4.
 
-## 2026-12-06 — Milestone 2: Design system, auto-layout, prototyping, and React + Tailwind export
+## 2026-12-06 - Milestone 2: Design system, auto-layout, prototyping, and React + Tailwind export
 
 ### Changes
 
@@ -535,7 +535,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 
 - Next up per the build plan: Milestone 3 (side-by-side live React + Vite + Tailwind frames, `<webview>` element selection, Babel + Tailwind AST code patcher, diff review modal, and external file watcher).
 
-## 2026-12-06 — Milestone 1: File-backed storage, canvas engine upgrades, and Windows packaging
+## 2026-12-06 - Milestone 1: File-backed storage, canvas engine upgrades, and Windows packaging
 
 ### Changes
 
@@ -554,7 +554,7 @@ An append-only handoff for work on this repository. Add the newest entry at the 
 - Ready for manual verification on Windows (`npm run package:win`) and pushing/PRing `milestone-1-foundation`.
 - Next up per the build plan: Milestone 2 (Flex layout, typography/border/shadow properties, linked tokens & components, prototype links, and React + Tailwind export).
 
-## 2026-12-06 — Start repository session log
+## 2026-12-06 - Start repository session log
 
 ### Changes
 

@@ -30,7 +30,7 @@
     {
       "name": "Add to Cart CTA",
       "type": "button",
-      "text": "Add to Bag — $299",
+      "text": "Add to Bag - $299",
       "width": 220,
       "height": 48,
       "color": "#ffffff",

@@ -33,8 +33,8 @@ Orthese Design is the designer-focused product in the Orthese software family, r
 ## Why Orthese Design
 
 - **Dark-Only Obsidian Pro-Tool Canvas.** Multi-page frames, drag-box marquee selection, layer grouping (`Ctrl+G` / `Ctrl+Shift+G`), inline double-click text editing, smart snap guides, borders, CSS gradients, right-click context menus, and 23 commercial-free display fonts inside an obsidian dark-only shell.
-- **Live UI Kit Registry — Zero App Rebuilds.** Browse and visually preview community & official `.frontwork-kit.json` libraries in Orthese Design (or on the [Showcase Website](https://frontwork-page.vercel.app/)) and install them in 1 click without downloading a new installer.
-- **Bring Your Own AI Provider.** Connect **OpenRouter**, **OpenAI**, or **Anthropic Claude** using OS-encrypted `safeStorage` keychain storage — no account or cloud proxy required.
+- **Live UI Kit Registry - Zero App Rebuilds.** Browse and visually preview community & official `.frontwork-kit.json` libraries in Orthese Design (or on the [Showcase Website](https://frontwork-page.vercel.app/)) and install them in 1 click without downloading a new installer.
+- **Bring Your Own AI Provider.** Connect **OpenRouter**, **OpenAI**, or **Anthropic Claude** using OS-encrypted `safeStorage` keychain storage - no account or cloud proxy required.
 - **Real Codebase Live Editing.** Point Orthese Design at any local React + Vite + Tailwind repo, run your dev server inside a sandboxed loopback preview, click any live DOM element, and apply clean Babel/Tailwind source diffs with 1-click Undo/Revert.
 - **Traceable Handoff.** Link a canvas layer to a project-relative source file, symbol, and line; capture a small local source baseline and review later drift without automatic code changes. Export or import a portable `.orthese-project.json` package for manual exchange with Orthese Research and Library.
 - **Built-In Meta Astryx Design System.** Switch across all 7 selectable `@astryxdesign/core` component themes (`Neutral`, `Matcha`, `Butter`, `Chocolate`, `Stone`, `Gothic`, `Y2K`) live on the canvas and export clean React 19 code.
@@ -42,7 +42,7 @@ Orthese Design is the designer-focused product in the Orthese software family, r
 
 ## Orthese Design Direction
 
-Orthese Design's strategic opportunity is to become a focused, design-first alternative in the AI app-building space, with Lovable as the closest reference point—not a feature-for-feature clone. Build on the visual canvas, AI agents, UI kits, and live React editing to take an idea or canvas into a polished app made of real, editable code in the user's own repository.
+Orthese Design's strategic opportunity is to become a focused, design-first alternative in the AI app-building space, with Lovable as the closest reference point-not a feature-for-feature clone. Build on the visual canvas, AI agents, UI kits, and live React editing to take an idea or canvas into a polished app made of real, editable code in the user's own repository.
 
 Differentiate through design control, local ownership, and a clean handoff to code. Let users bring their preferred backend and deployment instead of recreating an all-in-one cloud platform. This keeps Orthese Design focused: Base44 emphasizes an integrated platform, Replit a hosted development environment, and Cursor an AI coding environment, while Orthese Design can connect visual product design directly to a local codebase.
 
@@ -50,10 +50,10 @@ See the [Orthese Design Ecosystem Strategy](docs/plans/ecosystem-strategy.md) fo
 
 ## Marketing Approach
 
-Market Orthese Design with high-contrast visual hooks, specific user problems, and concise build demonstrations—without relying on gimmicks or implying that generated work is finished software.
+Market Orthese Design with high-contrast visual hooks, specific user problems, and concise build demonstrations-without relying on gimmicks or implying that generated work is finished software.
 
 1. **Lead with a visual, niche use case.** Show a before-and-after or a working interface appearing live. Choose an identifiable audience, such as solo founders or a specific kind of agency, and keep each demo to one workflow: input, transformation, and a testable result.
-2. **Connect speed to an honest outcome.** Show how quickly someone can move from an idea or rough input to a testable prototype. Describe the practical result—such as a prototype ready to review—rather than model names or architecture, and be clear that generated work still needs review and iteration.
+2. **Connect speed to an honest outcome.** Show how quickly someone can move from an idea or rough input to a testable prototype. Describe the practical result-such as a prototype ready to review-rather than model names or architecture, and be clear that generated work still needs review and iteration.
 3. **Make short-form demos easy to follow.** Open in the first seconds with the result, a live generation, or a clear contrast with the old workflow. Use brisk cuts, side-by-side comparisons, or voice-to-prompt and live-edit sequences, then finish with one concrete next step: try a template, remix an example, or test a workflow.
 4. **Avoid false magic and inflated claims.** Don't present a thin mockup as a complete product, promise production reliability for unverified output, or use condescending infomercial framing. Keep the energy high while showing what the tool actually does and where human review is still needed.
 
@@ -85,9 +85,9 @@ Market Orthese Design with high-contrast visual hooks, specific user problems, a
 
 Grab the latest installer from **[GitHub Releases](https://github.com/LukaG712/OrtheseDesign/releases/latest)**:
 
-- **Windows (`x64`)** — `Orthese Design-*-x64-setup.exe` (NSIS installer with background silent auto-updates)
-- **macOS (`arm64` · `x64`)** — `Orthese Design-*-arm64.dmg` / `Orthese Design-*-x64.dmg`
-- **Linux (`x64`)** — `Orthese Design-*-x64.AppImage` & `.deb`
+- **Windows (`x64`)** - `Orthese Design-*-x64-setup.exe` (NSIS installer with background silent auto-updates)
+- **macOS (`arm64` · `x64`)** - `Orthese Design-*-arm64.dmg` / `Orthese Design-*-x64.dmg`
+- **Linux (`x64`)** - `Orthese Design-*-x64.AppImage` & `.deb`
 
 ### Add the Orthese Design Agent Skill
 

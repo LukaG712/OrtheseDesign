@@ -38,7 +38,7 @@ export const AI_PROVIDER_PRESETS: Record<AiProviderId, AiProviderPreset> = {
     label: 'Junie CLI (Junie Lite)',
     defaultBaseUrl: 'junie',
     defaultModel: 'auto',
-    placeholderKey: 'Optional — leave blank for Junie Lite, or perm-...',
+    placeholderKey: 'Optional - leave blank for Junie Lite, or perm-...',
     isCli: true
   }
 }

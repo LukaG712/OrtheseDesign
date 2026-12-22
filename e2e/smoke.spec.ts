@@ -196,10 +196,10 @@ async function runVisualAudit() {
     await window.getByLabel('Import project, Research, or Library file').setInputFiles(handoffPath)
     await window.getByLabel('Design name').waitFor({ state: 'visible' })
     const importedName = await window.getByLabel('Design name').inputValue()
-    if (importedName !== 'Research — Orthese Audit Reference') {
+    if (importedName !== 'Research - Orthese Audit Reference') {
       throw new Error(`Unexpected imported Research handoff name: ${importedName}`)
     }
-    await window.getByAltText('Page snapshot — Orthese Audit Reference').waitFor({ state: 'visible' })
+    await window.getByAltText('Page snapshot - Orthese Audit Reference').waitFor({ state: 'visible' })
 
     // Navigate to Projects, create a project, add a text layer, and verify canvas layout
     await window.getByRole('button', { name: 'Projects', exact: true }).click()

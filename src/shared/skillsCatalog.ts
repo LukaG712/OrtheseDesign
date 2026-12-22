@@ -37,7 +37,7 @@ export const CURATED_UPSTREAM_SKILLS: CuratedUpstreamSkill[] = [
   },
   {
     id: 'emil-kowalski',
-    name: 'Emil Kowalski — Design Engineering',
+    name: 'Emil Kowalski - Design Engineering',
     author: 'Emil Kowalski',
     description: 'Design engineering taste, spring physics, and UI polish principles by the creator of Sonner and Vaul.',
     installCommand: 'npx -y skills add emilkowalski/skills',
@@ -45,7 +45,7 @@ export const CURATED_UPSTREAM_SKILLS: CuratedUpstreamSkill[] = [
   },
   {
     id: 'transitions-dev',
-    name: 'Transitions.dev — UI Motion',
+    name: 'Transitions.dev - UI Motion',
     author: 'Jakub Antalik',
     description: '46 crafted CSS & UI transition recipes and motion polish guidelines for web interfaces.',
     installCommand: 'npx -y skills add Jakubantalik/transitions-dev',
@@ -53,7 +53,7 @@ export const CURATED_UPSTREAM_SKILLS: CuratedUpstreamSkill[] = [
   },
   {
     id: 'superdesign',
-    name: 'Superdesign — Product Design Agent',
+    name: 'Superdesign - Product Design Agent',
     author: 'Superdesign',
     description: 'Design workflow skill that prevents generic AI-slop layouts and improves visual hierarchy.',
     installCommand: 'npx -y skills add superdesigndev/superdesign-skill',

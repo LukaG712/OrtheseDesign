@@ -548,7 +548,7 @@ export function LibrariesView({
         <div>
           <div className="eyebrow"><span className="eyebrow-line" /> REUSABLE DESIGN</div>
           <h1>Libraries</h1>
-          <p>Reuse genuine upstream React UI libraries directly from npm, submodules &amp; shadcn registries — zero hand-remade clones.</p>
+          <p>Reuse genuine upstream React UI libraries directly from npm, submodules &amp; shadcn registries - zero hand-remade clones.</p>
         </div>
         <div className="libraries-header-actions">
           {onInstallKitPack && (
@@ -734,7 +734,7 @@ export function LibrariesView({
           <div className="workspace-section-heading">
             <div>
               <h2 id="kit-registry-heading">Live UI Kit Registry</h2>
-              <p>Install new UI libraries directly from GitHub anytime — no app update or reinstall required.</p>
+              <p>Install new UI libraries directly from GitHub anytime - no app update or reinstall required.</p>
             </div>
             <button
               type="button"

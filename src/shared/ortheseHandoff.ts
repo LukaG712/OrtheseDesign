@@ -72,7 +72,7 @@ export function createCanvasFromResearchHandoff(value: unknown): { name: string;
     throw new Error('The Orthese handoff page snapshot is invalid or too large.')
   }
 
-  const name = `Research — ${title}`.slice(0, 120)
+  const name = `Research - ${title}`.slice(0, 120)
   const page = createDefaultPage('research-reference', 'Research reference')
   const snapshotFrameId = 'research-snapshot-frame'
   const notesFrameId = 'research-notes-frame'
@@ -89,7 +89,7 @@ export function createCanvasFromResearchHandoff(value: unknown): { name: string;
     id: 'research-snapshot-image',
     frameId: snapshotFrameId,
     type: 'image',
-    name: `Page snapshot — ${title}`,
+    name: `Page snapshot - ${title}`,
     x: 20,
     y: 20,
     width: 860,

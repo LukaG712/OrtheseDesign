@@ -270,7 +270,7 @@ export const ASTRYX_COMPONENT_KIT: AstryxCatalogItem[] = [
     astryxComponent: 'Banner',
     description: '@astryxdesign/core/Banner',
     type: 'button',
-    text: 'ℹ System update available — review release notes',
+    text: 'ℹ System update available - review release notes',
     width: 460,
     height: 44,
     color: '#1e3a8a',
@@ -396,9 +396,9 @@ export const ASTRYX_PAGE_TEMPLATES: AstryxPageTemplate[] = [
       { type: 'text', name: 'Page Heading', x: 36, y: 32, width: 320, height: 38, text: 'Workspace Overview', color: '#18181b', background: 'transparent', fontSize: 24, fontWeight: '700', astryxComponent: 'Text' },
       { type: 'button', name: 'Status Badge', x: 36, y: 74, width: 120, height: 28, text: 'Live · Synced', color: '#3f3f46', background: '#f4f4f5', fontSize: 11, fontWeight: '600', borderRadius: 999, astryxComponent: 'Badge', astryxVariant: 'neutral' },
       { type: 'button', name: 'New Report CTA', x: 628, y: 36, width: 156, height: 38, text: 'New Report', color: '#ffffff', background: '#18181b', fontSize: 13, fontWeight: '600', borderRadius: 8, astryxComponent: 'Button', astryxVariant: 'primary' },
-      { type: 'rectangle', name: 'KPI Card 1', x: 36, y: 128, width: 236, height: 132, text: 'Active Users — 14,820 (+18%)', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
-      { type: 'rectangle', name: 'KPI Card 2', x: 292, y: 128, width: 236, height: 132, text: 'Conversion — 4.9% (+0.6%)', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
-      { type: 'rectangle', name: 'KPI Card 3', x: 548, y: 128, width: 236, height: 132, text: 'MRR — $42,900 (+12%)', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
+      { type: 'rectangle', name: 'KPI Card 1', x: 36, y: 128, width: 236, height: 132, text: 'Active Users - 14,820 (+18%)', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
+      { type: 'rectangle', name: 'KPI Card 2', x: 292, y: 128, width: 236, height: 132, text: 'Conversion - 4.9% (+0.6%)', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
+      { type: 'rectangle', name: 'KPI Card 3', x: 548, y: 128, width: 236, height: 132, text: 'MRR - $42,900 (+12%)', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
       { type: 'button', name: 'Insight Banner', x: 36, y: 284, width: 748, height: 56, text: 'All design tokens synced with @astryxdesign/core', color: '#1e3a8a', background: '#eff6ff', fontSize: 12, fontWeight: '500', borderRadius: 10, astryxComponent: 'Banner' },
       { type: 'rectangle', name: 'Activity Surface', x: 36, y: 360, width: 748, height: 144, text: 'Recent deployments & team reviews', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' }
     ]
@@ -433,9 +433,9 @@ export const ASTRYX_PAGE_TEMPLATES: AstryxPageTemplate[] = [
     elements: [
       { type: 'text', name: 'Pricing Title', x: 240, y: 32, width: 360, height: 40, text: 'Simple, transparent pricing', color: '#18181b', background: 'transparent', fontSize: 26, fontWeight: '700', astryxComponent: 'Text' },
       { type: 'button', name: 'Popular Badge', x: 360, y: 84, width: 120, height: 28, text: 'Most Popular', color: '#3f3f46', background: '#f4f4f5', borderRadius: 999, astryxComponent: 'Badge' },
-      { type: 'rectangle', name: 'Starter Card', x: 36, y: 132, width: 244, height: 280, text: 'Starter — $0/mo · Local-first canvas & UI kit', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
-      { type: 'rectangle', name: 'Pro Card', x: 298, y: 132, width: 244, height: 280, text: 'Studio Pro — $19/mo · Multi-agent AI & Astryx', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
-      { type: 'rectangle', name: 'Team Card', x: 560, y: 132, width: 244, height: 280, text: 'Enterprise — Custom · SSO & shared libraries', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
+      { type: 'rectangle', name: 'Starter Card', x: 36, y: 132, width: 244, height: 280, text: 'Starter - $0/mo · Local-first canvas & UI kit', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
+      { type: 'rectangle', name: 'Pro Card', x: 298, y: 132, width: 244, height: 280, text: 'Studio Pro - $19/mo · Multi-agent AI & Astryx', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
+      { type: 'rectangle', name: 'Team Card', x: 560, y: 132, width: 244, height: 280, text: 'Enterprise - Custom · SSO & shared libraries', color: '#18181b', background: '#fafafa', borderRadius: 12, astryxComponent: 'Card' },
       { type: 'button', name: 'Starter CTA', x: 84, y: 432, width: 148, height: 38, text: 'Get Starter', color: '#18181b', background: '#f4f4f5', borderRadius: 8, astryxComponent: 'Button', astryxVariant: 'secondary' },
       { type: 'button', name: 'Pro CTA', x: 346, y: 432, width: 148, height: 38, text: 'Upgrade to Pro', color: '#ffffff', background: '#18181b', borderRadius: 8, astryxComponent: 'Button', astryxVariant: 'primary' },
       { type: 'button', name: 'Team CTA', x: 608, y: 432, width: 148, height: 38, text: 'Contact Sales', color: '#18181b', background: '#f4f4f5', borderRadius: 8, astryxComponent: 'Button', astryxVariant: 'secondary' }

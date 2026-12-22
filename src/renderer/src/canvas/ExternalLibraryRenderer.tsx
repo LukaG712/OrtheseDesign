@@ -245,7 +245,7 @@ function renderBaseUi(comp: string, item: ExternalRenderableItem): ReactNode {
             Accessible headless tabs powered by @base-ui/react.
           </BaseTabs.Panel>
           <BaseTabs.Panel value="tokens" className="px-2 pt-2.5 pb-1 text-xs text-zinc-600 dark:text-zinc-400">
-            Zero runtime styles — bring your own CSS or Tailwind.
+            Zero runtime styles - bring your own CSS or Tailwind.
           </BaseTabs.Panel>
           <BaseTabs.Panel value="code" className="px-2 pt-2.5 pb-1 text-xs text-zinc-600 dark:text-zinc-400">
             Clean compound primitives for design systems.
@@ -378,7 +378,7 @@ function renderRadixUi(comp: string, item: ExternalRenderableItem): ReactNode {
               </RadixAccordion.Trigger>
             </RadixAccordion.Header>
             <RadixAccordion.Content className="pb-2.5 text-xs text-zinc-500 dark:text-zinc-400">
-              Yes — zero opinionated styles, full WAI-ARIA behavior.
+              Yes - zero opinionated styles, full WAI-ARIA behavior.
             </RadixAccordion.Content>
           </RadixAccordion.Item>
         </RadixAccordion.Root>

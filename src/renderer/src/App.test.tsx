@@ -63,11 +63,11 @@ describe('Orthese Design workspace', () => {
 
     await waitFor(() => {
       expect(screen.queryByRole('alert')?.textContent ?? '').toBe('')
-      expect((screen.getByLabelText('Design name') as HTMLInputElement).value).toBe('Research — Example design page')
+      expect((screen.getByLabelText('Design name') as HTMLInputElement).value).toBe('Research - Example design page')
     })
-    expect(screen.getByAltText('Page snapshot — Example design page')).toBeTruthy()
+    expect(screen.getByAltText('Page snapshot - Example design page')).toBeTruthy()
     expect(JSON.parse(window.localStorage.getItem('frontwork.projects.v1') ?? '[]')).toEqual(
-      expect.arrayContaining([expect.objectContaining({ name: 'Research — Example design page' })])
+      expect.arrayContaining([expect.objectContaining({ name: 'Research - Example design page' })])
     )
   })
 
@@ -97,7 +97,7 @@ describe('Orthese Design workspace', () => {
     const bundle = {
       format: 'orthese-project',
       version: 1,
-      name: 'Library — Brand system',
+      name: 'Library - Brand system',
       exportedAt: '2026-01-01T10:10:00.000Z',
       artifacts: [{
         id: 'canvas-1',
@@ -128,7 +128,7 @@ describe('Orthese Design workspace', () => {
     await user.upload(screen.getByLabelText('Import project, Research, or Library file'), file)
 
     await waitFor(() => {
-      expect((screen.getByLabelText('Design name') as HTMLInputElement).value).toBe('Library — Brand system')
+      expect((screen.getByLabelText('Design name') as HTMLInputElement).value).toBe('Library - Brand system')
       expect(JSON.parse(window.localStorage.getItem('frontwork.library.tokens.v1') ?? '[]')).toEqual(
         expect.arrayContaining([expect.objectContaining({ name: 'Brand accent', value: '#6655dd' })])
       )
@@ -139,7 +139,7 @@ describe('Orthese Design workspace', () => {
         expect.arrayContaining([expect.objectContaining({ name: 'Brand radius', value: 8 })])
       )
     })
-    const project = (JSON.parse(window.localStorage.getItem('frontwork.projects.v1') ?? '[]') as Array<{ id: string; name: string }>).find(item => item.name === 'Library — Brand system')
+    const project = (JSON.parse(window.localStorage.getItem('frontwork.projects.v1') ?? '[]') as Array<{ id: string; name: string }>).find(item => item.name === 'Library - Brand system')
     expect(project).toBeTruthy()
     const importedDocument = JSON.parse(window.localStorage.getItem(`frontwork.project.${project!.id}.canvas.v1`) ?? '{}')
     const importedElement = importedDocument.pages[0].elements.find((element: { id: string }) => element.id.includes('element-1'))

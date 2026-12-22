@@ -16,7 +16,7 @@
     {
       "id": "beautiful-ui",
       "name": "Beautiful UI",
-      "description": "19 genuine upstream AI-native React primitives from slev12397/beautiful-ui — thinking traces, streaming text, approval cards, tool chips & diff tables.",
+      "description": "19 genuine upstream AI-native React primitives from slev12397/beautiful-ui - thinking traces, streaming text, approval cards, tool chips & diff tables.",
       "author": "Beautiful UI (MIT Upstream)",
       "version": "0.1.0",
       "category": "AI-Native Interfaces",
@@ -112,7 +112,7 @@
     {
       "id": "obsidian-saas",
       "name": "Obsidian SaaS Pro",
-      "description": "High-contrast dark studio components inspired by Linear, Raycast & Antigravity — command bars, KPI cards, status pills, and CTAs.",
+      "description": "High-contrast dark studio components inspired by Linear, Raycast & Antigravity - command bars, KPI cards, status pills, and CTAs.",
       "author": "Orthese Design",
       "version": "1.0.0",
       "category": "SaaS",

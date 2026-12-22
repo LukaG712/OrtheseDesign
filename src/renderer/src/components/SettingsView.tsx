@@ -543,7 +543,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                       onChange={(event) => onChange({ ...settings, astryxTheme: event.target.value as AstryxThemeId })}
                     >
                       {ASTRYX_THEMES.map((t) => (
-                        <option key={t.id} value={t.id}>{t.name} — {t.packageName}</option>
+                        <option key={t.id} value={t.id}>{t.name} - {t.packageName}</option>
                       ))}
                     </select>
                   </label>

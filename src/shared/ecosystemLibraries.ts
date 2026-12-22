@@ -130,7 +130,7 @@ export const ECOSYSTEM_LIBRARIES: EcosystemLibraryEntry[] = [
   {
     id: 'beautiful-ui',
     name: 'Beautiful UI',
-    tagline: '21 crafted React primitives for AI-native interfaces — thinking traces, streaming answers, approvals, tool chips & diff tables.',
+    tagline: '21 crafted React primitives for AI-native interfaces - thinking traces, streaming answers, approvals, tool chips & diff tables.',
     category: 'AI-Native Interfaces',
     reuseMode: 'git-submodule',
     reuseBadge: 'Upstream Submodule + Registry',
@@ -337,7 +337,7 @@ export const ECOSYSTEM_LIBRARIES: EcosystemLibraryEntry[] = [
   },
   {
     id: 'emil-kowalski',
-    name: 'Emil Kowalski — Design Engineering',
+    name: 'Emil Kowalski - Design Engineering',
     tagline: 'Design engineering principles, spring physics & UI motion agent skills by the creator of Sonner and Vaul.',
     category: 'Design Agents & Skills',
     reuseMode: 'agent-skill',

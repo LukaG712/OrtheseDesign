@@ -20,12 +20,12 @@ Orthese Design ships a stdio MCP server at `out/main/mcp.js` (`npm run mcp`):
 }
 ```
 Available MCP tools:
-- `list_projects` — List saved Orthese Design projects and metadata
-- `get_project_canvas` — Read a project's pages, frames, layout settings, and elements
-- `list_libraries` — Inspect saved/built-in UI kit components and design tokens
-- `add_canvas_element` — Insert a component preset or custom element onto a frame and save atomically
-- `export_frame_code` — Export a frame to React + Tailwind, Next.js, HTML + CSS, CSS `@theme` tokens, or W3C Design Tokens JSON
-- `patch_jsx_element` — AST-patch Tailwind utility classes or static JSX text at a `(filePath, line, column)` (defaults to preview-only `apply: false`; restricted to `.tsx`/`.jsx`/`.ts`/`.js`)
+- `list_projects` - List saved Orthese Design projects and metadata
+- `get_project_canvas` - Read a project's pages, frames, layout settings, and elements
+- `list_libraries` - Inspect saved/built-in UI kit components and design tokens
+- `add_canvas_element` - Insert a component preset or custom element onto a frame and save atomically
+- `export_frame_code` - Export a frame to React + Tailwind, Next.js, HTML + CSS, CSS `@theme` tokens, or W3C Design Tokens JSON
+- `patch_jsx_element` - AST-patch Tailwind utility classes or static JSX text at a `(filePath, line, column)` (defaults to preview-only `apply: false`; restricted to `.tsx`/`.jsx`/`.ts`/`.js`)
 
 Environment & confinement:
 - Set `ORTHESE_DESIGN_STORAGE_DIR` to point the MCP server at a specific workspace profile directory.

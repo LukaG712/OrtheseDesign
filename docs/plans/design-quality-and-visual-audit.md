@@ -23,7 +23,7 @@ The command builds the desktop app and runs the Electron workflow through Playwr
 The audit:
 
 - Uses an isolated temporary Orthese Design profile and MCP storage, so its project does not enter a normal user's app data.
-- Captures four full-page screenshots—`home-wide.png`, `home-compact.png`, `wide.png`, and `compact.png`—under `e2e/artifacts/visual-audit-*/`; these generated artifacts are ignored by Git.
+- Captures four full-page screenshots-`home-wide.png`, `home-compact.png`, `wide.png`, and `compact.png`-under `e2e/artifacts/visual-audit-*/`; these generated artifacts are ignored by Git.
 - Verifies dark-mode-only root defaults (`data-theme="dark"`), compact sidebar collapse bounds, the canvas stage, floating dock, optional AI prompt, horizontal overflow, page errors, browser console errors, and failed requests.
 - Exercises importing a `.orthese-handoff.json` Research capture end-to-end inside Electron.
 - Applies its request allowlist in Electron before the window loads and blocks non-loopback HTTP(S)/WebSocket requests. Packaged local app resources and `localhost`, `127.0.0.1`, and `::1` remain available; an attempted remote request fails the audit.

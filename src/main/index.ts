@@ -763,7 +763,7 @@ handleTrustedIpc('updates:download-and-restart', async (_event, downloadUrl: str
     broadcast('updates:progress', {
       percent: 100,
       status: result.cached
-        ? 'Using cached installer — restarting Orthese Design…'
+        ? 'Using cached installer - restarting Orthese Design…'
         : 'Restarting Orthese Design to apply update…'
     })
 
@@ -913,7 +913,7 @@ handleTrustedIpc('kits:install-in-project', async (event, command: unknown) => {
       ? await dialog.showOpenDialog(window, { title: 'Select React + Tailwind Project Folder', properties: ['openDirectory'] })
       : await dialog.showOpenDialog({ title: 'Select React + Tailwind Project Folder', properties: ['openDirectory'] })
     if (picked.canceled || !picked.filePaths[0]) {
-      return { ok: false, error: 'Installation cancelled — no project folder selected.' }
+      return { ok: false, error: 'Installation cancelled - no project folder selected.' }
     }
     targetDir = picked.filePaths[0]
     targetName = basename(targetDir)

@@ -2,7 +2,7 @@
 
 ## Product first
 
-Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. Its central job is to help someone move from an idea to a polished, testable interface and into real, editable code—while keeping visual decisions in the user's hands and the project under their control. Legacy installation, bridge, and project-format identifiers remain where needed for compatibility; the product folder, repository, package, and active app identity use Orthese Design.
+Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. Its central job is to help someone move from an idea to a polished, testable interface and into real, editable code-while keeping visual decisions in the user's hands and the project under their control. Legacy installation, bridge, and project-format identifiers remain where needed for compatibility; the product folder, repository, package, and active app identity use Orthese Design.
 
 That product journey, not a kit catalog or list of integrations, defines the product ecosystem. It is the models, agents, projects, materials, formats, and tools that make building with Orthese Design more capable without distracting from the studio itself.
 
@@ -18,7 +18,7 @@ Orthese Design is one independently useful product in the Orthese family. [Orthe
 4. Review and apply code changes deliberately, keeping the implementation editable and reversible.
 5. Continue in the user's own repository and workflow, with Orthese Design available for further visual iteration.
 
-The loop should feel like one product, not a handoff between a prompt toy, a design tool, and a code generator. Orthese Design's distinction is the combination of AI-assisted creation, visual control, and a path to usable code—not AI generation alone.
+The loop should feel like one product, not a handoff between a prompt toy, a design tool, and a code generator. Orthese Design's distinction is the combination of AI-assisted creation, visual control, and a path to usable code-not AI generation alone.
 
 ## Initial audience and current readiness
 
@@ -28,7 +28,7 @@ The founder's current assessment is that Orthese Design still falls materially s
 
 ## Product inspiration
 
-These products are references to study for craft, workflow, and ecosystem design—not endorsements, feature commitments, or a checklist to copy. Orthese Design should take useful lessons while building the best-feeling design experience for its own audience.
+These products are references to study for craft, workflow, and ecosystem design-not endorsements, feature commitments, or a checklist to copy. Orthese Design should take useful lessons while building the best-feeling design experience for its own audience.
 
 | Reference | What Orthese Design can learn | Keep distinct |
 |---|---|---|
@@ -37,7 +37,7 @@ These products are references to study for craft, workflow, and ecosystem design
 | [Framer](https://www.framer.com) | High visual polish and an editable canvas that carries a website toward a finished, published experience. | Study the quality and feel of the creation experience; Orthese Design does not need to own hosting, CMS, or publishing. |
 | [Mobbin](https://mobbin.com) | Making real app and site screens, flows, and interactions easy to search and study as design references. | Learn from research and discovery UX; do not treat catalog size or copying patterns as the goal. |
 | [PostHog](https://posthog.com) | A coherent product suite connecting analytics, replay, experiments, flags, feedback, and developer workflows. | Learn from how product feedback can inform iteration; this does not commit Orthese Design to building an analytics platform. |
-| [Vercel's ecosystem](https://vercel.com)—including [Next.js](https://nextjs.org), [v0](https://v0.dev), the [AI SDK](https://ai-sdk.dev), [templates](https://vercel.com/templates), and its [marketplace](https://vercel.com/marketplace) | How distinct tools, open-source projects, AI building blocks, integrations, learning resources, and deployment services can form a recognizable developer ecosystem with clear paths between them. | Learn from the cohesion and quality of the whole ecosystem; Orthese Design should stay independently useful, local-project-first, and deployment-agnostic rather than recreate Vercel's platform. |
+| [Vercel's ecosystem](https://vercel.com)-including [Next.js](https://nextjs.org), [v0](https://v0.dev), the [AI SDK](https://ai-sdk.dev), [templates](https://vercel.com/templates), and its [marketplace](https://vercel.com/marketplace) | How distinct tools, open-source projects, AI building blocks, integrations, learning resources, and deployment services can form a recognizable developer ecosystem with clear paths between them. | Learn from the cohesion and quality of the whole ecosystem; Orthese Design should stay independently useful, local-project-first, and deployment-agnostic rather than recreate Vercel's platform. |
 
 ## What belongs in the ecosystem
 
@@ -54,7 +54,7 @@ These products are references to study for craft, workflow, and ecosystem design
 
 ## Principles
 
-- **The app-building loop is the measure:** Ecosystem work should improve how users create, refine, test, or continue an app—not exist to make the ecosystem look larger.
+- **The app-building loop is the measure:** Ecosystem work should improve how users create, refine, test, or continue an app-not exist to make the ecosystem look larger.
 - **Visual direction stays with the user:** AI can accelerate making and revising interfaces, but the user should be able to inspect, adjust, and approve the result.
 - **The user's project stays theirs:** Keep core work local-first, avoid making an account or Orthese Design-hosted service a prerequisite, and keep credentials out of project and kit files.
 - **Integrate for a reason:** Support a model, agent, library, or service when it removes a meaningful obstacle in the product loop; do not pursue breadth for its own sake.

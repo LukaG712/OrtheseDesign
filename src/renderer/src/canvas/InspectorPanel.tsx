@@ -547,7 +547,7 @@ export function InspectorPanel({
                     >
                       <option value="">System UI (Default)</option>
                       {ORTHESE_DESIGN_DISPLAY_FONTS.map((font) => (
-                        <option key={font.id} value={font.family}>{font.name} — {font.style}</option>
+                        <option key={font.id} value={font.family}>{font.name} - {font.style}</option>
                       ))}
                     </select>
                   </label>
