@@ -150,6 +150,8 @@ type CanvasEditorProps = {
   canvasPrefs?: CanvasPreferences
   exportDefaults?: ExportPreferences
   aiConfig?: AiRequestConfig
+  aiAvailable?: boolean
+  browserEdition?: boolean
   animateCursors?: boolean
   defaultUseAstryx?: boolean
   openAiPromptSignal?: number
@@ -174,6 +176,8 @@ function CanvasEditor({
   canvasPrefs,
   exportDefaults,
   aiConfig,
+  aiAvailable = true,
+  browserEdition = false,
   animateCursors = true,
   defaultUseAstryx = true,
   openAiPromptSignal = 0,
@@ -411,10 +415,12 @@ function CanvasEditor({
     const timeout = window.setTimeout(() => {
       if (recoveryTimeout !== undefined) window.clearTimeout(recoveryTimeout)
       let localOk = true
-      try {
-        window.localStorage.setItem(documentStorageKey, JSON.stringify(document))
-      } catch {
-        localOk = false
+      if (window.frontwork?.platform !== 'web') {
+        try {
+          window.localStorage.setItem(documentStorageKey, JSON.stringify(document))
+        } catch {
+          localOk = false
+        }
       }
       if (storageBridge) {
         void storageBridge.saveDocument(storageProjectId, document)
@@ -440,10 +446,12 @@ function CanvasEditor({
   // Flush document on unmount only when hydrated and modified.
   useEffect(() => () => {
     if (!hydratedRef.current || !hasUserEditedRef.current) return
-    try {
-      window.localStorage.setItem(documentStorageKey, JSON.stringify(documentRef.current))
-    } catch {
-      // Local storage may be unavailable or full.
+    if (window.frontwork?.platform !== 'web') {
+      try {
+        window.localStorage.setItem(documentStorageKey, JSON.stringify(documentRef.current))
+      } catch {
+        // Local storage may be unavailable or full.
+      }
     }
     const storageBridge = window.frontwork?.storage
     if (storageBridge) {
@@ -809,7 +817,7 @@ function CanvasEditor({
       if (exportOpen || diffModalOpen || contextMenu || editingElementId) return
 
       const mod = event.ctrlKey || event.metaKey
-      if (mod && event.key.toLowerCase() === 'j') {
+      if (aiAvailable && mod && event.key.toLowerCase() === 'j') {
         event.preventDefault()
         setPreviewMode(false)
         setAiPromptOpen((open) => !open)
@@ -1165,7 +1173,7 @@ function CanvasEditor({
     event.preventDefault()
     const url = getLocalWebsitePreviewUrl(websitePreviewInput)
     if (!url) {
-      setWebsitePreviewError('Use an HTTP(S) address on localhost, 127.0.0.1, or ::1 that is different from Orthese Design.')
+      setWebsitePreviewError('Use an HTTP(S) address on localhost, 127.0.0.1, or ::1 that is different from Gosseye Design.')
       return
     }
     setWebsitePreviewUrl(url)
@@ -1183,7 +1191,7 @@ function CanvasEditor({
   async function chooseDevelopmentProject() {
     const bridge = window.frontwork
     if (!bridge?.selectDevelopmentProject) {
-      setDevelopmentServerStatus({ state: 'error', message: 'Project selection requires the Orthese Design desktop app.' })
+      setDevelopmentServerStatus({ state: 'error', message: 'Project selection requires the Gosseye Design desktop app.' })
       return
     }
     setChoosingProject(true)
@@ -1217,7 +1225,7 @@ function CanvasEditor({
     if (!developmentProject || !command) return
     const bridge = window.frontwork
     if (!bridge?.startDevelopmentServer) {
-      setDevelopmentServerStatus({ state: 'error', message: 'Starting a dev server requires the Orthese Design desktop app.' })
+      setDevelopmentServerStatus({ state: 'error', message: 'Starting a dev server requires the Gosseye Design desktop app.' })
       return
     }
     if (!window.confirm(`Run “${command}” in “${developmentProject.name}”? This command is executed by your system shell with your user permissions. Only run commands from projects you trust.`)) return
@@ -1236,7 +1244,7 @@ function CanvasEditor({
   async function stopDevelopmentServer() {
     const bridge = window.frontwork
     if (!bridge?.stopDevelopmentServer) {
-      setDevelopmentServerStatus({ state: 'error', message: 'Stopping the dev server requires the Orthese Design desktop app.' })
+      setDevelopmentServerStatus({ state: 'error', message: 'Stopping the dev server requires the Gosseye Design desktop app.' })
       return
     }
     try {
@@ -1315,11 +1323,11 @@ function CanvasEditor({
   }
 
   useEffect(() => {
-    if (openAiPromptSignal > 0) {
+    if (aiAvailable && openAiPromptSignal > 0) {
       setPreviewMode(false)
       setAiPromptOpen(true)
     }
-  }, [openAiPromptSignal])
+  }, [aiAvailable, openAiPromptSignal])
 
   useEffect(() => () => {
     choreographyTimersRef.current.forEach((id) => window.clearTimeout(id))
@@ -1437,7 +1445,7 @@ function CanvasEditor({
   async function handleGenerateCanvas(prompt: string, options: AiPromptOptions = { mode: 'new-frame', useAstryx: true }) {
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setAiPromptError('AI canvas generation requires the Orthese Design desktop app.')
+      setAiPromptError('AI canvas generation requires the Gosseye Design desktop app.')
       return
     }
     setAiGenerating(true)
@@ -1557,7 +1565,7 @@ function CanvasEditor({
     if (!targetFrame) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setCritiqueError('AI critique requires the Orthese Design desktop app.')
+      setCritiqueError('AI critique requires the Gosseye Design desktop app.')
       return
     }
     setCritiqueBusy(true)
@@ -1716,7 +1724,7 @@ function CanvasEditor({
               <div className="preview-controls">
                 <div className="preview-source-buttons" role="toolbar" aria-label="Preview source">
                   <button aria-pressed={previewSource === 'design'} onClick={() => setPreviewSource('design')}>Design</button>
-                  <button aria-label="Website preview" aria-pressed={previewSource === 'website'} onClick={() => setPreviewSource('website')}>Website</button>
+                  {!browserEdition && <button aria-label="Website preview" aria-pressed={previewSource === 'website'} onClick={() => setPreviewSource('website')}>Website</button>}
                 </div>
                 {previewSource === 'design' ? <>
                   <label className="preview-page-picker">
@@ -2151,7 +2159,7 @@ function CanvasEditor({
                                     { id: 'back', label: 'Send backward', shortcut: '[', onRun: () => moveElementOrder(element.id, 'down') },
                                     { id: 'lock', label: element.locked ? 'Unlock layer' : 'Lock layer', onRun: () => updateElement(element.id, { locked: !element.locked }) },
                                     { id: 'hide', label: 'Hide layer', onRun: () => updateElement(element.id, { visible: false }) },
-                                    { id: 'ai', label: '✦ Ask AI to refine frame', shortcut: 'Ctrl+J', onRun: () => setAiPromptOpen(true) },
+                                    ...(aiAvailable ? [{ id: 'ai', label: '✦ Ask AI to refine frame', shortcut: 'Ctrl+J', onRun: () => setAiPromptOpen(true) }] : []),
                                     ...(onSaveComponent ? [{
                                       id: 'save-lib',
                                       label: 'Save to Library',
@@ -2313,20 +2321,22 @@ function CanvasEditor({
 
           {!previewMode && (
             <div className="canvas-floating-overlay">
-              <AiPromptBar
-                open={aiPromptOpen}
-                busy={aiGenerating}
-                error={aiPromptError}
-                providerLabel={providerLabel}
-                activeFrameName={selectedFrame?.name}
-                initialPrompt={initialAiPrompt}
-                onConsumeInitialPrompt={onConsumeInitialAiPrompt}
-                recentPrompts={recentPrompts}
-                defaultUseAstryx={defaultUseAstryx}
-                onSubmit={(prompt, options) => void handleGenerateCanvas(prompt, options)}
-                onClose={() => setAiPromptOpen(false)}
-                onOpenSettings={onOpenSettings}
-              />
+              {aiAvailable && (
+                <AiPromptBar
+                  open={aiPromptOpen}
+                  busy={aiGenerating}
+                  error={aiPromptError}
+                  providerLabel={providerLabel}
+                  activeFrameName={selectedFrame?.name}
+                  initialPrompt={initialAiPrompt}
+                  onConsumeInitialPrompt={onConsumeInitialAiPrompt}
+                  recentPrompts={recentPrompts}
+                  defaultUseAstryx={defaultUseAstryx}
+                  onSubmit={(prompt, options) => void handleGenerateCanvas(prompt, options)}
+                  onClose={() => setAiPromptOpen(false)}
+                  onOpenSettings={onOpenSettings}
+                />
+              )}
 
               <div className="canvas-floating-dock" role="toolbar" aria-label="Add to canvas">
                 <button className="dock-tool-button" onClick={addFrame} title="Add frame"><span>▣</span> Frame</button>
@@ -2343,15 +2353,19 @@ function CanvasEditor({
                   <span>💬</span> {commentMode ? 'Click frame…' : 'Comment'}
                 </button>
                 <span className="toolbar-divider" aria-hidden="true" />
-                <button
-                  className={`dock-tool-button dock-ai-button${aiPromptOpen ? ' is-active' : ''}`}
-                  aria-pressed={aiPromptOpen}
-                  onClick={() => setAiPromptOpen((open) => !open)}
-                  title="Ask AI to generate canvas (Ctrl+J)"
-                >
-                  <span>✦</span> Ask AI
-                </button>
-                <span className="toolbar-divider" aria-hidden="true" />
+                {aiAvailable && (
+                  <>
+                    <button
+                      className={`dock-tool-button dock-ai-button${aiPromptOpen ? ' is-active' : ''}`}
+                      aria-pressed={aiPromptOpen}
+                      onClick={() => setAiPromptOpen((open) => !open)}
+                      title="Ask AI to generate canvas (Ctrl+J)"
+                    >
+                      <span>✦</span> Ask AI
+                    </button>
+                    <span className="toolbar-divider" aria-hidden="true" />
+                  </>
+                )}
                 <button className="dock-tool-button dock-icon-only" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo(history)} onClick={undo}><span>↶</span></button>
                 <button className="dock-tool-button dock-icon-only" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo(history)} onClick={redo}><span>↷</span></button>
               </div>
@@ -2385,11 +2399,12 @@ function CanvasEditor({
             critique={critique}
             critiqueBusy={critiqueBusy}
             critiqueError={critiqueError}
-            onRunCritique={() => void handleRunCritique()}
-            onApplySuggestion={handleApplySuggestion}
-            onAutoPolishAll={handleAutoPolishAll}
-            onOpenAiPrompt={() => { setPreviewMode(false); setAiPromptOpen(true) }}
+            onRunCritique={aiAvailable ? () => void handleRunCritique() : undefined}
+            onApplySuggestion={aiAvailable ? handleApplySuggestion : undefined}
+            onAutoPolishAll={aiAvailable ? handleAutoPolishAll : undefined}
+            onOpenAiPrompt={aiAvailable ? () => { setPreviewMode(false); setAiPromptOpen(true) } : undefined}
             onOpenSettings={onOpenSettings}
+            aiAvailable={aiAvailable}
             onSelectElement={(id) => select({ type: 'element', id })}
           />
         )}

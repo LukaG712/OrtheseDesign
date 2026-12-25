@@ -28,6 +28,7 @@ type SettingsSection = 'general' | 'canvas' | 'ai' | 'export' | 'shortcuts'
 type SettingsViewProps = {
   settings: WorkspaceSettings
   onChange: (settings: WorkspaceSettings) => void
+  aiAvailable?: boolean
 }
 
 const MCP_CONFIG_SNIPPET = JSON.stringify({
@@ -65,7 +66,7 @@ const SECTIONS: { id: SettingsSection; label: string; icon: string }[] = [
   { id: 'shortcuts', label: 'Shortcuts & Data', icon: '⌘' }
 ]
 
-export function SettingsView({ settings, onChange }: SettingsViewProps) {
+export function SettingsView({ settings, onChange, aiAvailable = true }: SettingsViewProps) {
   const [activeSection, setActiveSection] = useState<SettingsSection>('general')
   const [shortcutQuery, setShortcutQuery] = useState('')
   const [dataMessage, setDataMessage] = useState('')
@@ -142,13 +143,18 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
     }
   }, [])
 
+  const availableSections = aiAvailable ? SECTIONS : SECTIONS.filter((section) => section.id !== 'ai')
+  const availableShortcuts = aiAvailable
+    ? KEYBOARD_SHORTCUTS
+    : KEYBOARD_SHORTCUTS.filter((shortcut) => shortcut.action !== 'Toggle AI Canvas Generator prompt bar')
+
   const filteredShortcuts = useMemo(() => {
     const q = shortcutQuery.trim().toLowerCase()
-    if (!q) return KEYBOARD_SHORTCUTS
-    return KEYBOARD_SHORTCUTS.filter((s) =>
+    if (!q) return availableShortcuts
+    return availableShortcuts.filter((s) =>
       `${s.keys} ${s.action} ${s.scope}`.toLowerCase().includes(q)
     )
-  }, [shortcutQuery])
+  }, [availableShortcuts, shortcutQuery])
 
   const aiUsageTotals = useMemo(() => aiUsage.reduce((totals, record) => ({
     requests: totals.requests + record.requests,
@@ -287,7 +293,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   async function handleRefreshSkills() {
     const skillsBridge = window.frontwork?.skills
     if (!skillsBridge) {
-      setSkillsStatus('Skill scanning runs in the Orthese Design desktop app.')
+      setSkillsStatus('Skill scanning runs in the Gosseye Design desktop app.')
       return
     }
     try {
@@ -313,7 +319,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   async function handleSaveCustomSkill() {
     const skillsBridge = window.frontwork?.skills
     if (!skillsBridge) {
-      setSkillsStatus('Saving custom SKILL.md files requires the Orthese Design desktop app.')
+      setSkillsStatus('Saving custom SKILL.md files requires the Gosseye Design desktop app.')
       return
     }
     try {
@@ -422,7 +428,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
   }
 
   function handleResetDefaults() {
-    if (!window.confirm('Reset all Orthese Design settings to their default values? (Your saved projects and OS-keychain API keys will not be deleted.)')) return
+    if (!window.confirm('Reset all Gosseye Design settings to their default values? (Your saved projects and OS-keychain API keys will not be deleted.)')) return
     onChange({ ...defaultSettings })
     setDataMessage('Settings reset to defaults.')
   }
@@ -456,7 +462,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
           hasUpdate: false,
           latestVersion: result.latestVersion,
           releaseUrl: result.releaseUrl,
-          message: `You're up to date on Orthese Design v${result.currentVersion}.`
+          message: `You're up to date on Gosseye Design v${result.currentVersion}.`
         })
       }
     } catch {
@@ -495,7 +501,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
 
       <div className="settings-shell">
         <nav className="settings-nav" role="tablist" aria-label="Settings sections">
-          {SECTIONS.map((section) => (
+          {availableSections.map((section) => (
             <button
               key={section.id}
               type="button"
@@ -596,7 +602,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Software Updates</h2>
-                  <p>Check GitHub Releases for newer Orthese Design desktop installers.</p>
+                  <p>Check GitHub Releases for newer Gosseye Design desktop installers.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <div className="settings-key-row">
@@ -642,7 +648,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Security &amp; Sandbox</h2>
-                  <p>Active desktop isolation and local-first privacy protections enforced by Orthese Design.</p>
+                  <p>Active desktop isolation and local-first privacy protections enforced by Gosseye Design.</p>
                 </div>
                 <div className="security-badge-grid" role="list" aria-label="Active security protections">
                   <span className="security-pill" role="listitem">✓ Context Isolation &amp; Sandbox</span>
@@ -733,7 +739,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>Autosave</h2>
-                  <p>How quickly Orthese Design writes canvas edits to local atomic storage after you stop editing.</p>
+                  <p>How quickly Gosseye Design writes canvas edits to local atomic storage after you stop editing.</p>
                 </div>
                 <label className="settings-field">
                   <span>Autosave debounce</span>
@@ -819,7 +825,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                     </div>
                     {provider === 'junie' && (
                       <span className="settings-inline-note">
-                        Junie Lite uses your JetBrains Account sign-in (leave API key blank &amp; model as <code>auto</code>). Install via <code>npm install -g @jetbrains/junie-cli</code> or <code>curl -fsSL https://junie.jetbrains.com/install.sh | bash</code>, then run <code>junie</code> once to sign in. Orthese Design MCP also works in <code>~/.junie/mcp/mcp.json</code>.
+                        Junie Lite uses your JetBrains Account sign-in (leave API key blank &amp; model as <code>auto</code>). Install via <code>npm install -g @jetbrains/junie-cli</code> or <code>curl -fsSL https://junie.jetbrains.com/install.sh | bash</code>, then run <code>junie</code> once to sign in. Gosseye Design MCP is also available with the legacy <code>orthese-design</code> server ID in <code>~/.junie/mcp/mcp.json</code>.
                       </span>
                     )}
                     {keyMessage && <span className="settings-inline-note" role="status">{keyMessage}</span>}
@@ -935,7 +941,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
                 <div>
                   <h2>Agent Skills (SKILL.md)</h2>
                   <p>
-                    Active skills are automatically injected into AI canvas generation, critique, themes, live code edits, and Junie CLI (<code>--skill-location</code>). Discovers skills in Orthese Design, <code>~/.junie/skills</code>, and your project&apos;s <code>skills/</code>, <code>.junie/skills/</code>, or <code>.claude/skills/</code> folders.
+                    Active skills are automatically injected into AI canvas generation, critique, themes, live code edits, and Junie CLI (<code>--skill-location</code>). Discovers skills in Gosseye Design, <code>~/.junie/skills</code>, and your project&apos;s <code>skills/</code>, <code>.junie/skills/</code>, or <code>.claude/skills/</code> folders.
                   </p>
                 </div>
                 <div style={{ display: 'grid', gap: 12 }}>
@@ -1117,7 +1123,7 @@ export function SettingsView({ settings, onChange }: SettingsViewProps) {
               <div className="settings-group">
                 <div>
                   <h2>MCP Server (t3code &amp; coding agents)</h2>
-                  <p>Connect Orthese Design directly to t3code or any MCP client to read projects, insert UI Kit components, export React + Tailwind code, and preview JSX diffs locally.</p>
+                  <p>Connect Gosseye Design directly to t3code or any MCP client to read projects, insert UI Kit components, export React + Tailwind code, and preview JSX diffs locally.</p>
                 </div>
                 <div style={{ display: 'grid', gap: 8 }}>
                   <pre className="mcp-config-block"><code>{MCP_CONFIG_SNIPPET}</code></pre>

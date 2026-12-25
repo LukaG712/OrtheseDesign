@@ -27,5 +27,5 @@
       "next/navigation": ["src/renderer/src/shims/next-navigation.ts"]
     }
   },
-  "include": ["electron.vite.config.ts", "vitest.config.ts", "viteVendorPlugin.ts", "src"]
+  "include": ["electron.vite.config.ts", "vite.web.config.ts", "vitest.config.ts", "viteVendorPlugin.ts", "src"]
 }

@@ -10,8 +10,8 @@ import { BUILTIN_UI_LIBRARY } from '../../shared/uiLibraryCatalog'
 import { getAstryxTheme } from './astryxThemes'
 import CanvasEditor from './CanvasEditor'
 import { CommandPalette, type CommandItem } from './components/CommandPalette'
+import { DashboardView } from './components/DashboardView'
 import { DashboardSidebar, type SidebarView } from './components/DashboardSidebar'
-import { HomeView } from './components/HomeView'
 import { SettingsView } from './components/SettingsView'
 import { LibrariesView, ProjectsView } from './WorkspaceViews'
 import {
@@ -307,10 +307,12 @@ function App() {
     const newId = createWorkspaceId('project')
     const imported: Project = { id: newId, name, createdAt: now, updatedAt: now }
     const titledDoc: CanvasDocument = { ...importedDocument, title: name }
-    try {
-      window.localStorage.setItem(`frontwork.project.${newId}.canvas.v1`, JSON.stringify(titledDoc))
-    } catch {
-      // Ignore localStorage quota errors.
+    if (window.frontwork?.platform !== 'web') {
+      try {
+        window.localStorage.setItem(`frontwork.project.${newId}.canvas.v1`, JSON.stringify(titledDoc))
+      } catch {
+        // Ignore localStorage quota errors.
+      }
     }
     void window.frontwork?.storage?.saveDocument(newId, titledDoc).catch(() => undefined)
     updateProjects([imported, ...projectsRef.current])
@@ -549,6 +551,7 @@ function App() {
 
   const [isMaximized, setIsMaximized] = useState(false)
   const isMac = window.frontwork?.platform === 'darwin'
+  const isBrowserEdition = window.frontwork?.platform === 'web'
 
   useEffect(() => {
     const wc = window.frontwork?.windowControls
@@ -570,19 +573,19 @@ function App() {
 
   return (
     <Theme theme={getAstryxTheme(activeAstryxTheme)} mode="dark">
-      <div className="desktop-frame">
+      <div className={`desktop-frame${isBrowserEdition ? ' is-browser-edition' : ''}`}>
         <div
-          className={`app-titlebar${isMac ? ' is-mac' : ''}`}
+          className={`app-titlebar${isMac ? ' is-mac' : ''}${activeView === 'Home' ? ' is-dashboard-hidden' : ''}${isBrowserEdition ? ' is-browser-edition' : ''}`}
           onDoubleClick={() => void window.frontwork?.windowControls?.toggleMaximize()}
         >
           <div className="titlebar-menus">
-            <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Home')}>Orthese Design</button>
+            <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Home')}>Gosseye Design</button>
             <button type="button" className="titlebar-menu-btn" onClick={() => setActiveView('Projects')}>Workspace</button>
             <button type="button" className="titlebar-menu-btn" onClick={toggleSidebar}>View</button>
             <button type="button" className="titlebar-menu-btn" onClick={() => setPaletteOpen(true)}>Commands</button>
           </div>
           <div className="titlebar-drag-spacer" />
-          {!isMac && (
+          {!isMac && !isBrowserEdition && (
             <div className="titlebar-window-controls" aria-label="Window controls">
               <button
                 type="button"
@@ -612,7 +615,22 @@ function App() {
           )}
         </div>
 
-        <div className={`app-shell${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}`}>
+        <div className={`app-shell${sidebarCollapsed ? ' is-sidebar-collapsed' : ''}${isBrowserEdition && activeView === 'Canvas' ? ' is-editor-view' : ''}`}>
+        {activeView === 'Home' ? (
+          <DashboardView
+            workspaceName={settings.workspaceName}
+            projects={projects}
+            onNavigate={setActiveView}
+            onOpenProject={openProject}
+            onOpenScratchpad={() => {
+              setActiveProjectId(null)
+              setActiveView('Canvas')
+            }}
+            onCreateProject={createProject}
+            onOpenPalette={() => setPaletteOpen(true)}
+          />
+        ) : (
+          <>
         <DashboardSidebar
           activeView={activeView}
           onNavigate={setActiveView}
@@ -626,6 +644,7 @@ function App() {
           onOpenPalette={() => setPaletteOpen(true)}
           onCreateProject={createProject}
           onOpenProject={openProject}
+          aiAvailable={!isBrowserEdition}
           onOpenAiAssistant={() => {
             setActiveView('Canvas')
             setOpenAiPromptSignal((n) => n + 1)
@@ -633,18 +652,29 @@ function App() {
         />
 
         <main className="main-area">
-          <header className="topbar">
-            <div className="breadcrumb">
-              <span>{settings.workspaceName || 'Workspace'}</span>
-              <span className="breadcrumb-divider">/</span>
-              {activeView}
-              {activeProject && activeView === 'Canvas' && (
-                <>
-                  <span className="breadcrumb-divider">/</span>
-                  {activeProject.name}
-                </>
-              )}
-            </div>
+          <header className={`topbar${isBrowserEdition ? ' is-browser-edition' : ''}`}>
+            {isBrowserEdition && activeView === 'Canvas' ? (
+              <nav className="browser-document-tabs" aria-label="Workspace tabs">
+                <button type="button" className="browser-document-tab" role="tab" aria-selected="false" onClick={() => setActiveView('Home')}>
+                  <span aria-hidden="true">▦</span> Dashboard
+                </button>
+                <button type="button" className="browser-document-tab is-active" role="tab" aria-selected="true" onClick={() => setActiveView('Canvas')}>
+                  <span aria-hidden="true">▱</span> {activeProject?.name || 'Scratchpad'}
+                </button>
+              </nav>
+            ) : (
+              <div className="breadcrumb">
+                <span>{settings.workspaceName || 'Workspace'}</span>
+                <span className="breadcrumb-divider">/</span>
+                {activeView}
+                {activeProject && activeView === 'Canvas' && (
+                  <>
+                    <span className="breadcrumb-divider">/</span>
+                    {activeProject.name}
+                  </>
+                )}
+              </div>
+            )}
 
             <button
               type="button"
@@ -653,56 +683,22 @@ function App() {
               onClick={() => setPaletteOpen(true)}
             >
               <span aria-hidden="true">⌕</span>
-              <span>Search commands, Astryx, UI kit, AI…</span>
+              <span>{isBrowserEdition ? 'Search commands, Astryx, UI kit…' : 'Search commands, Astryx, UI kit, AI…'}</span>
               <kbd className="command-kbd">Ctrl+K</kbd>
             </button>
 
             <div className="topbar-actions">
+              {isBrowserEdition && (
+                <span className="browser-edition-notice" role="note" title="Projects are stored in this browser. Local code access, live website preview, AI, MCP, the remote kit registry, and OS-backed key storage remain desktop features.">
+                  Browser edition
+                </span>
+              )}
               <Badge label={`Astryx · ${activeAstryxMeta.name}`} variant="neutral" />
               <button className="avatar-button" aria-label="Open settings" onClick={() => setActiveView('Settings')}>{workspaceInitial}</button>
             </div>
           </header>
 
-          {activeView === 'Home' ? (
-            <HomeView
-              onNavigate={setActiveView}
-              projects={projects}
-              onOpenProject={openProject}
-              onStartAi={(promptText, useAstryxChoice) => {
-                if (typeof useAstryxChoice === 'boolean') {
-                  setSettings((s) => ({
-                    ...s,
-                    assistant: {
-                      enabled: true,
-                      provider: aiConfig.provider,
-                      endpointUrl: aiConfig.baseUrl ?? '',
-                      model: aiConfig.model,
-                      ...(s.assistant ?? {}),
-                      defaultUseAstryx: useAstryxChoice
-                    }
-                  }))
-                }
-                setInitialAiPrompt(promptText ?? '')
-                setActiveView('Canvas')
-                setOpenAiPromptSignal((n) => n + 1)
-              }}
-              providerLabel={AI_PROVIDER_PRESETS[aiConfig.provider]?.label ?? 'AI'}
-              modelLabel={aiConfig.model.split('/').pop() ?? aiConfig.model}
-              activeAstryxName={activeAstryxMeta.name}
-              useAstryx={settings.assistant?.defaultUseAstryx ?? true}
-              onToggleUseAstryx={() => setSettings((s) => ({
-                ...s,
-                assistant: {
-                  enabled: true,
-                  provider: aiConfig.provider,
-                  endpointUrl: aiConfig.baseUrl ?? '',
-                  model: aiConfig.model,
-                  ...(s.assistant ?? {}),
-                  defaultUseAstryx: !(s.assistant?.defaultUseAstryx ?? true)
-                }
-              }))}
-            />
-          ) : activeView === 'Canvas' ? (
+          {activeView === 'Canvas' ? (
             <CanvasEditor
               key={activeProject?.id ?? 'scratch'}
               projectId={activeProject?.id}
@@ -716,6 +712,8 @@ function App() {
               canvasPrefs={settings.canvas}
               exportDefaults={settings.exportDefaults}
               aiConfig={aiConfig}
+              aiAvailable={!isBrowserEdition}
+              browserEdition={isBrowserEdition}
               animateCursors={animateCursors}
               defaultUseAstryx={settings.assistant?.defaultUseAstryx ?? true}
               openAiPromptSignal={openAiPromptSignal}
@@ -744,6 +742,7 @@ function App() {
               spacingTokens={spacingTokens}
               radiusTokens={radiusTokens}
               activeAstryxTheme={activeAstryxTheme}
+              browserEdition={isBrowserEdition}
               aiConfig={aiConfig}
               onCreateComponent={createComponent}
               onDeleteComponent={(component) => updateComponents(components.filter((item) => item.id !== component.id))}
@@ -753,18 +752,24 @@ function App() {
               onUpdateToken={updateTokenValue}
               onImportW3cTokens={importW3cTokens}
               onInstallKitPack={installKitPack}
-              onApplyAiTheme={applyAiTheme}
+              onApplyAiTheme={isBrowserEdition ? undefined : applyAiTheme}
               onSelectAstryxTheme={selectAstryxTheme}
               onImportAstryxThemeTokens={importAstryxThemeTokens}
               onDeleteToken={(token) => updateTokens(tokens.filter((item) => item.id !== token.id))}
               onOpenSettings={() => setActiveView('Settings')}
             />
           ) : (
-            <SettingsView settings={settings} onChange={setSettings} />
+            <SettingsView settings={settings} onChange={setSettings} aiAvailable={!isBrowserEdition} />
           )}
         </main>
+          </>
+        )}
 
-        <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
+        <CommandPalette
+          open={paletteOpen}
+          commands={isBrowserEdition ? commands.filter((command) => command.group !== 'AI') : commands}
+          onClose={() => setPaletteOpen(false)}
+        />
         </div>
       </div>
     </Theme>

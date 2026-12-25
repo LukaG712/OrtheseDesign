@@ -1,4 +1,4 @@
-name: Orthese Design Release
+name: Gosseye Design Release
 
 on:
   push:
@@ -66,7 +66,7 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: orthese-design-${{ matrix.os }}
+          name: gosseye-design-${{ matrix.os }}
           path: |
             dist/*.exe
             dist/*.AppImage
@@ -111,7 +111,7 @@ jobs:
       - name: Upload macOS build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: orthese-design-macos-15
+          name: gosseye-design-macos-15
           path: dist/*.dmg
           if-no-files-found: error
 

@@ -1,3 +1,4 @@
+import './browserBridge'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import '@astryxdesign/core/astryx.css'
@@ -42,7 +43,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, Error
     if (this.state.error) {
       return (
         <div style={{ padding: 32, minHeight: '100vh', fontFamily: 'system-ui, sans-serif', color: '#ececf0', background: '#09090b' }}>
-          <h1 style={{ margin: '0 0 8px', fontSize: 20 }}>Orthese Design encountered a render error</h1>
+          <h1 style={{ margin: '0 0 8px', fontSize: 20 }}>Gosseye Design encountered a render error</h1>
           <p style={{ margin: '0 0 12px', color: '#a1a1aa', fontSize: 13 }}>{this.state.error.message}</p>
           <pre style={{ padding: 12, borderRadius: 8, background: '#16161b', color: '#ececf0', border: '1px solid rgba(255, 255, 255, 0.1)', overflow: 'auto', fontSize: 12 }}>
             {this.state.error.stack}

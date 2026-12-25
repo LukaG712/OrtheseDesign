@@ -40,7 +40,7 @@ export function StudioComposer({
   }
 
   return (
-    <div className="studio-composer" role="region" aria-label="Orthese Design Studio Prompt Composer">
+    <div className="studio-composer" role="region" aria-label="Gosseye Design Studio Prompt Composer">
       <div className="studio-composer-input-wrap">
         <textarea
           aria-label="Describe a screen or component for AI agents to build"

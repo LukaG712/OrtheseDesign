@@ -47,7 +47,7 @@ const legacyUserDataDirectory = visualAuditUserDataDirectory
   ? resolve(visualAuditUserDataDirectory)
   : join(app.getPath('appData'), 'frontwork')
 mkdirSync(legacyUserDataDirectory, { recursive: true })
-app.setName('Orthese Design')
+app.setName('Gosseye Design')
 app.setPath('userData', legacyUserDataDirectory)
 
 const gotSingleInstanceLock =
@@ -506,7 +506,7 @@ handleTrustedIpc('skills:save', async (_event, input: { name?: unknown; descript
 
 handleTrustedIpc('skills:delete', async (_event, skillId: unknown) => {
   if (typeof skillId !== 'string' || !skillId.startsWith('custom:')) {
-    return { ok: false, error: 'Only custom skills created in Orthese Design can be deleted here.' }
+    return { ok: false, error: 'Only custom skills created in Gosseye Design can be deleted here.' }
   }
   const slug = skillId.slice('custom:'.length)
   if (!isSafeProjectId(slug)) {
@@ -763,8 +763,8 @@ handleTrustedIpc('updates:download-and-restart', async (_event, downloadUrl: str
     broadcast('updates:progress', {
       percent: 100,
       status: result.cached
-        ? 'Using cached installer - restarting Orthese Design…'
-        : 'Restarting Orthese Design to apply update…'
+        ? 'Using cached installer - restarting Gosseye Design…'
+        : 'Restarting Gosseye Design to apply update…'
     })
 
     if (process.platform === 'win32') {
@@ -1008,7 +1008,7 @@ function createWindow() {
     height: 960,
     minWidth: 980,
     minHeight: 680,
-    title: 'Orthese Design',
+    title: 'Gosseye Design',
     icon: existsSync(iconPath) ? iconPath : undefined,
     backgroundColor: '#09090b',
     frame: isMac,
@@ -1027,7 +1027,7 @@ function createWindow() {
     window.setMenuBarVisibility(false)
   }
 
-  // Block popups and unauthorized top-level navigations away from Orthese Design's own entry URL.
+  // Block popups and unauthorized top-level navigations away from Gosseye Design's own entry URL.
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event, targetUrl) => {
     if (!isTrustedAppUrl(targetUrl)) {
@@ -1043,10 +1043,10 @@ function createWindow() {
   })
 
   window.webContents.on('preload-error', (_event, preloadPath, error) => {
-    console.error(`[Orthese Design] Preload error (${preloadPath}):`, error)
+    console.error(`[Gosseye Design] Preload error (${preloadPath}):`, error)
   })
   window.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
-    console.error(`[Orthese Design] Failed to load ${validatedURL}: ${errorCode} ${errorDescription}`)
+    console.error(`[Gosseye Design] Failed to load ${validatedURL}: ${errorCode} ${errorDescription}`)
   })
 
   // Strictly confine embedded <webview> previews to loopback origins and our minimal previewPreload.
@@ -1075,7 +1075,7 @@ if (gotSingleInstanceLock) {
       session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
         const allowed = isAllowedVisualAuditUrl(details.url)
         if (!allowed) {
-          console.error(`[Orthese Design visual audit] Blocked non-loopback request: ${details.url}`)
+          console.error(`[Gosseye Design visual audit] Blocked non-loopback request: ${details.url}`)
           const reportPath = process.env.ORTHESE_DESIGN_VISUAL_AUDIT_BLOCKED_REQUESTS_PATH
           if (reportPath) appendFileSync(reportPath, `${details.url}\n`)
         }

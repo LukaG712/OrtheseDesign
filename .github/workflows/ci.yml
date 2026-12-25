@@ -1,4 +1,4 @@
-name: Orthese Design CI (Multi-OS)
+name: Gosseye Design CI (Multi-OS)
 
 on:
   push:

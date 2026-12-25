@@ -21,25 +21,47 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('Orthese Design workspace', () => {
-  it('offers a manual canvas before optional AI assistance', async () => {
+describe('Gosseye Design workspace', () => {
+  it('shows the recents dashboard and starts a new canvas from New file', async () => {
     const user = userEvent.setup()
     render(<App />)
 
-    const manualEntry = screen.getByRole('button', { name: /Start with a blank canvas/ })
-    const aiAssistance = screen.getByRole('region', { name: 'Optional AI assistance' })
-    expect(manualEntry.compareDocumentPosition(aiAssistance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole('textbox', { name: 'Describe a screen or component for AI agents to build' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Recents' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Scratchpad' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'New file' })).toBeTruthy()
 
-    await user.click(manualEntry)
+    await user.click(screen.getByRole('button', { name: 'New file' }))
     expect(screen.getByLabelText('Design name')).toBeTruthy()
+  })
+
+  it('keeps canvas editing available while hiding desktop-only browser edition actions', async () => {
+    const user = userEvent.setup()
+    window.frontwork.platform = 'web'
+    render(<App />)
+
+    expect(screen.getByRole('heading', { name: 'Recents' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Optional AI assistance' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'AI Assistant' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Scratchpad' }))
+    expect(screen.getByRole('note').textContent).toContain('Browser edition')
+    expect(screen.getByRole('button', { name: 'Gosseye Design' }).closest('.app-titlebar')?.classList.contains('is-browser-edition')).toBe(true)
+    expect(screen.getByRole('note').classList.contains('browser-edition-notice')).toBe(true)
+    expect(screen.getByRole('toolbar', { name: 'Add to canvas' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Ask AI/ })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'AI ✦' })).toBeNull()
+    expect(screen.getByRole('tab', { name: /Dashboard/ })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: /Scratchpad/ }).getAttribute('aria-selected')).toBe('true')
+
+    await user.click(screen.getByRole('tab', { name: /Dashboard/ }))
+    expect(screen.getByRole('heading', { name: 'Recents' })).toBeTruthy()
   })
 
   it('imports a Research handoff as an editable project', async () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    await user.click(screen.getByRole('button', { name: 'Files' }))
     const handoff = {
       format: 'orthese-handoff',
       version: 1,
@@ -71,14 +93,14 @@ describe('Orthese Design workspace', () => {
     )
   })
 
-  it('imports Library references from a portable Orthese project package', async () => {
+  it('imports Library references from a portable Gosseye project package', async () => {
     const user = userEvent.setup()
     window.localStorage.setItem('frontwork.library.tokens.v1', JSON.stringify([
       { id: 'brand-accent', name: 'Existing accent', value: '#112233' }
     ]))
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    await user.click(screen.getByRole('button', { name: 'Files' }))
     const designDocument = createDefaultDocument('Brand system canvas')
     designDocument.pages[0].elements = [{
       id: 'heading',
@@ -155,7 +177,7 @@ describe('Orthese Design workspace', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Projects' }))
+    await user.click(screen.getByRole('button', { name: 'Files' }))
     await user.click(screen.getByRole('button', { name: 'New project' }))
     const designName = screen.getByLabelText('Design name') as HTMLInputElement
     expect(designName.value).toBe('Untitled project')
@@ -182,7 +204,7 @@ describe('Orthese Design workspace', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    await user.click(screen.getByRole('button', { name: 'Libraries' }))
+    await user.click(screen.getByRole('button', { name: 'Learn' }))
     await user.click(screen.getByRole('button', { name: 'Add Primary button to canvas' }))
     expect(screen.getByRole('button', { name: 'Primary button, select and drag' })).toBeTruthy()
 

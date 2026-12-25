@@ -18,6 +18,7 @@ export interface DashboardSidebarProps {
   onOpenPalette: () => void
   onCreateProject: () => void
   onOpenProject: (project: Project) => void
+  aiAvailable?: boolean
   onOpenAiAssistant: () => void
 }
 
@@ -176,12 +177,13 @@ export function DashboardSidebar({
   onOpenPalette,
   onCreateProject,
   onOpenProject,
+  aiAvailable = true,
   onOpenAiAssistant
 }: DashboardSidebarProps) {
   const [activeTab, setActiveTab] = useState<SidebarTabKey>('home')
   const [projectsTreeOpen, setProjectsTreeOpen] = useState(true)
 
-  const displayWorkspace = workspaceName.trim() || 'Orthese Design Studio'
+  const displayWorkspace = workspaceName.trim() || 'Gosseye Design Studio'
 
   const tabs: { key: SidebarTabKey; label: string; icon: ReactNode }[] = [
     { key: 'home', label: 'Home', icon: <IconHome /> },
@@ -204,8 +206,8 @@ export function DashboardSidebar({
             type="button"
             className="bui-avatar-btn"
             onClick={() => onNavigate('Home')}
-            aria-label="Orthese Design home"
-            title="Orthese Design"
+            aria-label="Gosseye Design home"
+            title="Gosseye Design"
           >
             <OrtheseBrandMark size={20} />
           </button>
@@ -300,13 +302,13 @@ export function DashboardSidebar({
             type="button"
             className="bui-profile-row"
             onClick={() => onNavigate('Home')}
-            aria-label="Orthese Design home"
+            aria-label="Gosseye Design home"
           >
             <span className="bui-avatar-ring">
               <OrtheseBrandMark size={20} />
             </span>
             <span className="bui-profile-meta">
-              <span className="bui-profile-name">Orthese Design</span>
+              <span className="bui-profile-name">Gosseye Design</span>
               <span className="bui-profile-sub">{displayWorkspace}</span>
             </span>
           </button>
@@ -419,12 +421,14 @@ export function DashboardSidebar({
                   <span className="bui-nav-text">New canvas</span>
                 </span>
               </button>
-              <button type="button" className="bui-nav-row" onClick={onOpenAiAssistant}>
-                <span className="bui-nav-left">
-                  <span className="bui-nav-icon"><IconSparkle /></span>
-                  <span className="bui-nav-text">AI Assistant</span>
-                </span>
-              </button>
+              {aiAvailable && (
+                <button type="button" className="bui-nav-row" onClick={onOpenAiAssistant}>
+                  <span className="bui-nav-left">
+                    <span className="bui-nav-icon"><IconSparkle /></span>
+                    <span className="bui-nav-text">AI Assistant</span>
+                  </span>
+                </button>
+              )}
               <button type="button" className="bui-nav-row" onClick={() => onNavigate('Libraries')}>
                 <span className="bui-nav-left">
                   <span className="bui-nav-icon"><IconLayers /></span>

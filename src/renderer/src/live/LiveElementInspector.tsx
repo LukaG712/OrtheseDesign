@@ -111,7 +111,7 @@ export function LiveElementInspector({
     if (!element.source || !aiInstruction.trim() || !aiConfig) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setAiError('AI code edits require the Orthese Design desktop app.')
+      setAiError('AI code edits require the Gosseye Design desktop app.')
       return
     }
     setAiBusy(true)

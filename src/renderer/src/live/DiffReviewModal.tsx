@@ -73,7 +73,7 @@ export function DiffReviewModal({
         <header className="export-modal-header">
           <div>
             <h2>Review proposed code changes</h2>
-            <p>Orthese Design never overwrites files silently. Review every diff before applying to your project.</p>
+            <p>Gosseye Design never overwrites files silently. Review every diff before applying to your project.</p>
           </div>
           <button className="layer-mini-button" aria-label="Close diff review" disabled={applying} onClick={onClose}>×</button>
         </header>

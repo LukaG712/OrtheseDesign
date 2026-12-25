@@ -7,6 +7,7 @@ type HomeViewProps = {
   onNavigate: (view: SidebarView) => void
   projects: Project[]
   onOpenProject: (project: Project) => void
+  aiAvailable?: boolean
   onStartAi: (prompt?: string, useAstryx?: boolean) => void
   providerLabel: string
   modelLabel: string
@@ -19,6 +20,7 @@ export function HomeView({
   onNavigate,
   projects,
   onOpenProject,
+  aiAvailable = true,
   onStartAi,
   providerLabel,
   modelLabel,
@@ -32,9 +34,9 @@ export function HomeView({
         <div className="welcome-copy">
           <div className="launchpad-hero-row">
             <div>
-              <div className="eyebrow"><span className="eyebrow-line" /> ORTHESE DESIGN · YOUR STUDIO</div>
+              <div className="eyebrow"><span className="eyebrow-line" /> GOSSEYE DESIGN · YOUR STUDIO</div>
               <h1>Make interfaces<br />your way.</h1>
-              <p>Start by hand, bring a real project into your workspace, and use AI only when it helps. Your design decisions stay yours.</p>
+              <p>{aiAvailable ? 'Start by hand, bring a real project into your workspace, and use AI only when it helps. Your design decisions stay yours.' : 'Start by hand, organize projects, and explore design materials. Your work stays in this browser profile.'}</p>
             </div>
             <OrtheseHeroEmblem />
           </div>
@@ -47,7 +49,7 @@ export function HomeView({
             <div className="eyebrow muted-eyebrow">CHOOSE YOUR WORKFLOW</div>
             <h2>Start with the way you want to work</h2>
           </div>
-          <span className="section-note">Manual design comes first. AI is optional.</span>
+          {aiAvailable && <span className="section-note">Manual design comes first. AI is optional.</span>}
         </div>
         <div className="start-grid">
           <button className="start-card start-card-primary" onClick={() => onNavigate('Canvas')}>
@@ -68,7 +70,7 @@ export function HomeView({
         </div>
       </section>
 
-      <section className="optional-ai-section" aria-label="Optional AI assistance">
+      {aiAvailable && <section className="optional-ai-section" aria-label="Optional AI assistance">
         <div className="section-heading">
           <div>
             <div className="eyebrow muted-eyebrow">WHEN IT HELPS</div>
@@ -85,7 +87,7 @@ export function HomeView({
           onSubmitPrompt={(promptText, astryxFlag) => onStartAi(promptText, astryxFlag)}
           onOpenSettings={() => onNavigate('Settings')}
         />
-      </section>
+      </section>}
 
       <section className="recent-section">
         <div className="section-heading recent-heading">

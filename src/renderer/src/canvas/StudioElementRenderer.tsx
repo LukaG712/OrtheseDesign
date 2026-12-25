@@ -68,7 +68,6 @@ const BOARDUI_FREE_PREVIEW_MAP: Partial<Record<StudioComponentKind, PreviewHref>
   drawer: '/components/drawer',
   dropdown: '/components/dropdown',
   'file-upload': '/components/file-upload',
-  'icon-button': '/components/icon-button',
   input: '/components/input',
   'input-otp': '/components/input-otp',
   'link-button': '/components/link-button',
@@ -128,6 +127,24 @@ function renderUpstreamBoardUi(
         <span className="text-title-3-semibold tabular-nums">
           <NumberFlow value={1284} />
         </span>
+      </div>
+    )
+  }
+
+  if (kind === 'icon-button') {
+    return (
+      <div className="flex h-full w-full items-center justify-center">
+        <BoardUiButton
+          variant="secondary"
+          aria-label={firstLine(item.text, 'More options')}
+          onClick={interactive ? onClick : undefined}
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
+            <circle cx="4" cy="10" r="1.5" />
+            <circle cx="10" cy="10" r="1.5" />
+            <circle cx="16" cy="10" r="1.5" />
+          </svg>
+        </BoardUiButton>
       </div>
     )
   }

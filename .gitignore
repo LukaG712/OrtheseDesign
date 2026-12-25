@@ -50,6 +50,7 @@ node_modules/
 build/
 out/
 dist/
+web-dist/
 release/
 coverage/
 .vite/

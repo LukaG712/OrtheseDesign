@@ -39,6 +39,7 @@ type InspectorPanelProps = {
   critique?: AiCritiqueResult | null
   critiqueBusy?: boolean
   critiqueError?: string
+  aiAvailable?: boolean
   onRunCritique?: () => void
   onApplySuggestion?: (suggestion: AiCritiqueSuggestion) => void
   onAutoPolishAll?: () => void
@@ -88,6 +89,7 @@ export function InspectorPanel({
   critique,
   critiqueBusy = false,
   critiqueError,
+  aiAvailable = true,
   onRunCritique,
   onApplySuggestion,
   onAutoPolishAll,
@@ -100,6 +102,9 @@ export function InspectorPanel({
   const [sourceCheckBusy, setSourceCheckBusy] = useState(false)
 
   useEffect(() => setSourceCheck(null), [selectedElement?.id])
+  useEffect(() => {
+    if (!aiAvailable && activeTab === 'ai') setActiveTab('design')
+  }, [activeTab, aiAvailable])
 
   async function checkCodeReference() {
     if (!selectedElement?.codeReference?.path.trim()) return
@@ -166,7 +171,7 @@ export function InspectorPanel({
           { id: 'interact', label: 'Interact' },
           { id: 'accessibility', label: 'A11y' },
           { id: 'ai', label: 'AI ✦' }
-        ] as const).map((tab) => (
+        ] as const).filter((tab) => aiAvailable || tab.id !== 'ai').map((tab) => (
           <button
             key={tab.id}
             type="button"

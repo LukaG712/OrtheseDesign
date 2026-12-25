@@ -1,5 +1,5 @@
 appId: com.frontwork.desktop
-productName: Orthese Design
+productName: Gosseye Design
 directories:
   output: dist
   buildResources: build
@@ -25,7 +25,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Orthese Design
+  shortcutName: Gosseye Design
 mac:
   category: public.app-category.developer-tools
   hardenedRuntime: true
@@ -37,7 +37,7 @@ mac:
         - x64
 linux:
   category: Development
-  maintainer: Orthese Design <LukaG712@users.noreply.github.com>
+  maintainer: Gosseye Design <LukaG712@users.noreply.github.com>
   artifactName: ${productName}-${version}-${arch}.${ext}
   target:
     - target: AppImage

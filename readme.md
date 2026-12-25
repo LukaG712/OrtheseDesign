@@ -1,13 +1,13 @@
 <div align="center">
-  <img width="128" alt="Orthese Design" src="build/icon.png" />
-  <h1 align="center">Orthese Design</h1>
+  <img width="128" alt="Gosseye Design" src="build/icon.png" />
+  <h1 align="center">Gosseye Design</h1>
   <p align="center">
     <strong>The local-first visual design studio for React, Tailwind &amp; AI agents</strong>
     <br />
     Design on an obsidian infinite canvas, install live UI kits &amp; display fonts without rebuilding, and edit real React + Tailwind codebases visually.
     <br />
     <br />
-    <a href="https://github.com/LukaG712/OrtheseDesign/releases/latest"><strong>→ Download Orthese Design</strong></a>
+    <a href="https://github.com/LukaG712/OrtheseDesign/releases/latest"><strong>→ Download Gosseye Design</strong></a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
     <a href="https://frontwork-page.vercel.app/"><strong>→ Browse Live UI Kits</strong></a>
     &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -26,38 +26,38 @@
 
 # A Local-First, Visual-First Studio for Interfaces & Code
 
-Craft dashboards, landing pages, and interactive prototypes on a dark-mode-only matte-obsidian canvas branded with the Orthese geometric orbital mark. Preview your live React + Vite + Tailwind app side by side, inspect & patch real source files with AST diffs, and let your own AI models generate or critique frames with animated multi-agent cursors.
+Craft dashboards, landing pages, and interactive prototypes on a dark-mode-only matte-obsidian canvas branded with the Gosseye geometric orbital mark. Preview your live React + Vite + Tailwind app side by side, inspect & patch real source files with AST diffs, and let your own AI models generate or critique frames with animated multi-agent cursors.
 
-Orthese Design is the designer-focused product in the Orthese software family, rebranded from Frontwork. The existing Electron install ID, `window.frontwork` preload bridge, `.frontwork-*` file formats, custom URI schemes, and stored-data paths retain their identifiers for compatibility. Design imports explicit `.orthese-project.json` packages containing Design canvases and tokens, Research captures, or Library resource references; it also accepts legacy `.orthese-handoff.json` and `.frontwork.json` files and can continue exporting legacy `.frontwork.json` canvases. These are portable copies, not a live connection or shared storage. The [Workbench collection](https://github.com/LukaG712/workbench) remains the wider project coordinator; the Orthese hub is an optional doorway, not a requirement to build or use Orthese Design. The app remains independently useful.
+Gosseye Design is the designer-focused product in the Gosseye software family, previously branded Orthese; Design was earlier known as Frontwork. The existing Electron install ID, `window.frontwork` preload bridge, `.frontwork-*` file formats, custom URI schemes, and stored-data paths retain their identifiers for compatibility. Design imports explicit `.orthese-project.json` packages containing Design canvases and tokens, Research captures, or Library resource references; it also accepts legacy `.orthese-handoff.json` and `.frontwork.json` files and can continue exporting legacy `.frontwork.json` canvases. These are portable copies, not a live connection or shared storage. The [Workbench collection](https://github.com/LukaG712/workbench) remains the wider project coordinator; Gosseye Hub is an optional doorway, not a requirement to build or use Gosseye Design. The app remains independently useful.
 
-## Why Orthese Design
+## Why Gosseye Design
 
 - **Dark-Only Obsidian Pro-Tool Canvas.** Multi-page frames, drag-box marquee selection, layer grouping (`Ctrl+G` / `Ctrl+Shift+G`), inline double-click text editing, smart snap guides, borders, CSS gradients, right-click context menus, and 23 commercial-free display fonts inside an obsidian dark-only shell.
-- **Live UI Kit Registry - Zero App Rebuilds.** Browse and visually preview community & official `.frontwork-kit.json` libraries in Orthese Design (or on the [Showcase Website](https://frontwork-page.vercel.app/)) and install them in 1 click without downloading a new installer.
+- **Live UI Kit Registry - Zero App Rebuilds.** Browse and visually preview community & official `.frontwork-kit.json` libraries in Gosseye Design (or on the [Showcase Website](https://frontwork-page.vercel.app/)) and install them in 1 click without downloading a new installer.
 - **Bring Your Own AI Provider.** Connect **OpenRouter**, **OpenAI**, or **Anthropic Claude** using OS-encrypted `safeStorage` keychain storage - no account or cloud proxy required.
-- **Real Codebase Live Editing.** Point Orthese Design at any local React + Vite + Tailwind repo, run your dev server inside a sandboxed loopback preview, click any live DOM element, and apply clean Babel/Tailwind source diffs with 1-click Undo/Revert.
-- **Traceable Handoff.** Link a canvas layer to a project-relative source file, symbol, and line; capture a small local source baseline and review later drift without automatic code changes. Export or import a portable `.orthese-project.json` package for manual exchange with Orthese Research and Library.
+- **Real Codebase Live Editing.** Point Gosseye Design at any local React + Vite + Tailwind repo, run your dev server inside a sandboxed loopback preview, click any live DOM element, and apply clean Babel/Tailwind source diffs with 1-click Undo/Revert.
+- **Traceable Handoff.** Link a canvas layer to a project-relative source file, symbol, and line; capture a small local source baseline and review later drift without automatic code changes. Export or import a portable `.orthese-project.json` package for manual exchange with Gosseye Research and Library.
 - **Built-In Meta Astryx Design System.** Switch across all 7 selectable `@astryxdesign/core` component themes (`Neutral`, `Matcha`, `Butter`, `Chocolate`, `Stone`, `Gothic`, `Y2K`) live on the canvas and export clean React 19 code.
 - **Hardened Local-First Security.** Context isolation, strict production CSP, Electron permission/device denials, trusted GitHub CDN manual redirect validation (with 500 MB download cap, SHA-256 + binary magic checks, and `userData/updates` staging), tokenized POSIX `shell: false` dev/install spawning, `realpath` symlink containment, `0600` OS-encrypted secrets, `frontwork-asset://` `nosniff` + `sandbox` headers, and MCP extension + workspace confinement.
 
-## Orthese Design Direction
+## Gosseye Design Direction
 
-Orthese Design's strategic opportunity is to become a focused, design-first alternative in the AI app-building space, with Lovable as the closest reference point-not a feature-for-feature clone. Build on the visual canvas, AI agents, UI kits, and live React editing to take an idea or canvas into a polished app made of real, editable code in the user's own repository.
+Gosseye Design's strategic opportunity is to become a focused, design-first alternative in the AI app-building space, with Lovable as the closest reference point-not a feature-for-feature clone. Build on the visual canvas, AI agents, UI kits, and live React editing to take an idea or canvas into a polished app made of real, editable code in the user's own repository.
 
-Differentiate through design control, local ownership, and a clean handoff to code. Let users bring their preferred backend and deployment instead of recreating an all-in-one cloud platform. This keeps Orthese Design focused: Base44 emphasizes an integrated platform, Replit a hosted development environment, and Cursor an AI coding environment, while Orthese Design can connect visual product design directly to a local codebase.
+Differentiate through design control, local ownership, and a clean handoff to code. Let users bring their preferred backend and deployment instead of recreating an all-in-one cloud platform. This keeps Gosseye Design focused: Base44 emphasizes an integrated platform, Replit a hosted development environment, and Cursor an AI coding environment, while Gosseye Design can connect visual product design directly to a local codebase.
 
-See the [Orthese Design Ecosystem Strategy](docs/plans/ecosystem-strategy.md) for how the app, design materials, MCP server, agent skill, and optional integrations support its designer workflows. See the [Orthese family index](https://github.com/LukaG712/workbench/blob/master/software/orthese/README.md) for how Design relates to the independent Research, Hub, and Library apps.
+See the [Gosseye Design Ecosystem Strategy](docs/plans/ecosystem-strategy.md) for how the app, design materials, MCP server, agent skill, and optional integrations support its designer workflows. See the [Gosseye family index](https://github.com/LukaG712/workbench/blob/master/software/orthese/README.md) for how Design relates to the independent Research, Hub, and Library apps.
 
 ## Marketing Approach
 
-Market Orthese Design with high-contrast visual hooks, specific user problems, and concise build demonstrations-without relying on gimmicks or implying that generated work is finished software.
+Market Gosseye Design with high-contrast visual hooks, specific user problems, and concise build demonstrations-without relying on gimmicks or implying that generated work is finished software.
 
 1. **Lead with a visual, niche use case.** Show a before-and-after or a working interface appearing live. Choose an identifiable audience, such as solo founders or a specific kind of agency, and keep each demo to one workflow: input, transformation, and a testable result.
 2. **Connect speed to an honest outcome.** Show how quickly someone can move from an idea or rough input to a testable prototype. Describe the practical result-such as a prototype ready to review-rather than model names or architecture, and be clear that generated work still needs review and iteration.
 3. **Make short-form demos easy to follow.** Open in the first seconds with the result, a live generation, or a clear contrast with the old workflow. Use brisk cuts, side-by-side comparisons, or voice-to-prompt and live-edit sequences, then finish with one concrete next step: try a template, remix an example, or test a workflow.
 4. **Avoid false magic and inflated claims.** Don't present a thin mockup as a complete product, promise production reliability for unverified output, or use condescending infomercial framing. Keep the energy high while showing what the tool actually does and where human review is still needed.
 
-## What You Can Do With Orthese Design
+## What You Can Do With Gosseye Design
 
 - [x] **Design on a Pro Visual Canvas**
   - [x] Multi-page frames with Desktop, Tablet, and Mobile presets + Flex Auto-Layout
@@ -65,8 +65,8 @@ Market Orthese Design with high-contrast visual hooks, specific user problems, a
   - [x] Double-click inline text editing, border controls, CSS gradient fills, shadows, and opacity
   - [x] Right-click context menu, searchable Layers panel, Undo/Redo history, and `Ctrl+K` Command Palette inside a dark-only workspace
 - [x] **Install Live UI Kits & Commercial-Free Display Fonts**
-  - [x] **Orthese Design Studio Kit** (93 BoardUI dashboard, agentic & chart components + 16 semantic tokens)
-  - [x] **Orthese Design Display Type Pack** (23 commercial-free MIT, SIL OFL / Apache 2.0 display fonts + 6 poster tokens)
+  - [x] **Gosseye Design Studio Kit** (93 BoardUI dashboard, agentic & chart components + 16 semantic tokens)
+  - [x] **Gosseye Design Display Type Pack** (23 commercial-free MIT, SIL OFL / Apache 2.0 display fonts + 6 poster tokens)
   - [x] Live interactive **Kit Preview Modal** before installing + offline `.frontwork-kit.json` import/export
   - [x] W3C `.tokens.json` design token import + live color, spacing, and radius tokens
 - [x] **Design With AI Agents & MCP**
@@ -81,15 +81,15 @@ Market Orthese Design with high-contrast visual hooks, specific user problems, a
 
 ## Getting Started
 
-### Download Orthese Design
+### Download Gosseye Design
 
 Grab the latest installer from **[GitHub Releases](https://github.com/LukaG712/OrtheseDesign/releases/latest)**:
 
-- **Windows (`x64`)** - `Orthese Design-*-x64-setup.exe` (NSIS installer with background silent auto-updates)
-- **macOS (`arm64` · `x64`)** - `Orthese Design-*-arm64.dmg` / `Orthese Design-*-x64.dmg`
-- **Linux (`x64`)** - `Orthese Design-*-x64.AppImage` & `.deb`
+- **Windows (`x64`)** - `Gosseye Design-*-x64-setup.exe` (NSIS installer with background silent auto-updates)
+- **macOS (`arm64` · `x64`)** - `Gosseye Design-*-arm64.dmg` / `Gosseye Design-*-x64.dmg`
+- **Linux (`x64`)** - `Gosseye Design-*-x64.AppImage` & `.deb`
 
-### Add the Orthese Design Agent Skill
+### Add the Gosseye Design Agent Skill
 
 ```bash
 npx skills add LukaG712/OrtheseDesign
@@ -107,6 +107,14 @@ npm ci
 npm run dev
 ```
 
+### Run the browser edition
+
+```bash
+npm run web:dev
+```
+
+Open the local address printed by Vite (port `5180`). Visit `/workspace.html` for the focused Paper-inspired canvas workspace preview. `npm run web:build` creates both browser pages in `web-dist/`. The main browser edition keeps projects and workspace data in this browser profile and supports project-package import/export and image uploads; local codebase access, live dev servers, AI providers, MCP, UI-kit installation, and OS-backed secret storage remain desktop features. Browser data is not synced between devices, so export project packages to keep backups.
+
 Run verification:
 
 ```bash
@@ -118,11 +126,11 @@ Multi-OS CI (`.github/workflows/ci.yml`) runs `typecheck`, `npm test`, `npm run 
 
 ## Live UI Kit Registry
 
-Every kit below (`12` kits, `199` components and fonts) can be previewed on **[frontwork-page.vercel.app](https://frontwork-page.vercel.app/)** or installed in 1 click inside **Orthese Design → Libraries → Kit Registry**:
+Every kit below (`12` kits, `199` components and fonts) can be previewed on **[frontwork-page.vercel.app](https://frontwork-page.vercel.app/)** or installed in 1 click inside **Gosseye Design → Libraries → Kit Registry**:
 
 | Kit | Category | Contents |
 |---|---|---|
-| **Orthese Design Studio Kit** (`BoardUI`) | Dashboard & Agentic | 93 components (Foundations, 50 Base, 19 Agentic Blocks, 19 Charts) · 16 tokens |
+| **Gosseye Design Studio Kit** (`BoardUI`) | Dashboard & Agentic | 93 components (Foundations, 50 Base, 19 Agentic Blocks, 19 Charts) · 16 tokens |
 | **Beautiful UI** | AI-Native Interfaces | 19 upstream AI-native React primitives (traces, streaming, approvals, diffs) · 6 tokens |
 | **shadcn/ui** | Design Systems | 11 upstream shadcn/ui primitives (Radix UI + Tailwind CSS v4) · 6 tokens |
 | **Astryx Design System** | Design Systems | 8 Meta Astryx (`@astryxdesign/core`) components across 7 themes · 6 tokens |
@@ -130,7 +138,7 @@ Every kit below (`12` kits, `199` components and fonts) can be previewed on **[f
 | **Base UI** | Headless Primitives | 8 accessible `@base-ui/react` primitives · 5 tokens |
 | **Magic UI** | Animated & Motion | 7 animated React + Motion components · 5 tokens |
 | **Sonner · Vaul · cmdk · NumberFlow** | Micro-Interactions | 5 high-craft interaction primitives · 5 tokens |
-| **Orthese Design Display Type Pack** | Display Typography | 23 commercial-free MIT, SIL OFL / Apache 2.0 display fonts · 6 poster tokens |
+| **Gosseye Design Display Type Pack** | Display Typography | 23 commercial-free MIT, SIL OFL / Apache 2.0 display fonts · 6 poster tokens |
 | **Obsidian SaaS Pro** | SaaS | 6 high-contrast dark SaaS primitives · 5 tokens |
 | **Glass & Commerce** | E-Commerce | 5 storefront & checkout components · 4 tokens |
 | **Minimal Editorial** | Editorial | 5 warm paper-and-ink publishing components · 4 tokens |
@@ -162,4 +170,4 @@ Every kit below (`12` kits, `199` components and fonts) can be previewed on **[f
 
 ## Project terms and family context
 
-This repository has no project-level `LICENSE` file, so confirm permission with the project owner before reusing or redistributing its code or content; third-party dependencies and assets retain their own terms. The [Orthese family index](https://github.com/LukaG712/workbench/blob/master/software/orthese/README.md) describes the independent apps and their boundaries, while the [Workbench software backlog](https://github.com/LukaG712/workbench/blob/master/docs/software-backlog.md) tracks cross-project work.
+This repository has no project-level `LICENSE` file, so confirm permission with the project owner before reusing or redistributing its code or content; third-party dependencies and assets retain their own terms. The [Gosseye family index](https://github.com/LukaG712/workbench/blob/master/software/orthese/README.md) describes the independent apps and their boundaries, while the [Workbench software backlog](https://github.com/LukaG712/workbench/blob/master/docs/software-backlog.md) tracks cross-project work.

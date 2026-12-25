@@ -130,7 +130,7 @@ export function ProjectsView({ projects, onCreate, onOpen, onRename, onDuplicate
       setImportError('')
       onImportProjectJson(normalized.title || fallbackName, normalized)
     } catch (reason) {
-      setImportError(reason instanceof Error ? reason.message : 'Could not import this file. Use a valid Orthese project package, .frontwork.json project, or Research handoff.')
+      setImportError(reason instanceof Error ? reason.message : 'Could not import this file. Use a valid Gosseye project package, .frontwork.json project, or Research handoff.')
     }
   }
 
@@ -180,6 +180,7 @@ type LibrariesViewProps = {
   spacingTokens?: ScaleToken[]
   radiusTokens?: ScaleToken[]
   activeAstryxTheme?: AstryxThemeId
+  browserEdition?: boolean
   aiConfig?: AiRequestConfig
   onCreateComponent: (name: string) => void
   onDeleteComponent: (component: LibraryComponent) => void
@@ -202,6 +203,7 @@ export function LibrariesView({
   spacingTokens = [],
   radiusTokens = [],
   activeAstryxTheme = 'neutral',
+  browserEdition = false,
   aiConfig,
   onCreateComponent,
   onDeleteComponent,
@@ -346,7 +348,7 @@ export function LibrariesView({
     if (!prompt || !aiConfig) return
     const aiBridge = window.frontwork?.ai
     if (!aiBridge) {
-      setThemeError('AI theme generation requires the Orthese Design desktop app.')
+      setThemeError('AI theme generation requires the Gosseye Design desktop app.')
       return
     }
     setThemeBusy(true)
@@ -406,7 +408,7 @@ export function LibrariesView({
   }
 
   function handleExportMyKit() {
-    const pack = buildKitPackFromLibrary('My Orthese Design Kit', components, tokens)
+    const pack = buildKitPackFromLibrary('My Gosseye Design Kit', components, tokens)
     const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = window.document.createElement('a')
@@ -420,7 +422,7 @@ export function LibrariesView({
   async function handleLoadKitRegistry() {
     const kitsBridge = window.frontwork?.kits
     if (!kitsBridge) {
-      setRegistryMessage('Live GitHub Kit Registry is available in the Orthese Design desktop app (or import a .frontwork-kit.json file locally).')
+      setRegistryMessage('Live GitHub Kit Registry is available in the Gosseye Design desktop app (or import a .frontwork-kit.json file locally).')
       return
     }
     setRegistryLoading(true)
@@ -576,9 +578,9 @@ export function LibrariesView({
           { id: 'registry', label: 'Kit Registry', count: registryKits.length || undefined },
           { id: 'saved', label: 'My Library', count: components.length },
           { id: 'astryx', label: 'Meta Astryx' },
-          { id: 'uikit', label: 'Orthese Design UI Kit' },
-          { id: 'tokens', label: 'Tokens & AI', count: tokens.length }
-        ].map((tab) => (
+          { id: 'uikit', label: 'Gosseye Design UI Kit' },
+          { id: 'tokens', label: browserEdition ? 'Tokens' : 'Tokens & AI', count: tokens.length }
+        ].filter((tab) => !browserEdition || tab.id !== 'registry').map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -710,7 +712,7 @@ export function LibrariesView({
                           disabled={isInstalling}
                           onClick={() => void handleRunLibraryInstall(entry)}
                         >
-                          {isInstalling ? 'Installing…' : entry.id === 'transitions-dev' ? 'Add All Free' : 'Run in Project'}
+                          {isInstalling ? 'Installing…' : browserEdition ? 'Copy Install Command' : entry.id === 'transitions-dev' ? 'Add All Free' : 'Run in Project'}
                         </button>
                       )}
                       <button
@@ -729,7 +731,7 @@ export function LibrariesView({
         </section>
       )}
 
-      {onInstallKitPack && showRegistry && (
+      {!browserEdition && onInstallKitPack && showRegistry && (
         <section className="workspace-section" aria-labelledby="kit-registry-heading">
           <div className="workspace-section-heading">
             <div>
@@ -803,7 +805,7 @@ export function LibrariesView({
         </section>
       )}
 
-      {onApplyAiTheme && aiConfig && showTokens && (
+      {!browserEdition && onApplyAiTheme && aiConfig && showTokens && (
         <section className="workspace-section ai-theme-section" aria-labelledby="ai-theme-heading">
           <div className="workspace-section-heading">
             <div>
@@ -871,7 +873,7 @@ export function LibrariesView({
         <div className="workspace-section-heading">
           <div>
             <h2 id="astryx-heading">Astryx Design System (Meta · MIT)</h2>
-            <p>Switch between all 7 official Astryx themes live across Orthese Design, import their tokens, or insert @astryxdesign/core components that export cleanly to React 19.</p>
+            <p>Switch between all 7 official Astryx themes live across Gosseye Design, import their tokens, or insert @astryxdesign/core components that export cleanly to React 19.</p>
           </div>
           <Badge label="@astryxdesign/core" variant="neutral" />
         </div>
@@ -1098,7 +1100,7 @@ export function LibrariesView({
 
       {showUiKit && (
       <section className="workspace-section" aria-labelledby="uikit-heading">
-        <div className="workspace-section-heading"><div><h2 id="uikit-heading">Orthese Design UI Kit</h2><p>Ready-to-use buttons, inputs, cards, navigation, feedback, and typography primitives.</p></div></div>
+        <div className="workspace-section-heading"><div><h2 id="uikit-heading">Gosseye Design UI Kit</h2><p>Ready-to-use buttons, inputs, cards, navigation, feedback, and typography primitives.</p></div></div>
         <div className="category-pill-bar" role="toolbar" aria-label="UI kit categories">
           {['All', ...LIBRARY_CATEGORIES].map((category) => (
             <button

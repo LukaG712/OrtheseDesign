@@ -193,7 +193,7 @@ export function ExportModal({
           <button role="tab" aria-selected={tab === 'svg-png'} onClick={() => setTab('svg-png')}>SVG / PNG</button>
           <button role="tab" aria-selected={tab === 'tokens-css'} onClick={() => setTab('tokens-css')}>CSS Tokens</button>
           <button role="tab" aria-selected={tab === 'w3c-tokens'} onClick={() => setTab('w3c-tokens')}>W3C Tokens</button>
-          <button role="tab" aria-selected={tab === 'orthese-design-json'} onClick={() => setTab('orthese-design-json')}>Orthese project</button>
+          <button role="tab" aria-selected={tab === 'orthese-design-json'} onClick={() => setTab('orthese-design-json')}>Gosseye project package</button>
           <button role="tab" aria-selected={tab === 'frontwork-json'} onClick={() => setTab('frontwork-json')}>Legacy canvas JSON</button>
         </div>
 
